@@ -92,3 +92,27 @@ export function loanLists(allLive: Entry[], _today: string): { receive: Entry[];
   };
   return { receive: list('receivable'), pay: list('payable') };
 }
+
+// LLD §3.8, OP-M4-3: income/spent are this month; to receive / to pay are all open loans, all time. Savings are not shown.
+export function monthTotals(monthEntries: Entry[], allLive: Entry[], _today: string) {
+  const live = monthEntries.filter(isLive), { toReceive, toPay } = loanTotals(allLive);
+  return { income: sum(live.filter((e) => e.kind === 'income')), spent: sum(live.filter((e) => e.kind === 'expense')), toReceive, toPay };
+}
+
+// LLD §3.11: days newest first; inside a day newest change first; spent = expenses of that day.
+export function groupByDay(monthEntries: Entry[]): { date: string; entries: Entry[]; spent: number }[] {
+  const days = new Map<string, Entry[]>();
+  for (const e of monthEntries) days.set(e.date, [...(days.get(e.date) ?? []), e]);
+  return [...days.keys()].sort().reverse().map((date) => {
+    const entries = days.get(date)!.sort((a, b) => b.updatedAt - a.updatedAt);
+    return { date, entries, spent: sum(entries.filter((e) => e.kind === 'expense')) };
+  });
+}
+
+// LLD §3.12 (D-22): empty filter = all; q matches note, person or category name, trimmed and case-insensitive.
+export function filterEntries(list: Entry[], f: { typeId: string; catId: string; q: string }, categories: Category[]): Entry[] {
+  const q = f.q.trim().toLowerCase();
+  const catName = new Map(categories.map((c) => [c.id, c.name.toLowerCase()]));
+  return list.filter((e) => (!f.typeId || e.typeId === f.typeId) && (!f.catId || e.catId === f.catId)
+    && (!q || [e.note, e.person, catName.get(e.catId ?? '')].some((s) => s?.toLowerCase().includes(q))));
+}

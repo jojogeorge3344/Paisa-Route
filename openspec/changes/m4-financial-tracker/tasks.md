@@ -22,7 +22,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 4. monthTotals, groupByDay, filterEntries (plan Task 4)
 
-- [ ] 4.1 Add `monthTotals`, `groupByDay` (newest change first within a day) and `filterEntries(list, f, categories)` (D-22) to `src/domain/entries.ts`.
+- [x] 4.1 Add `monthTotals`, `groupByDay` (newest change first within a day) and `filterEntries(list, f, categories)` (D-22) to `src/domain/entries.ts`.
   - Verify: `src/domain/entries.test.ts` passes.
   - Covers "Totals strip", "Month entry list" (groups) and "Filters and search"; TC-M4-022, 024, 025; QA TC-M4-P11 (domain); TRK-02, TRK-07, OP-M4-3.
 

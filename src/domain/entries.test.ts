@@ -1,6 +1,6 @@
 // M4 entries domain (M4-LLD §3). Pure: in-memory data, today passed in (Test-Spec §1).
 import { describe, expect, test } from 'vitest';
-import { applyEdit, buildEntry, categoriesForType, loanLists, loanState, loanTotals, normaliseStatus, validateEntry, ymOf, yearOf, type EntryForm } from './entries.ts';
+import { applyEdit, buildEntry, categoriesForType, filterEntries, groupByDay, loanLists, loanState, loanTotals, monthTotals, normaliseStatus, validateEntry, ymOf, yearOf, type EntryForm } from './entries.ts';
 import { TODAY, entry, meta } from './m4.fixture.ts';
 import type { Entry } from '../store/local.ts';
 
@@ -91,5 +91,31 @@ describe('loans', () => {
     const paid = loan({ id: 'ps', kind: 'payable', amount: 1000, status: 'settled', due: '2026-12-01' });
     expect(loanTotals([rcv, pay, paid])).toEqual({ toReceive: 2000, toPay: 500, net: 1500, nReceive: 1, nPay: 1, nextDue: '2026-12-15' });
     expect(loanTotals([paid]).nextDue).toBeNull();
+  });
+});
+
+describe('month list', () => {
+  test('TC-M4-022', () => {
+    const dec = [entry({ id: 'i', kind: 'income', typeId: 't-inc', catId: 'c-salary', amount: 50000 }), entry({ id: 'x', amount: 3000 }),
+      entry({ id: 'f', amount: 12000, fixedId: 'f-1', catId: 'c-rent' }), entry({ id: 's', kind: 'saving', amount: 5000 })];
+    const all = [...dec, loan({ id: 'r', amount: 2000, date: '2025-06-01' }), loan({ id: 'p', kind: 'payable', amount: 1000, status: 'settled' })];
+    expect(monthTotals(dec, all, TODAY)).toEqual({ income: 50000, spent: 15000, toReceive: 2000, toPay: 0 });
+  });
+  test('TC-M4-024', () => {
+    const d = (id: string, date: string, amount: number, updatedAt = 1) => entry({ id, date, amount, updatedAt });
+    const g = groupByDay([d('a', '2026-12-03', 100), d('b', '2026-12-10', 200, 1), d('c', '2026-12-10', 300, 9), d('i', '2026-12-10', 999),
+      d('e', '2026-12-05', 50)].map((e) => (e.id === 'i' ? { ...e, kind: 'income' } : e)));
+    expect(g.map((x) => x.date)).toEqual(['2026-12-10', '2026-12-05', '2026-12-03']);
+    expect(g[0].spent).toBe(500);
+    expect(g[0].entries[0].id).toBe('c'); // newest change first within a day
+  });
+  test('TC-M4-025 TC-M4-P11', () => {
+    const cats = meta().categories;
+    const list = [entry({ id: 'e-food', catId: 'c-food' }), entry({ id: 'e-rent', catId: 'c-rent', typeId: 't-exp' }),
+      entry({ id: 'e-note-ravi', catId: 'c-rent', note: 'Lunch with Ravi' }), loan({ id: 'e-person-ravi', person: 'ravi K' })];
+    expect(filterEntries(list, { typeId: '', catId: 'c-food', q: '' }, cats).map((e) => e.id)).toEqual(['e-food']);
+    expect(filterEntries(list, { typeId: '', catId: '', q: ' RAVI ' }, cats).map((e) => e.id)).toEqual(['e-note-ravi', 'e-person-ravi']);
+    expect(filterEntries(list, { typeId: 't-rcv', catId: '', q: '' }, cats).map((e) => e.id)).toEqual(['e-person-ravi']);
+    expect(filterEntries(list, { typeId: '', catId: '', q: 'hand loan' }, cats).map((e) => e.id)).toEqual(['e-person-ravi']); // category name
   });
 });
