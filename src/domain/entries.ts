@@ -32,3 +32,33 @@ export function validateEntry(form: EntryForm, meta: Meta | null): string | null
   if (form.note.trim().length > 120) return 'Note can be up to 120 characters';
   return null;
 }
+
+export const newEntryId = (): string => 'e-' + crypto.randomUUID(); // DP §5.2: never reused
+export const yearOf = (date: string): number => +date.slice(0, 4);
+export const ymOf = (date: string): string => date.slice(0, 7);
+
+// Fields shared by Add and Edit; due is optional and dropped unless a real date (LLD §3.3).
+function fromForm(form: EntryForm, meta: Meta | null) {
+  const kind = kindOf(meta, form.typeId) ?? 'expense', loan = isLoanKind(kind);
+  return { date: form.date, typeId: form.typeId, kind, catId: form.catId, amount: +form.amount, note: form.note.trim(),
+    person: loan ? form.person.trim() : null, due: loan && isRealDate(form.due) ? form.due : null, loan };
+}
+
+// LLD §3.4. updatedAt/deviceId are placeholders: putEntry's stamp() overwrites them.
+export function buildEntry(form: EntryForm, meta: Meta | null): Entry {
+  const { loan, ...f } = fromForm(form, meta);
+  return { id: newEntryId(), ...f, fixedId: null, status: loan ? 'open' : null, settledOn: null, updatedAt: 0, deviceId: '', deleted: false };
+}
+
+// LLD §3.5, ADR-011: a year change gets a new id; the caller then uses moveEntry(old, put).
+export function applyEdit(old: Entry, form: EntryForm, meta: Meta | null): { put: Entry; deleteId: string | null } {
+  const { loan, ...f } = fromForm(form, meta);
+  const status = loan ? (isLoanKind(old.kind) ? normaliseStatus(old).status : 'open') : null;
+  const put: Entry = { ...old, ...f, status, settledOn: status === 'settled' ? old.settledOn ?? null : null };
+  if (yearOf(put.date) !== yearOf(old.date)) return { put: { ...put, id: newEntryId() }, deleteId: old.id };
+  return { put, deleteId: null };
+}
+
+// LLD §3.6, OP-M4-1: loans read as open | settled; anything else on a loan is open; non-loans have no status.
+export const normaliseStatus = (e: Entry): Entry =>
+  ({ ...e, status: isLoanKind(e.kind) ? (e.status === 'settled' ? 'settled' : 'open') : null });

@@ -10,7 +10,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 2. newEntryId, yearOf, ymOf, buildEntry, applyEdit, normaliseStatus (plan Task 2)
 
-- [ ] 2.1 Add these functions to `src/domain/entries.ts`.
+- [x] 2.1 Add these functions to `src/domain/entries.ts`.
   - Verify: `src/domain/entries.test.ts` passes.
   - Covers "Add entry", "Edit entry", "Edit into another year" (domain) and "Loan state" (stray status); TC-M4-011…017; QA TC-M4-P01, P02, P05, P06 (domain); ADR-011, OP-M4-1, OP-M7-2.
 

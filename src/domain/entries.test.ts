@@ -1,7 +1,8 @@
 // M4 entries domain (M4-LLD §3). Pure: in-memory data, today passed in (Test-Spec §1).
 import { describe, expect, test } from 'vitest';
-import { categoriesForType, validateEntry, type EntryForm } from './entries.ts';
-import { meta } from './m4.fixture.ts';
+import { applyEdit, buildEntry, categoriesForType, normaliseStatus, validateEntry, ymOf, yearOf, type EntryForm } from './entries.ts';
+import { entry, meta } from './m4.fixture.ts';
+import type { Entry } from '../store/local.ts';
 
 const ok: EntryForm = { typeId: 't-exp', date: '2026-12-10', catId: 'c-food', person: '', due: '', note: '', amount: '450' };
 
@@ -24,4 +25,44 @@ describe('validateEntry / categoriesForType', () => {
     expect(categoriesForType(m, 't-none')).toEqual([]);
     expect(validateEntry(ok, m)).toBe('Pick a category');
   });
+});
+
+const form = (e: Entry): EntryForm => ({ typeId: e.typeId ?? '', date: e.date, catId: e.catId ?? '', person: e.person ?? '', due: e.due ?? '',
+  note: e.note ?? '', amount: String(e.amount) });
+const old = entry({ id: 'e-old', amount: 450, catId: 'c-rent', fixedId: 'f-1' });
+const dec30 = entry({ id: 'e-dec30', date: '2026-12-30' });
+const loanE = (p: Partial<Entry> = {}) => entry({ id: 'e-loan', typeId: 't-rcv', kind: 'receivable', catId: 'c-hand-loan-given', person: 'Ravi', status: 'open', ...p });
+
+describe('buildEntry / applyEdit / normaliseStatus', () => {
+  test('TC-M4-011 TC-M4-P01', () => {
+    const e = buildEntry({ ...ok, note: ' Dinner ' }, meta());
+    expect(e).toMatchObject({ kind: 'expense', amount: 450, note: 'Dinner', person: null, due: null, status: null, settledOn: null, fixedId: null, deleted: false });
+    expect(e.id).toMatch(/^e-/);
+  });
+  test('TC-M4-012 TC-M4-P02', () => expect(buildEntry({ ...ok, typeId: 't-rcv', catId: 'c-hand-loan-given', person: ' Ravi ' }, meta()))
+    .toMatchObject({ kind: 'receivable', status: 'open', due: null, person: 'Ravi' }));
+  test('TC-M4-013 TC-M4-P05', () => expect(applyEdit(old, { ...form(old), amount: '500' }, meta()))
+    .toMatchObject({ deleteId: null, put: { id: old.id, amount: 500, fixedId: 'f-1' } }));
+  test('TC-M4-014 TC-M4-P06', () => {
+    const r = applyEdit(dec30, { ...form(dec30), date: '2027-01-02' }, meta());
+    expect(r.put.id).not.toBe(dec30.id); expect(r.put.id).toMatch(/^e-/); expect(r.put.date).toBe('2027-01-02'); expect(r.deleteId).toBe(dec30.id);
+  });
+  test('TC-M4-015 settled loan keeps status and settledOn', () => {
+    const s = loanE({ status: 'settled', settledOn: '2026-12-11' });
+    expect(applyEdit(s, { ...form(s), note: 'lunch' }, meta()).put).toMatchObject({ status: 'settled', settledOn: '2026-12-11', note: 'lunch' });
+  });
+  test('TC-M4-016 loan → expense clears loan fields', () => {
+    const s = loanE({ status: 'settled', settledOn: '2026-12-11', due: '2026-12-20' });
+    expect(applyEdit(s, { ...form(s), typeId: 't-exp', catId: 'c-food' }, meta()).put)
+      .toMatchObject({ kind: 'expense', person: null, due: null, status: null, settledOn: null });
+  });
+  test('expense → loan opens it', () => expect(applyEdit(old, { ...form(old), typeId: 't-pay', catId: 'c-borrowed', person: 'Anu' }, meta()).put)
+    .toMatchObject({ kind: 'payable', status: 'open', person: 'Anu', settledOn: null }));
+  test('TC-M4-017 pending → open; null loan status → open; non-loan status → null', () => {
+    expect(normaliseStatus(loanE({ status: 'pending' })).status).toBe('open');
+    expect(normaliseStatus(loanE({ status: null })).status).toBe('open');
+    expect(normaliseStatus(loanE({ status: 'settled' })).status).toBe('settled');
+    expect(normaliseStatus(entry({ id: 'x', status: 'open' })).status).toBeNull();
+  });
+  test('yearOf / ymOf', () => { expect(yearOf('2027-01-02')).toBe(2027); expect(ymOf('2027-01-02')).toBe('2027-01'); });
 });
