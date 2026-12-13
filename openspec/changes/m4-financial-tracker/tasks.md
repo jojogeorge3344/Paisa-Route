@@ -28,7 +28,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 5. localToday, fixedEntryId, postDate, monthsToCheck (plan Task 5)
 
-- [ ] 5.1 Create `src/domain/fixed.ts` with `localToday` (D-20, local fields only), `fixedEntryId`, `postDate` (using `budget.ts` `daysInMonth`) and `monthsToCheck`. The test file sets `TZ` to Asia/Kolkata on its first line.
+- [x] 5.1 Create `src/domain/fixed.ts` with `localToday` (D-20, local fields only), `fixedEntryId`, `postDate` (using `budget.ts` `daysInMonth`) and `monthsToCheck`. The test file sets `TZ` to Asia/Kolkata on its first line.
   - Verify: `npx vitest run src/domain/fixed.test.ts` passes.
   - Covers "Fixed cost auto-post" (id, post date) and "When fixed costs are posted" (local midnight); TC-M4-026, 027; QA TC-M4-P13; FR-20, OP-M4-7, OP-M4-8.
 
