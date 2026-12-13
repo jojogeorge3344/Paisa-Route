@@ -16,7 +16,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 3. loanState, loanTotals, loanLists (plan Task 3)
 
-- [ ] 3.1 Add `loanState` (returns `null` for non-loans), `loanTotals` (where `nextDue` is the earliest open due date or `null`, D-25) and `loanLists` to `src/domain/entries.ts`.
+- [x] 3.1 Add `loanState` (returns `null` for non-loans), `loanTotals` (where `nextDue` is the earliest open due date or `null`, D-25) and `loanLists` to `src/domain/entries.ts`.
   - Verify: `src/domain/entries.test.ts` passes.
   - Covers "Loan state" and "Loan cards and Net position"; TC-M4-018…021, 023; QA TC-M4-N09; WF-04, OP-M4-2.
 

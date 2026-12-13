@@ -62,3 +62,33 @@ export function applyEdit(old: Entry, form: EntryForm, meta: Meta | null): { put
 // LLD §3.6, OP-M4-1: loans read as open | settled; anything else on a loan is open; non-loans have no status.
 export const normaliseStatus = (e: Entry): Entry =>
   ({ ...e, status: isLoanKind(e.kind) ? (e.status === 'settled' ? 'settled' : 'open') : null });
+
+// LLD §3.7, WF-04: dates compare as YYYY-MM-DD strings; no due date is never overdue (OP-M4-2).
+export function loanState(e: Entry, today: string): 'pending' | 'overdue' | 'settled' | null {
+  if (!isLoanKind(e.kind)) return null;
+  if (e.status === 'settled') return 'settled';
+  return e.due && e.due < today ? 'overdue' : 'pending';
+}
+
+// Open = live loan not settled (a stray 'pending' or null counts as open, OP-M4-1).
+const openLoans = (all: Entry[], kind: string) => all.filter((e) => isLive(e) && e.kind === kind && e.status !== 'settled');
+const sum = (es: Entry[]) => es.reduce((s, e) => s + e.amount, 0);
+
+// LLD §3.9: nextDue = earliest due among open loans, else null (D-25).
+export function loanTotals(allLive: Entry[]) {
+  const r = openLoans(allLive, 'receivable'), p = openLoans(allLive, 'payable');
+  const dues = [...r, ...p].map((e) => e.due).filter((d): d is string => !!d).sort();
+  const toReceive = sum(r), toPay = sum(p);
+  return { toReceive, toPay, net: toReceive - toPay, nReceive: r.length, nPay: p.length, nextDue: dues[0] ?? null };
+}
+
+// LLD §3.10: open by due ascending (no due last), then settled by settledOn descending.
+export function loanLists(allLive: Entry[], _today: string): { receive: Entry[]; pay: Entry[] } {
+  const list = (kind: string) => {
+    const mine = allLive.filter((e) => isLive(e) && e.kind === kind);
+    const open = mine.filter((e) => e.status !== 'settled').sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'));
+    const done = mine.filter((e) => e.status === 'settled').sort((a, b) => (b.settledOn ?? '').localeCompare(a.settledOn ?? ''));
+    return [...open, ...done];
+  };
+  return { receive: list('receivable'), pay: list('payable') };
+}

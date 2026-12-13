@@ -1,7 +1,7 @@
 // M4 entries domain (M4-LLD §3). Pure: in-memory data, today passed in (Test-Spec §1).
 import { describe, expect, test } from 'vitest';
-import { applyEdit, buildEntry, categoriesForType, normaliseStatus, validateEntry, ymOf, yearOf, type EntryForm } from './entries.ts';
-import { entry, meta } from './m4.fixture.ts';
+import { applyEdit, buildEntry, categoriesForType, loanLists, loanState, loanTotals, normaliseStatus, validateEntry, ymOf, yearOf, type EntryForm } from './entries.ts';
+import { TODAY, entry, meta } from './m4.fixture.ts';
 import type { Entry } from '../store/local.ts';
 
 const ok: EntryForm = { typeId: 't-exp', date: '2026-12-10', catId: 'c-food', person: '', due: '', note: '', amount: '450' };
@@ -65,4 +65,31 @@ describe('buildEntry / applyEdit / normaliseStatus', () => {
     expect(normaliseStatus(entry({ id: 'x', status: 'open' })).status).toBeNull();
   });
   test('yearOf / ymOf', () => { expect(yearOf('2027-01-02')).toBe(2027); expect(ymOf('2027-01-02')).toBe('2027-01'); });
+});
+
+const loan = (p: Partial<Entry> = {}) => loanE({ date: '2026-12-01', ...p });
+const l = (id: string, due: string | null) => loan({ id, due });
+const settled = (id: string, settledOn = '2026-12-01') => loan({ id, status: 'settled', settledOn });
+
+describe('loans', () => {
+  test('TC-M4-018', () => expect(loanState(loan({ due: '2026-12-20' }), TODAY)).toBe('pending'));
+  test('TC-M4-019', () => expect(loanState(loan({ due: '2026-12-10' }), TODAY)).toBe('overdue'));
+  test('TC-M4-020 TC-M4-N09', () => expect(loanState(loan({ due: null, date: '2024-01-01' }), TODAY)).toBe('pending'));
+  test('TC-M4-021', () => expect(loanState(loan({ status: 'settled', due: '2026-01-01' }), TODAY)).toBe('settled'));
+  test('loanState is null for non-loans; due today is not overdue', () => {
+    expect(loanState(entry({ id: 'x' }), TODAY)).toBeNull();
+    expect(loanState(loan({ due: TODAY }), TODAY)).toBe('pending');
+  });
+  test('TC-M4-023', () => {
+    const r = loanLists([l('e-20', '2026-12-20'), l('e-none', null), l('e-15', '2026-12-15'), settled('e-s'), settled('e-s2', '2026-12-05'),
+      { ...l('e-p', '2026-12-25'), kind: 'payable' }], TODAY);
+    expect(r.receive.map((e) => e.id)).toEqual(['e-15', 'e-20', 'e-none', 'e-s2', 'e-s']);
+    expect(r.pay.map((e) => e.id)).toEqual(['e-p']);
+  });
+  test('loanTotals', () => {
+    const rcv = loan({ id: 'r', amount: 2000, due: '2026-12-20' }), pay = loan({ id: 'p', kind: 'payable', amount: 500, due: '2026-12-15' });
+    const paid = loan({ id: 'ps', kind: 'payable', amount: 1000, status: 'settled', due: '2026-12-01' });
+    expect(loanTotals([rcv, pay, paid])).toEqual({ toReceive: 2000, toPay: 500, net: 1500, nReceive: 1, nPay: 1, nextDue: '2026-12-15' });
+    expect(loanTotals([paid]).nextDue).toBeNull();
+  });
 });
