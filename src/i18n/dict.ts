@@ -596,6 +596,14 @@ const R: string[][] = [
 ["Type {word} to confirm"], // confirmDialog typeToConfirm label (M6-LLD proposed "Type DELETE to confirm")
 // --- M3 (M3-LLD §5, D-30), English only (D-01)
 ["Couldn't save. Try again."],
+// --- M4 (M4-LLD §3.3, §5), English only (D-01)
+["Uncategorised"],
+["Entry added"],
+["Pick a date"],
+["Enter a name"],
+["Note can be up to 120 characters"],
+["Mark settled"],
+["Search"],
 ];
 
 export const DICT: Record<string, Record<string, string>> = { ml: {}, hi: {}, kn: {}, ta: {}, de: {} };

@@ -1,3 +1,4 @@
+// @ts-expect-error -- no @types/node here (ADR-024: no new dependency); Vitest runs in Node
 process.env.TZ = 'Asia/Kolkata'; // Review Focus 1: local date, never UTC
 // M4 fixed-cost auto-post (M4-LLD §4, ADR-012). Today is passed in.
 import 'fake-indexeddb/auto';

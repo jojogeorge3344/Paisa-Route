@@ -47,7 +47,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 8. Tracker view: calendar, totals, filters, day list, Add entry (plan Task 8)
 
-- [ ] 8.1 Create `src/views/Tracker.svelte` with props `{ route, meta }` and the following parts:
+- [x] 8.1 Create `src/views/Tracker.svelte` with props `{ route, meta }` and the following parts:
   - month header, calendar and hint
   - totals strip
   - filter row
