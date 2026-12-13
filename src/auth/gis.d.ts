@@ -6,7 +6,7 @@ export interface TokenResponse {
 }
 
 interface TokenClient {
-  requestAccessToken(opts?: { prompt?: string }): void;
+  requestAccessToken(opts?: { prompt?: string; login_hint?: string }): void;
 }
 
 declare global {
@@ -22,7 +22,7 @@ declare global {
           error_callback?: (e: { type: string }) => void;
         }): TokenClient;
         hasGrantedAllScopes(resp: TokenResponse, ...scopes: string[]): boolean;
-        revoke(token: string, done: () => void): void;
+        revoke(token: string, done?: () => void): void;
       };
     };
   };

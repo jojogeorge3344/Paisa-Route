@@ -3,9 +3,9 @@ import type { Page, Route } from '@playwright/test';
 
 // GIS fake: "ok" answers every token request; "failFirst" fails the first (silent) one, as a blocked pop-up does.
 export function gisScript(mode: 'ok' | 'failFirst') {
-  return `window.google = { accounts: { oauth2: {
-    initTokenClient: (cfg) => { let n = 0; return { requestAccessToken: () => cfg.callback(
-      ${mode === 'failFirst'} && n++ === 0 ? { error: 'popup_failed_to_open' } : { access_token: 't', expires_in: 3600 }) }; },
+  return `let n = 0; window.google = { accounts: { oauth2: {
+    initTokenClient: (cfg) => ({ requestAccessToken: () => cfg.callback(
+      ${mode === 'failFirst'} && n++ === 0 ? { error: 'popup_failed_to_open' } : { access_token: 't', expires_in: 3600 }) }),
     hasGrantedAllScopes: () => true,
     revoke: (tok, done) => { (window.__revoked ??= []).push(tok); done(); },
   } } };`;

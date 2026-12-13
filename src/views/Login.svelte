@@ -5,7 +5,7 @@
 
   let { onSignedIn }: { onSignedIn: (user: User) => void } = $props();
 
-  const MESSAGES: Record<AuthErrorCode, string> = {
+  const MESSAGES: Record<Exclude<AuthErrorCode, 'WRONG_ACCOUNT'>, string> = {
     CANCELLED: 'Sign-in was cancelled.',
     POPUP_BLOCKED: 'Allow pop-ups for PaisaFlow, then try again.',
     OFFLINE: "You're offline. Connect to the internet to sign in.",
@@ -18,7 +18,7 @@
   let busy = $state(false);
   let error = $state('');
 
-  const show = (e: unknown) => { error = MESSAGES[(e as { code?: AuthErrorCode }).code!] ?? MESSAGES.NETWORK; };
+  const show = (e: unknown) => { error = MESSAGES[(e as { code?: keyof typeof MESSAGES }).code!] ?? MESSAGES.NETWORK; };
 
   initAuth().then(() => { ready = true; }, show);
 
