@@ -267,3 +267,50 @@ test('TC-M4-106 TC-M4-N11 deleted fixed entry stays deleted after reload', async
   await expect(page.getByText('No entries for these filters')).toBeVisible();
   expect(await getStored(page, 'e-fix-f-1-2026-12')).toMatchObject({ deleted: true });
 });
+
+// ---------- Task 10: loan cards, Mark settled, Net position ----------
+const rcv = (p: E) => ent({ typeId: 't-rcv', kind: 'receivable', catId: 'c-hand-loan-given', status: 'open', ...p });
+const pay = (p: E) => ent({ typeId: 't-pay', kind: 'payable', catId: 'c-borrowed', status: 'open', ...p });
+const loanCard = (page: Page, title: string) => page.locator('.card', { has: page.getByRole('heading', { name: title, exact: true }) });
+
+test('TC-M4-110 TC-M4-P08 Mark settled on a To receive loan', async ({ page }) => {
+  await openTracker(page, [rcv({ id: 'l-ravi', amount: 2000, person: 'Ravi', due: '2026-12-10' })]);
+  const card = loanCard(page, 'I will receive');
+  const overdue = card.getByText('overdue 10 Dec 2026');
+  await expect(overdue).toBeVisible();
+  await expect(overdue).toHaveClass(/rd/);
+  await expect(card).toContainText('₹2,000');
+  await expect(total(page, 'To receive')).toHaveText('₹2,000');
+  await card.getByRole('button', { name: 'Mark settled' }).click();
+  await expect(toastText(page, 'Marked as received today')).toBeVisible();
+  await expect(card.getByText('Settled on 13 Dec 2026')).toBeVisible();
+  await expect(row(page, 'l-ravi')).toContainText('Settled on 13 Dec 2026');
+  await expect(total(page, 'To receive')).toHaveText('₹0');
+  await expect(card.getByRole('button', { name: 'Mark settled' })).toHaveCount(0);
+  expect(await getStored(page, 'l-ravi')).toMatchObject({ status: 'settled', settledOn: '2026-12-13' });
+});
+
+test('TC-M4-111 TC-M4-P09 Mark settled on a To pay loan; Net position', async ({ page }) => {
+  await openTracker(page, [pay({ id: 'l-pay', amount: 500, person: 'Anu', due: '2026-12-20' }), rcv({ id: 'l-r', amount: 2000, person: 'Ravi', due: '2026-12-25' })]);
+  const net = page.locator('.card', { hasText: 'Net position' }).locator('.v');
+  await expect(net).toHaveText('₹1,500');
+  const card = loanCard(page, 'I have to pay');
+  await expect(card).toContainText('due 20 Dec 2026');
+  await card.getByRole('button', { name: 'Mark settled' }).click();
+  await expect(toastText(page, 'Marked as paid today')).toBeVisible();
+  await expect(net).toHaveText('₹2,000');
+});
+
+test('TC-M4-N09 open loan with no due date shows Pending, never overdue', async ({ page }) => {
+  await openTracker(page, [rcv({ id: 'l-old', date: '2024-01-01', amount: 300, person: 'Old friend' })]);
+  const card = loanCard(page, 'I will receive');
+  await expect(card).toContainText('Pending');
+  await expect(card).not.toContainText('overdue');
+  await expect(total(page, 'To receive')).toHaveText('₹300');
+});
+
+test('empty loan cards show All clear', async ({ page }) => {
+  await openTracker(page);
+  await expect(loanCard(page, 'I will receive').getByText('All clear')).toBeVisible();
+  await expect(loanCard(page, 'I have to pay').getByText('All clear')).toBeVisible();
+});

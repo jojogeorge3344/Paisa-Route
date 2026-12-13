@@ -76,7 +76,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 10. Loan cards, Mark settled, Net position (plan Task 10)
 
-- [ ] 10.1 Add these to `src/views/Tracker.svelte`:
+- [x] 10.1 Add these to `src/views/Tracker.svelte`:
   - the "I will receive" and "I have to pay" cards, with open totals, ordered lists, "Settled on <d Mon YYYY>" and "All clear"
   - the "Net position" card
   - Mark settled, which calls `putEntry({ ...e, status: 'settled', settledOn: today })` and shows the toast "Marked as received today" or "Marked as paid today"

@@ -5,7 +5,7 @@
   import { toast, ic, confirmDialog } from '../ui/ui.ts';
   import { onRender } from '../main.ts';
   import EmptyState from '../ui/EmptyState.svelte';
-  import { applyEdit, buildEntry, categoriesForType, filterEntries, groupByDay, loanState, monthTotals, normaliseStatus, validateEntry, ymOf,
+  import { applyEdit, buildEntry, categoriesForType, filterEntries, groupByDay, loanLists, loanState, loanTotals, monthTotals, normaliseStatus, validateEntry, ymOf,
     type EntryForm } from '../domain/entries.ts';
   import { localToday } from '../domain/fixed.ts';
   import { daysInMonth } from '../domain/budget.ts';
@@ -46,6 +46,8 @@
   const shown = $derived(filterEntries(monthAll, filter, cats));
   const groups = $derived(groupByDay(shown));
   const hasDay = $derived(new Set(monthAll.map((e) => e.date)));
+  const loans = $derived(loanLists(allLive, today));
+  const lt = $derived(loanTotals(allLive));
 
   const pad = (n: number) => String(n).padStart(2, '0');
   const dow = (d: string) => names().dow[(new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay() + 6) % 7];
@@ -103,6 +105,12 @@
     try { await deleteEntry(e.id); } catch { return toast("Couldn't save. Try again."); }
     if (editId === e.id) cancelEdit();
     toast('Entry deleted');
+  }
+
+  // LLD §5 Mark settled (WF-04): stamped write; the toast names the direction.
+  async function settle(e: Entry) {
+    try { await putEntry({ ...e, status: 'settled', settledOn: localToday() }); } catch { return toast("Couldn't save. Try again."); }
+    toast(e.kind === 'receivable' ? 'Marked as received today' : 'Marked as paid today');
   }
 
   const kcls = (k?: string) => (k === 'receivable' ? 'vi' : k === 'payable' ? 'am' : k === 'income' ? 'gr' : '');
@@ -196,4 +204,21 @@
       <EmptyState text="No entries for these filters" />
     {/each}
   </div>
+</section>
+
+<section class="g" style="margin-top:18px">
+  {#each [['I will receive', loans.receive, lt.toReceive, 'vi'], ['I have to pay', loans.pay, lt.toPay, 'am']] as const as [title, list, sum, c] (title)}
+    <div class="card c4"><div class="ch"><h2 class={c}>{t(title)}</h2><b class="num {c}" style="font-size:22px">{money(sum)}</b></div>
+      {#if !list.some((e) => e.status !== 'settled')}<EmptyState text="All clear" />{/if}
+      {#each list as e (e.id)}
+        {@const s = loanText(e)}
+        <div class="li"><span><span data-nt>{e.person}</span> <span class={s?.red ? 'rd' : 'mu'} style="font-size:12px">· {s?.text}</span></span>
+          <span style="display:flex;gap:10px;align-items:center"><b class="num">{money(e.amount)}</b>
+            {#if e.status !== 'settled'}<button class="btn sm" type="button" onclick={() => settle(e)}>{t('Mark settled')}</button>{/if}</span></div>
+      {/each}
+    </div>
+  {/each}
+  <div class="card c4 kpi"><span class="lbl">{t('Net position')}</span>
+    <div class="v num cu {lt.net >= 0 ? 'gr' : 'rd'}" style="font-size:34px">{money(lt.net)}</div>
+    <div class="n">{t('Money owed to you minus money you owe.')}</div></div>
 </section>
