@@ -16,7 +16,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 4. calcBudget and display helpers (plan Task 4)
 
-- [ ] 4.1 Add `Plan`, `calcBudget(salary, fixed, w, categories)`, `pctOfSalary`, `daysInMonth`, `perDay` (floor) to `src/domain/budget.ts`; update `Docs/LLD/M3-LLD.md` §1 (component D-06, new exports) and §3.5 (4th param D-15, `perDay` floor). Test: `src/domain/budget.test.ts`. Covers "Flexible money and limits", "Salary breakdown", "Max you can spend and per day"; TC-M3-001…004, 017 (limit), 022; QA TC-M3-P01, N01, N02, P07; OP-M3-1, 3, 4; Review focus 2, 5.
+- [x] 4.1 Add `Plan`, `calcBudget(salary, fixed, w, categories)`, `pctOfSalary`, `daysInMonth`, `perDay` (floor) to `src/domain/budget.ts`; update `Docs/LLD/M3-LLD.md` §1 (component D-06, new exports) and §3.5 (4th param D-15, `perDay` floor). Test: `src/domain/budget.test.ts`. Covers "Flexible money and limits", "Salary breakdown", "Max you can spend and per day"; TC-M3-001…004, 017 (limit), 022; QA TC-M3-P01, N01, N02, P07; OP-M3-1, 3, 4; Review focus 2, 5.
 
 ## 5. budgetFor, spentByCat, fixedStatus (plan Task 5)
 

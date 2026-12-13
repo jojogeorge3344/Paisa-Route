@@ -1,6 +1,7 @@
 // M3 budget maths (pure). Fixed dates: today = 2026-12-13.
 import { test, expect } from 'vitest';
-import { budgetId, createInitialBudget, toSalary, clampPct, fixedFor, weightsFor, salaryFor } from './budget.ts';
+import { budgetId, createInitialBudget, toSalary, clampPct, fixedFor, weightsFor, salaryFor,
+  calcBudget, pctOfSalary, daysInMonth, perDay } from './budget.ts';
 import { mergeFile, type MetaFile } from '../store/sync.ts';
 import type { Budget, Category, Entry, Fixed, Meta } from '../store/local.ts';
 
@@ -95,3 +96,46 @@ test('review: a later month\'s plan is never used', () =>
   expect(salaryFor(meta({ profile: { monthlyIncome: 50000 }, budgets: [plan({}, { id: 'b-2027-02', ym: '2027-02', salary: 99000 })] }), [], '2026-12')).toBe(50000));
 test('review: deleted or non-salary income entries do not count', () =>
   expect(salaryFor(meta({ profile: { monthlyIncome: 50000 } }), [{ ...sal(30000, '2026-12-01'), deleted: true }, { ...sal(1000, '2026-12-02'), catId: 'c-other' }], '2026-12')).toBe(50000));
+
+const W = { 'c-food': 18, 'c-shopping': 42, 'c-sip': 40 };
+const finite = (o: object) => Object.values(o).every((v) => typeof v !== 'number' || Number.isFinite(v));
+
+test('TC-M3-P01 TC-M3-001 worked example: limits include the fixed cost', () => {
+  const p = calcBudget(50000, [rent], W, cats);
+  expect(p).toMatchObject({ flexible: 35000, fixedTotal: 15000, wsum: 100, saved: false });
+  expect(p.limits).toEqual({ 'c-rent': 15000, 'c-food': 6300, 'c-shopping': 14700, 'c-sip': 14000 });
+});
+test('TC-M3-P01 TC-M3-002 per day floors; daysInMonth handles leap years', () => {
+  expect(perDay(6300, '2026-12')).toBe(203);
+  expect(daysInMonth('2028-02')).toBe(29);
+  expect(daysInMonth('2026-02')).toBe(28);
+  expect(daysInMonth('2026-11')).toBe(30);
+});
+test('TC-M3-N02 TC-M3-003 salary 0: no NaN, fixed category keeps its cost', () => {
+  const p = calcBudget(0, [rent], W, cats);
+  expect(p.flexible).toBe(0);
+  expect(p.limits['c-food']).toBe(0);
+  expect(p.limits['c-rent']).toBe(15000);
+  expect(pctOfSalary(15000, 0)).toBe(0);
+  expect(finite(p) && finite(p.limits)).toBe(true);
+});
+test('TC-M3-N01 TC-M3-004 fixed above salary: flexible 0, no negative limit', () => {
+  const p = calcBudget(10000, [rent], W, cats);
+  expect(p.flexible).toBe(0);
+  expect(Object.values(p.limits).every((v) => v >= 0)).toBe(true);
+});
+test('TC-M3-017 (limit) fixed category without weight: limit = fixed cost', () =>
+  expect(calcBudget(50000, [{ ...rent, amount: 12000 }], W, cats).limits['c-rent']).toBe(12000));
+test('TC-M3-022 breakdown adds up to salary (needs exclude fixed categories)', () => {
+  const p = calcBudget(50000, [rent], W, cats);
+  expect(p).toMatchObject({ needs: 6300, wants: 14700, saveTotal: 14000, spendLimit: 36000 });
+  expect(p.fixedTotal + p.needs + p.wants + p.saveTotal).toBe(50000);
+  const q = calcBudget(50001, [rent], W, cats);
+  expect(Math.abs(50001 - (q.fixedTotal + q.needs + q.wants + q.saveTotal))).toBeLessThanOrEqual(3);
+});
+test('review: fixed on a deleted category does not throw and counts toward no group', () => {
+  const p = calcBudget(50000, [{ ...rent, catId: 'c-gone' }], W, cats);
+  expect(p.limits['c-gone']).toBe(15000);
+  expect(p.spendLimit).toBe(6300 + 14700);
+});
+test('review: pctOfSalary', () => expect(pctOfSalary(15000, 50000)).toBe(30));
