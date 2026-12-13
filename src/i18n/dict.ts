@@ -612,6 +612,7 @@ const R: string[][] = [
 ["Entries using it will show as “Uncategorised”."],
 ["Delete type “{name}”?"],
 ["“{name}” · categories: {n} · change their type first"],
+["Compact sidebar"],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

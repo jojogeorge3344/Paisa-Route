@@ -1,7 +1,7 @@
 // M6 settings rules (M6-LLD §2–§3, ADR-015). Pure (L2): data in, data out.
 import type { Category, Entry, Fixed, TypeRec } from '../store/local.ts';
-import { normaliseStatus, type Kind } from './entries.ts';
-import { isLive } from './budget.ts';
+import { newEntryId, normaliseStatus, type Kind } from './entries.ts';
+import { daysInMonth, isLive } from './budget.ts';
 import { t } from '../i18n/translate.ts';
 
 const S = { updatedAt: 0, deviceId: 'seed', deleted: false };
@@ -118,3 +118,39 @@ export function cascadeType(type: TypeRec, categories: Category[], entries: Entr
 export const cascadeCategory = (cat: Category, entries: Entry[]): Entry[] =>
   entries.filter((e) => isLive(e) && e.catId === cat.id && (e.typeId !== cat.typeId || e.kind !== cat.kind))
     .map((e) => normaliseStatus({ ...e, typeId: cat.typeId, kind: cat.kind }));
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const FOODS = ['Groceries', 'Lunch with team', 'Dinner out', 'Vegetables & fruits', 'Snacks', 'Family dinner', 'Milk & bakery'];
+
+// §3.10 (PRF-03): port of the mockup sampleFor() for one user, current and previous month of `today` (YYYY-MM-DD).
+// The caller only adds these (new ids), never replaces. Categories that are not live are skipped.
+export function buildSampleData(today: string, categories: Category[]): { entries: Entry[]; fixed: Fixed[] } {
+  const live = new Map(categories.filter(isLive).map((c) => [c.id, c]));
+  const y = +today.slice(0, 4), m = +today.slice(5, 7), cur = today.slice(0, 7);
+  const prev = m === 1 ? `${y - 1}-12` : `${y}-${pad2(m - 1)}`;
+  let s = 11; // mockup PRNG: same shape of data every time, new ids
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const R = (a: number, b: number) => Math.round((a + rnd() * (b - a)) / 10) * 10;
+  const entries: Entry[] = [];
+  const add = (date: string, catId: string, amount: number, note: string, extra: Partial<Entry> = {}) => {
+    const c = live.get(catId);
+    if (c) entries.push({ id: newEntryId(), date, typeId: c.typeId, kind: c.kind, catId, amount: Math.round(amount), note, fixedId: null, person: null,
+      due: null, status: null, settledOn: null, updatedAt: 0, deviceId: '', deleted: false, ...extra });
+  };
+  for (const ym of [prev, cur]) {
+    const last = ym === cur ? +today.slice(8) : daysInMonth(ym), d = (n: number) => `${ym}-${pad2(Math.min(n, last))}`;
+    const day = () => d(1 + Math.floor(rnd() * last));
+    add(d(1), 'c-salary', 65000, 'Monthly salary');
+    for (const note of FOODS) add(day(), 'c-food', R(180, 1500), note);
+    for (let i = 0; i < 3; i++) add(day(), 'c-petrol', R(800, 1900), i ? 'Fuel top-up' : 'Fuel – full tank');
+    add(day(), 'c-shopping', R(600, 3200), 'Home items');
+  }
+  const due = new Date(y, m - 1, +today.slice(8) + 7);
+  add(`${cur}-${pad2(Math.min(+today.slice(8), 1 + Math.floor(rnd() * +today.slice(8))))}`, 'c-hand-loan-given', 5000, 'Hand loan',
+    { person: 'Arun K', due: `${due.getFullYear()}-${pad2(due.getMonth() + 1)}-${pad2(due.getDate())}`, status: 'open' });
+  const fixed = ([['House rent', 'c-rent', 15000, 5], ['Car loan EMI', 'c-loan-emi', 9500, 7]] as const)
+    .filter(([, catId]) => live.has(catId))
+    .map(([name, catId, amount, day]): Fixed => ({ id: 'f-' + crypto.randomUUID(), name, catId, amount, day, from: prev, until: null, active: true,
+      updatedAt: 0, deviceId: '', deleted: false }));
+  return { entries, fixed };
+}

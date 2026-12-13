@@ -23,12 +23,14 @@ const M6_MOCKUP = ['Language preference', 'The whole app switches to the languag
   'Works as', 'Entries', 'Add type', 'Edit type', 'Type name', 'e.g. Refund, Gift received, Investment', 'Save type', 'Delete type',
   "A type that still has categories can't be deleted. Move those categories to another type first.", 'Expense — money out', 'Income — money in',
   'To receive — money you lent', 'To pay — money you borrowed', 'Saving — money set aside', 'That type already exists', 'Type saved',
-  'Type added — pick it when you add a category', 'Type deleted', 'Keep at least one type'];
+  'Type added — pick it when you add a category', 'Type deleted', 'Keep at least one type',
+  // S11
+  'Preferences', 'Edit details', 'Theme', 'Light', 'Dark', 'Currency symbol', 'Your account data', 'Load sample data', 'Sample data loaded into your account'];
 // New keys, English only until translated (Translation backlog, Decisions.md).
 const M6_NEW: string[] = [
   'Delete fixed expense', 'Saved · added to the tracker: {n}', 'Delete “{name}”? Entries already added stay in your history; no new ones will be added.',
   'Delete category “{name}”?', 'Entries using it will show as “Uncategorised”.',
-  'Delete type “{name}”?', '“{name}” · categories: {n} · change their type first'];
+  'Delete type “{name}”?', '“{name}” · categories: {n} · change their type first', 'Compact sidebar'];
 
 describe('M6 dictionary', () => {
   it.each(M6_MOCKUP)('TC-M6-117 mockup key keeps 6 languages: %s', (k) => {

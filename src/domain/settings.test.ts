@@ -4,7 +4,7 @@ import { mergeOne, mergeFile, type MetaFile } from '../store/sync.ts';
 import type { Entry } from '../store/local.ts';
 import { SEED_IDS } from '../config.ts';
 import { SEED_TYPES, SEED_CATEGORIES, seedMeta, BEHAV, CURRENCIES, splitTotal, catLabel, validateFixed, type FixedForm,
-  validateCategory, validateType, canDeleteType, type CategoryForm, cascadeType, cascadeCategory } from './settings.ts';
+  validateCategory, validateType, canDeleteType, type CategoryForm, cascadeType, cascadeCategory, buildSampleData } from './settings.ts';
 
 const seed = seedMeta();
 
@@ -138,5 +138,35 @@ describe('cascades and seed merge (ADR-015, ADR-018)', () => {
   it('TC-M6-109 two offline onboardings → 5 types, 16 categories', () => {
     const m = mergeFile(metaOf(), metaOf());
     expect([m.types.length, m.categories.length]).toEqual([5, 16]);
+  });
+});
+
+describe('buildSampleData (PRF-03, OP-M6-7)', () => {
+  it('TC-M6-116 TC-M6-P13 current and previous month, seed categories, random ids', () => {
+    const s = buildSampleData('2026-12-13', seed.categories);
+    expect(s.fixed.map((f) => [f.name, f.catId, f.amount, f.day, f.from, f.active])).toEqual([
+      ['House rent', 'c-rent', 15000, 5, '2026-11', true], ['Car loan EMI', 'c-loan-emi', 9500, 7, '2026-11', true]]);
+    expect(s.fixed.every((f) => /^f-[0-9a-f-]{36}$/.test(f.id))).toBe(true);
+    expect(s.entries.length).toBeGreaterThan(10);
+    expect(s.entries.every((e) => /^2026-1[12]-\d\d$/.test(e.date) && e.date <= '2026-12-13' && Number.isInteger(e.amount) && e.amount > 0)).toBe(true);
+    expect(new Set(s.entries.map((e) => e.catId))).toEqual(new Set(['c-food', 'c-petrol', 'c-shopping', 'c-salary', 'c-hand-loan-given']));
+    expect(new Set(s.entries.map((e) => e.id)).size).toBe(s.entries.length);
+    for (const e of s.entries) {
+      const c = seed.categories.find((x) => x.id === e.catId)!;
+      expect([e.typeId, e.kind, e.deleted]).toEqual([c.typeId, c.kind, false]);
+    }
+    expect(s.entries.filter((e) => e.kind === 'receivable')).toEqual([expect.objectContaining({ status: 'open', person: expect.any(String) })]);
+    expect(s.entries.filter((e) => e.catId === 'c-salary').map((e) => e.date)).toEqual(['2026-11-01', '2026-12-01']);
+  });
+  it('TC-M6-116 skips categories that are not live', () => {
+    const cats = seed.categories.map((c) => (c.id === 'c-food' || c.id === 'c-rent' ? { ...c, deleted: true } : c));
+    const s = buildSampleData('2026-12-13', cats);
+    expect(s.entries.some((e) => e.catId === 'c-food')).toBe(false);
+    expect(s.fixed.map((f) => f.catId)).toEqual(['c-loan-emi']);
+  });
+  it('TC-M6-116 January: previous month is December of the year before', () => {
+    const s = buildSampleData('2027-01-02', seed.categories);
+    expect(new Set(s.entries.map((e) => e.date.slice(0, 7)))).toEqual(new Set(['2026-12', '2027-01']));
+    expect(s.entries.every((e) => e.date <= '2027-01-02')).toBe(true);
   });
 });

@@ -79,7 +79,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 12. Sample data and S11 Preferences (plan Task 12)
 
-- [ ] 12.1 Add `buildSampleData(today, categories)` to `src/domain/settings.ts` (port of the mockup `sampleFor()`; current and previous month; skips deleted categories). Create `src/views/settings/Prefs.svelte` with the profile card (`data-nt`), Edit details, theme (`setTheme`), currency and compact sidebar (`putPrefs`), and Load sample data (adds only). Add the `#settings/prefs` branch to `src/App.svelte` and keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
+- [x] 12.1 Add `buildSampleData(today, categories)` to `src/domain/settings.ts` (port of the mockup `sampleFor()`; current and previous month; skips deleted categories). Create `src/views/settings/Prefs.svelte` with the profile card (`data-nt`), Edit details, theme (`setTheme`), currency and compact sidebar (`putPrefs`), and Load sample data (adds only). Add the `#settings/prefs` branch to `src/App.svelte` and keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
   - Tests: `src/domain/settings.test.ts`, `tests/e2e/M6-prefs.spec.ts`. Verify: `npx vitest run src/domain/settings.test.ts` and `npx playwright test tests/e2e/M6-prefs.spec.ts` pass.
   - Covers "Profile and preferences", "Load sample data"; TC-M6-116, 118; QA TC-M6-P12, P13; PRF-01, PRF-02, PRF-03; OP-M6-7, OP-M6-8.
 
