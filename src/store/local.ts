@@ -145,8 +145,8 @@ export function getDevice(): Device {
 
 export async function saveDevice(p: Partial<Device>): Promise<void> {
   const d = { ...getDevice(), ...p };
+  device = d; // before the await: concurrent calls each build on the latest, so none writes back a stale field
   await tx(['device'], (t) => t.objectStore('device').put(d, 'device'));
-  if (device) device = d;
 }
 
 // ---------- stamping and writes (§4.2, §4.3) ----------

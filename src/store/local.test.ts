@@ -108,6 +108,14 @@ describe('stamping and writes', () => {
     expect(local.getEntry('e-2')!.updatedAt).toBe(2002);
   });
 
+  it('concurrent saveDevice calls keep both fields, in memory and after reopen', async () => {
+    await Promise.all([local.saveDevice({ lastSync: { 'paisaflow-meta.json': 9 } }), local.saveDevice({ lastPull: 7 })]);
+    expect(local.getDevice()).toMatchObject({ lastSync: { 'paisaflow-meta.json': 9 }, lastPull: 7 });
+    local.close();
+    await local.open('A');
+    expect(local.getDevice()).toMatchObject({ lastSync: { 'paisaflow-meta.json': 9 }, lastPull: 7 });
+  });
+
   it('TC-M7-010 lastSeen 1000, now 5000 → updatedAt 5000, own deviceId', async () => {
     await local.saveDevice({ lastSeen: 1000 });
     vi.setSystemTime(5000);

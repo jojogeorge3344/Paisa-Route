@@ -32,7 +32,7 @@
   function openDrawer() { open = true; queueMicrotask(() => (side.querySelector('.nav.on, .nav') as HTMLElement | null)?.focus()); }
   function close() { if (!open) return; open = false; menuBtn?.focus(); }
   function settings() {
-    if (mini) { void putPrefs({ miniSidebar: false }); setOpen = true; } // mockup: opening Settings leaves mini mode
+    if (mini) { void putPrefs({ miniSidebar: false }).catch(() => {}); setOpen = true; } // mockup: opening Settings leaves mini mode
     else setOpen = !groupOpen;
   }
 </script>
@@ -47,7 +47,7 @@
         <div class="bt" style="flex:1"><div style="font-family:'Space Grotesk';font-weight:700;font-size:18px" data-nt>PaisaFlow</div>
           <div style="font-size:12px;color:var(--mute)">{t('Money, made clear')}</div></div>
         <button class="tog mtog" type="button" aria-label={t(mini ? 'Expand menu' : 'Collapse menu')} title={t(mini ? 'Expand menu' : 'Collapse menu')}
-          onclick={() => putPrefs({ miniSidebar: !mini })}>{@html ic(mini ? 'right' : 'left')}</button></div>
+          onclick={() => void putPrefs({ miniSidebar: !mini }).catch(() => {})}>{@html ic(mini ? 'right' : 'left')}</button></div>
       <div class="ml">{t('MENU')}</div>
       {#each NAV as [r, label, icon]}
         <button class="nav" class:on={route.startsWith(r)} type="button" title={t(label)} aria-label={t(label)}

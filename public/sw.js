@@ -2,7 +2,7 @@
 // (public/ is not bundled), so each deploy changes its bytes and installs. Precache the shell, runtime-cache other same-origin GETs.
 const CACHE = 'paisaflow-__APP_VERSION__';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'/*ASSETS*/]; // build adds the dist/assets bundle (§9.1)
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
