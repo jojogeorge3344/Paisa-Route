@@ -96,6 +96,18 @@ Menu order: Dashboard → Budget Planner → Financial Tracker → Reports → S
 
 356 planned cases (207 unit, 98 integration, 42 manual, 9 system). Test-first: unit tests target pure `domain/*` and sync merge functions; integration tests use `fake-indexeddb`, a mock Drive and a fake clock (today = 2026-12-13). Test runner not chosen yet (OP-T-1, decide before phase 2).
 
+QA test cases: 166 (89 positive, 77 negative) in `Docs/Testcase/MD/`, one file per module, IDs `TC-M<n>-Pnn` / `TC-M<n>-Nnn`. Each case's **Spec Ref** traces it to Test-Spec `TC-M<n>-nnn`, FRD/BRD ids, open points and ADRs.
+
+| Module | QA cases (P / N / total) | File |
+|---|---|---|
+| M1 Auth & Onboarding | 12 / 14 / 26 | `Docs/Testcase/MD/M1-Authentication-Onboarding-Testcases.md` |
+| M2 Dashboard | 13 / 8 / 21 | `Docs/Testcase/MD/M2-Dashboard-Testcases.md` |
+| M3 Budget Planner | 14 / 7 / 21 | `Docs/Testcase/MD/M3-Budget-Planner-Testcases.md` |
+| M4 Financial Tracker | 14 / 13 / 27 | `Docs/Testcase/MD/M4-Financial-Tracker-Testcases.md` |
+| M5 Reports | 11 / 11 / 22 | `Docs/Testcase/MD/M5-Reports-Testcases.md` |
+| M6 Settings | 14 / 12 / 26 | `Docs/Testcase/MD/M6-Settings-Testcases.md` |
+| M7 Platform, Storage & Sync | 11 / 12 / 23 | `Docs/Testcase/MD/M7-Platform-Storage-Sync-Testcases.md` |
+
 ## Key risks / open points
 
 - R1 `drive.appdata` may need Google OAuth verification — start in phase 1.
@@ -113,6 +125,7 @@ The HLD, LLD, TDD, Test-Spec and ADR folders each have an `index.md`. **Check th
 | HLD (overall + M1–M7) | `Docs/HLD/index.md` |
 | LLD (overall + M1–M7) | `Docs/LLD/index.md` |
 | Test specs (overall + M1–M7) | `Docs/Test-Spec/index.md` |
+| QA test cases (M1–M7, Markdown) | `Docs/Testcase/MD/` (summary: `Docs/Testcase/README.md`) |
 | TDD (overall + M1–M7) | `Docs/TDD/index.md` |
 | ADRs 001–020 | `Docs/ADR/index.md` |
 | Design Plan (storage baseline) | `Docs/Overall design plan/PaisaFlow-Design-Plan.md` |
