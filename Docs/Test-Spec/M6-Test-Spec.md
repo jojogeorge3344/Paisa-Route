@@ -5,8 +5,8 @@
 | M6 Test Spec | 1.0 | 13 December 2026 | Draft for development |
 
 Write each unit test before the function it covers.
-- **Unit tests** call `domain/settings.js` and `domain/backup.js` with in-memory data: no DOM, no IndexedDB, no network.
-- **Integration tests** use a fake `store/local.js`, a mock Drive behind `store/sync.js`, a fake `auth/google.js` and M4's real `postDue()` (DP §15.2).
+- **Unit tests** call `domain/settings.ts` and `domain/backup.ts` with in-memory data: no DOM, no IndexedDB, no network.
+- **Integration tests** use a fake `store/local.ts`, a mock Drive behind `store/sync.ts`, a fake `auth/google.ts` and M4's real `postDue()` (DP §15.2).
 - **Manual tests** run on a real Android phone (TWA) and desktop Chrome (DP §15.3).
 
 ## 1. Unit tests

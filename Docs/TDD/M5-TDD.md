@@ -14,9 +14,9 @@ Give the user ready-made reports with charts that can be previewed on screen and
 |---|---|
 | S7 Reports screen: "Report settings" card (type, period controls, category filter, "Include all transactions"), PDF and Excel buttons, on-screen preview ("paper") | User / member / everyone selector (REP-02, superseded by ADR-001) |
 | Seven report types (FRD §8.1): Monthly, Week-wise, Custom days, Multi-month comparison, Yearly, Category, Loans & dues | Dashboard charts and filters (M2) |
-| Period rules, KPIs, highlights, charts and tables as pure functions in `domain/reports.js` | Budget maths (M3 — reused through `budgetFor`) |
-| PDF export (A4) in `export/pdf.js` | Drive download of year files (M7 `store/sync.js`; M5 only asks for a year) |
-| Excel export (.xlsx) in `export/excel.js` | Chart helper and colour tokens (M7 `ui/components.js`) |
+| Period rules, KPIs, highlights, charts and tables as pure functions in `domain/reports.ts` | Budget maths (M3 — reused through `budgetFor`) |
+| PDF export (A4) in `export/pdf.ts` | Drive download of year files (M7 `store/sync.ts`; M5 only asks for a year) |
+| Excel export (.xlsx) in `export/excel.ts` | Chart helper and colour tokens (M7 `ui/*.svelte`) |
 | File name rule and save / download messages (FRD §8.2) | Backup JSON download (M6) |
 | Loading older years on demand before a report is built (DP §6.4, R5) | Fonts for Indic scripts inside PDFs (not possible with standard PDF fonts, REP-07) |
 
@@ -44,19 +44,19 @@ Give the user ready-made reports with charts that can be previewed on screen and
 |---|---|
 | PDF built in the browser with jsPDF + AutoTable using the standard Helvetica font, so PDF text is English or German only; amounts printed as "Rs." because Helvetica has no ₹ glyph; charts rasterised from the on-screen Chart.js canvases after their animation is stopped | **ADR-013** |
 | Excel built in the browser with ExcelJS; dates written as UTC midnight `Date` values with a date format; money and percent as numbers with number formats; header row bold and frozen; column widths from content | **ADR-014** |
-| Report data comes only from `store/local.js`; views never call Drive. Missing older years are requested from `store/sync.js`, which downloads and caches them | ADR-001, ADR-002 |
-| Pure domain function `buildReport(params, data, today)` returns one model used by the preview, the PDF and the Excel file, so all three always show the same numbers | ADR-003 |
+| Report data comes only from `store/local.ts`; views never call Drive. Missing older years are requested from `store/sync.ts`, which downloads and caches them | ADR-001, ADR-002 |
+| Pure domain function `buildReport(params, data, today)` returns one model used by the preview, the PDF and the Excel file, so all three always show the same numbers | ADR-024 |
 | Export libraries are bundled locally (pinned jsPDF 2.5.1, jspdf-autotable 3.8.2, ExcelJS 4.4.0 as in the mockup) and loaded lazily on the first export | DP §13.2 CSP, ADR-004 |
 
 ## 5. Dependencies
 
 | Depends on | For |
 |---|---|
-| M7 `store/local.js` | `getMeta()` (profile name, prefs, categories, types, fixed, budgets), `entriesBetween(from, to)`, `knownYears()` (local years ∪ Drive year files in `device.fileIds` ∪ current year; Loans & dues "All time"), `dataVersion()` (change counter; the view passes it to `buildReport` as `data.version` for the result cache) |
-| M7 `store/sync.js` | `ensureYears(years) → { ok, missing: number[], reason }`: downloads `paisaflow-entries-YYYY.json` for known years not yet synced and caches them (DP §6.4); unknown years are skipped, not missing |
+| M7 `store/local.ts` | `getMeta()` (profile name, prefs, categories, types, fixed, budgets), `entriesBetween(from, to)`, `knownYears()` (local years ∪ Drive year files in `device.fileIds` ∪ current year; Loans & dues "All time"), `dataVersion()` (change counter; the view passes it to `buildReport` as `data.version` for the result cache) |
+| M7 `store/sync.ts` | `ensureYears(years) → { ok, missing: number[], reason }`: downloads `paisaflow-entries-YYYY.json` for known years not yet synced and caches them (DP §6.4); unknown years are skipped, not missing |
 | M7 `i18n` | `t(key, lang?)`, Intl month and weekday names; PDF calls `t` with an explicit language (`en` or `de`) |
-| M7 `ui/components.js` | `chart(id, cfg)` helper and the `charts` registry, toast / note area |
-| M3 `domain/budget.js` | `budgetFor(meta, entries, ym)` for "Budget vs actual" in the Monthly report |
+| M7 `ui/*.svelte` | `chart(id, cfg)` helper and the `charts` registry, toast / note area |
+| M3 `domain/budget.ts` | `budgetFor(meta, entries, ym)` for "Budget vs actual" in the Monthly report |
 | M4 | Entry kinds, loan `status` (`open` / `settled`), `settledOn`, `fixedId` |
 | Libraries | Chart.js (already used by M2), jsPDF + AutoTable, ExcelJS |
 
@@ -71,6 +71,6 @@ Give the user ready-made reports with charts that can be previewed on screen and
 | OP-M5-5 | Chart images in the PDF are taken from the on-screen canvases, so their axis labels are in the screen language (e.g. Malayalam) while PDF text is English/German, and resolution depends on screen size. | Accept for v1 (FRD says "captured"). Later option: redraw charts off-screen in the PDF language. |
 | OP-M5-6 | The FRD has no message for "an older year could not be downloaded (offline)", for a library that failed to load, or for the idle note under the buttons. | Use the mockup texts for libraries ("PDF library did not load. Check your connection and reload." / "Excel library did not load. Check your connection and reload."); propose "Some older entries are not on this device yet. Connect to the internet to include them." and the idle note "Excel has separate sheets for summary, statement, categories, entries and loans." — needs translation and sign-off. |
 | OP-M5-7 | Mockup Loans & dues report shows the Custom From–To as its period. | Period text is "All time" (FRD §8.1). |
-| OP-M5-8 | Function names `ensureYears`, `knownYears`, `entriesBetween`, `dataVersion` are assumed from M7. | Aligned with M7-LLD §1, §4.5, §6.9: `knownYears` and `dataVersion` are on `store/local.js`, `ensureYears` on `store/sync.js`. |
+| OP-M5-8 | Function names `ensureYears`, `knownYears`, `entriesBetween`, `dataVersion` are assumed from M7. | Aligned with M7-LLD §1, §4.5, §6.9: `knownYears` and `dataVersion` are on `store/local.ts`, `ensureYears` on `store/sync.ts`. |
 | OP-M5-10 | FRD §8.1 says Custom days is "As Monthly", which includes budget vs actual, but a custom range can span parts of several months and a plan is per month. | Budget vs actual (chart and Budget / Used columns) only in the Monthly report, as in the mockup. |
 | OP-M5-9 | Excel text language is not specified. | Excel follows the selected language (Unicode works in .xlsx); only the PDF is limited to English/German (REP-07). File names are always built from the English title and period. |

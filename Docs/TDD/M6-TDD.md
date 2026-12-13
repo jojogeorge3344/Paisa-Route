@@ -58,22 +58,22 @@ Settings is a **collapsible sidebar group** (FRD §9). Opening any sub-page expa
 | Categories and types are per-user records in `meta`. Seeds have fixed ids and `updatedAt: 0`. Delete is a tombstone. Unique names among live records. Edits cascade to local entries. | **ADR-015** |
 | Backup card: Back up now = `sync.now({interactive: true})`. Download a single JSON file with all years. Restore merges the file with the DP §6.3 rule, rejects other accounts' files and skips invalid records. | **ADR-016** |
 | Delete my data: typed DELETE, then stop sync, then token, then Drive delete. Stop on failure. Then IndexedDB, then revoke, then Login. | **ADR-017** |
-| Pure, testable logic in `domain/settings.js` (seeds, validators, cascades, sample data) and `domain/backup.js` (backup file, restore, delete runner with injected dependencies). Views only render and call these. | ADR-003, DP §10 |
-| Views never call Drive. Backup and delete go through `store/sync.js` and `auth/google.js`. | DP §10, ADR-001 |
-| All writes go through `store/local.js` (stamps `updatedAt` and `deviceId`, queues the outbox) | ADR-002 |
+| Pure, testable logic in `domain/settings.ts` (seeds, validators, cascades, sample data) and `domain/backup.ts` (backup file, restore, delete runner with injected dependencies). Views only render and call these. | ADR-024, DP §10 |
+| Views never call Drive. Backup and delete go through `store/sync.ts` and `auth/google.ts`. | DP §10, ADR-001 |
+| All writes go through `store/local.ts` (stamps `updatedAt` and `deviceId`, queues the outbox) | ADR-002 |
 
 ## 5. Dependencies
 
 | Depends on | For |
 |---|---|
-| M7 `store/local.js` | `getMeta()`, `putRecord(list, rec)`, `putEntry(rec)` (these stamp `updatedAt`/`deviceId`), `getEntry(id)`, `knownYears()`, `fileSnapshot(name)`, plus `applyMerged(name, file)` and `queue(name)`: `applyMerged` **does not re-stamp**, so restore keeps each record's `updatedAt` (DP §8); `destroy(sub)` and `clearBootSub()` for Delete my data |
-| M7 `store/sync.js` | `now({interactive})` (Back up now), `status()` (DP §6.6 chip text), `ensureYears(local.knownYears())` (all years), `stop()` / `start()`, `removeAll()` (delete every file in `appDataFolder`), and the exported pure `mergeFile` / `mergeOne` (DP §6.3) used by restore |
-| M7 i18n, `ui/components.js` | `t()`, toast, confirm dialog, segmented control, colour input, chips, pills |
-| M1 `auth/google.js` | `ensureToken({ interactive })`, `revoke(token)`, current `sub` and email |
-| M1 `views/onboarding.js` | Route `#settings/details` (`renderDetails(root, { edit: true })`): S2 in edit mode, "Edit your details", "Save details", Cancel, toast "Details saved" |
+| M7 `store/local.ts` | `getMeta()`, `putRecord(list, rec)`, `putEntry(rec)` (these stamp `updatedAt`/`deviceId`), `getEntry(id)`, `knownYears()`, `fileSnapshot(name)`, plus `applyMerged(name, file)` and `queue(name)`: `applyMerged` **does not re-stamp**, so restore keeps each record's `updatedAt` (DP §8); `destroy(sub)` and `clearBootSub()` for Delete my data |
+| M7 `store/sync.ts` | `now({interactive})` (Back up now), `status()` (DP §6.6 chip text), `ensureYears(local.knownYears())` (all years), `stop()` / `start()`, `removeAll()` (delete every file in `appDataFolder`), and the exported pure `mergeFile` / `mergeOne` (DP §6.3) used by restore |
+| M7 i18n, `ui/*.svelte` | `t()`, toast, confirm dialog, segmented control, colour input, chips, pills |
+| M1 `auth/google.ts` | `ensureToken({ interactive })`, `revoke(token)`, current `sub` and email |
+| M1 `views/Onboarding.svelte` | Route `#settings/details` (`renderDetails(root, { edit: true })`): S2 in edit mode, "Edit your details", "Save details", Cancel, toast "Details saved" |
 | M1 onboarding | Calls `seedMeta()` from this module to create the first types and categories |
-| M3 `domain/budget.js` | `budgetFor()` and `fixedFor()` for % of salary and the monthly fixed total on S8 |
-| M4 `domain/fixed.js` | `postDue(today) → Promise<number>` (M4-LLD §4.5) after a fixed expense is added, saved or resumed, so a cost whose day has already passed this month appears at once. Returns the number of entries added. |
+| M3 `domain/budget.ts` | `budgetFor()` and `fixedFor()` for % of salary and the monthly fixed total on S8 |
+| M4 `domain/fixed.ts` | `postDue(today) → Promise<number>` (M4-LLD §4.5) after a fixed expense is added, saved or resumed, so a cost whose day has already passed this month appears at once. Returns the number of entries added. |
 | M2 | Reuses `buildSampleData()` for the Dashboard empty state |
 
 ## 6. Risks and open points
@@ -93,7 +93,7 @@ Settings is a **collapsible sidebar group** (FRD §9). Opening any sub-page expa
 | OP-M6-11 | Deleting a category used by an active fixed expense: the FRD is silent. | Allow it with a warning in the confirm text. The fixed expense keeps posting with the old `catId`, shown as "Uncategorised". |
 | OP-M6-12 | Restoring a backup from another Google account | Rejected (ADR-016). |
 | OP-M6-13 | FIX-03 "total per month": the mockup sums every active fixed expense, ignoring the start and end months. | Use M3 `fixedFor(meta, current month)` so S8 and S5 always show the same total. |
-| OP-M6-14 | `domain/settings.js` and `domain/backup.js` are not named in DP §10. | Add them under `domain/*`, which keeps views free of logic. |
+| OP-M6-14 | `domain/settings.ts` and `domain/backup.ts` are not named in DP §10. | Add them under `domain/*`, which keeps views free of logic. |
 | OP-M6-15 | S8 calls M4 `postDue()` after add, save or resume (coordinator decision). The mockup shows `Saved · added to the tracker: <n>` when that posts entries; the FRD has no message. | Keep the mockup toast as proposed text. |
 | OP-M6-16 | During Delete my data, a second open tab keeps its own sync timers and can re-upload to the emptied Drive. | Confirmed: M7-LLD §4.1 `open()` sets `onversionchange` → `close()` and emits `versionchange`; `sync` calls `stop()` (TC-M7-039). |
 | R-M6-1 | Delete my data cannot be undone and needs a network connection | Typed confirmation; Drive deleted before local (ADR-017) |

@@ -97,7 +97,7 @@ flowchart LR
 
 | Part | Technology | Cost | Notes |
 |---|---|---|---|
-| App | HTML, CSS, vanilla JavaScript (or Vite build) | Free | Same code as the mockup, with the storage layer replaced. |
+| App | Svelte 5 + TypeScript, Vite build (ADR-024; was vanilla JavaScript) | Free | Same code as the mockup, with the storage layer replaced. |
 | Local storage | IndexedDB | Free | Source of truth while the app is open; survives offline. |
 | Offline | Service worker + Web App Manifest (PWA) | Free | Caches app files so it opens without network. |
 | Sign-in | Google Identity Services (GIS) token client | Free | Popup with Google's own account chooser. |
@@ -398,35 +398,39 @@ Buttons (primary, secondary, icon), inputs, selects, segmented control, chips, p
 
 ## 10. Front-end code structure
 
-Suggested repository layout (Vite + vanilla JS, or keep plain files):
+Repository layout (Svelte 5 + TypeScript + Vite, ADR-024):
 
 ```text
 paisaflow/
-├─ index.html                  # app shell
-├─ manifest.webmanifest        # PWA: name, icons, theme colour, start_url
-├─ sw.js                       # service worker: cache app files for offline
-├─ privacy.html                # privacy policy (Play Store needs a public URL)
-├─ delete-account.html         # how to delete data (Play Store needs a web link)
-├─ .well-known/assetlinks.json # links the Play Store app to this site (TWA)
-├─ .nojekyll                   # lets GitHub Pages serve .well-known
-├─ assets/  icons/  fonts/
+├─ index.html                  # app shell (Vite entry, CSP meta)
+├─ vite.config.ts  tsconfig.json  svelte.config.js  package.json
+├─ .github/workflows/pages.yml # build dist/ and publish to GitHub Pages
+├─ public/                     # copied as-is into dist/
+│  ├─ manifest.webmanifest     # PWA: name, icons, theme colour, start_url
+│  ├─ sw.js                    # service worker: cache app files for offline
+│  ├─ privacy.html             # privacy policy (Play Store needs a public URL)
+│  ├─ delete-account.html      # how to delete data (Play Store needs a web link)
+│  ├─ .well-known/assetlinks.json # links the Play Store app to this site (TWA)
+│  └─ icons/  fonts/
+├─ tests/e2e/                  # Playwright journeys (ADR-022)
+├─ backend/                    # Python FastAPI extras API (ADR-023)
 └─ src/
-   ├─ main.js                  # boot, routing, render loop
-   ├─ config.js                # GOOGLE_CLIENT_ID, scopes, file names
-   ├─ auth/google.js           # GIS token client, userinfo, revoke (section 4)
-   ├─ store/local.js           # IndexedDB wrapper (section 5.5)
-   ├─ store/drive.js           # Drive REST calls (section 6.5)
-   ├─ store/sync.js            # merge + scheduling + status (section 6)
-   ├─ domain/budget.js         # salary split maths (FRD 6.1)
-   ├─ domain/fixed.js          # auto-posting fixed costs (FRD 7.3)
-   ├─ domain/reports.js        # report data sets
-   ├─ export/pdf.js  export/excel.js
-   ├─ i18n/dict.js  i18n/translate.js
-   ├─ ui/components.js  ui/theme.css
-   └─ views/ login.js onboarding.js dashboard.js budget.js tracker.js reports.js settings/*.js
+   ├─ main.ts  App.svelte      # boot, mount, routing
+   ├─ config.ts                # GOOGLE_CLIENT_ID, scopes, file names
+   ├─ auth/google.ts           # GIS token client, userinfo, revoke (section 4)
+   ├─ store/local.ts           # IndexedDB wrapper (section 5.5)
+   ├─ store/drive.ts           # Drive REST calls (section 6.5)
+   ├─ store/sync.ts            # merge + scheduling + status (section 6)
+   ├─ domain/budget.ts         # salary split maths (FRD 6.1)
+   ├─ domain/fixed.ts          # auto-posting fixed costs (FRD 7.3)
+   ├─ domain/reports.ts        # report data sets
+   ├─ export/pdf.ts  export/excel.ts
+   ├─ i18n/dict.ts  i18n/translate.ts
+   ├─ ui/*.svelte  ui/theme.css
+   └─ views/ Login.svelte Onboarding.svelte Dashboard.svelte Budget.svelte Tracker.svelte Reports.svelte settings/*.svelte
 ```
 
-**Rule:** views never call Drive directly. Views → domain → `store/local.js`; `store/sync.js` alone talks to Drive.
+**Rule:** views never call Drive directly. Views → domain → `store/local.ts`; `store/sync.ts` alone talks to Drive.
 
 ---
 
@@ -562,7 +566,7 @@ paisaflow/
 |---|---|---|---|
 | 1. Setup | GitHub repo, Vercel/Netlify, Google Cloud project, OAuth client, consent screen (testing) | Empty app online with Google sign-in | 1–2 days |
 | 2. Local store | Replace the mockup's storage with IndexedDB; per-account database | App works fully offline on one device | 2–3 days |
-| 3. Drive sync | `drive.js`, `sync.js`, merge, status chip, token handling | Data restores on a second device | 3–5 days |
+| 3. Drive sync | `drive.ts`, `sync.ts`, merge, status chip, token handling | Data restores on a second device | 3–5 days |
 | 4. Onboarding + backup UI | First-login steps on the new storage; Backup card; Delete my data | Complete user journeys (section 7) | 2 days |
 | 5. PWA | Manifest, icons, service worker, CSP | Installable, offline-capable web app | 1–2 days |
 | 6. Legal pages | `privacy.html`, `delete-account.html` | Public URLs for Play Console | 1 day |
@@ -599,7 +603,7 @@ paisaflow/
 4. Under **Credentials › Create credentials › OAuth client ID**, choose **Web application**.
    - **Authorised JavaScript origins:** `https://your-domain` (and `http://localhost:5173` for development).
    - No redirect URI is needed for the GIS popup token flow.
-5. Copy the **Client ID** into `src/config.js`.
+5. Copy the **Client ID** into `src/config.ts`.
 
 ### 18.2 GitHub + hosting
 1. Create a private repo named `paisaflow` and push the code.

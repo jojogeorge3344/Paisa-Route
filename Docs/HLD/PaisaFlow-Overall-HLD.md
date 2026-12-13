@@ -40,13 +40,13 @@ This document is the system-level design that every module pack (M1–M7) builds
 
 | # | Module | Screens | Main source files (DP §10) |
 |---|---|---|---|
-| M1 | Authentication & Onboarding | S1, S2, S3 | `auth/google.js`, `domain/validation.js`, `domain/onboarding.js`, `views/login.js`, `views/onboarding.js` |
-| M2 | Dashboard | S4 | `domain/dashboard.js`, `views/dashboard.js` |
-| M3 | Budget Planner | S5 | `domain/budget.js`, `views/budget.js` |
-| M4 | Financial Tracker | S6 | `domain/fixed.js`, `domain/entries.js`, `views/tracker.js` |
-| M5 | Reports | S7 | `domain/reports.js`, `export/pdf.js`, `export/excel.js`, `views/reports.js` |
-| M6 | Settings | S8–S12 | `domain/settings.js` (incl. seeds `SEED_TYPES` / `SEED_CATEGORIES`), `domain/backup.js`, `views/settings/*.js` |
-| M7 | Platform, Storage & Sync | all | `main.js`, `config.js`, `store/local.js`, `store/drive.js`, `store/sync.js`, `i18n/*`, `ui/*`, `sw.js`, `manifest.webmanifest` |
+| M1 | Authentication & Onboarding | S1, S2, S3 | `auth/google.ts`, `domain/validation.ts`, `domain/onboarding.ts`, `views/Login.svelte`, `views/Onboarding.svelte` |
+| M2 | Dashboard | S4 | `domain/dashboard.ts`, `views/Dashboard.svelte` |
+| M3 | Budget Planner | S5 | `domain/budget.ts`, `views/Budget.svelte` |
+| M4 | Financial Tracker | S6 | `domain/fixed.ts`, `domain/entries.ts`, `views/Tracker.svelte` |
+| M5 | Reports | S7 | `domain/reports.ts`, `export/pdf.ts`, `export/excel.ts`, `views/Reports.svelte` |
+| M6 | Settings | S8–S12 | `domain/settings.ts` (incl. seeds `SEED_TYPES` / `SEED_CATEGORIES`), `domain/backup.ts`, `views/settings/*.js` |
+| M7 | Platform, Storage & Sync | all | `main.ts`, `config.ts`, `store/local.ts`, `store/drive.ts`, `store/sync.ts`, `i18n/*`, `ui/*`, `sw.js`, `manifest.webmanifest` |
 
 ## 3. Architecture overview
 
@@ -78,38 +78,38 @@ flowchart LR
 ```mermaid
 flowchart TD
   V["views/*<br/>render screens, read form input"] --> D["domain/*<br/>budget, fixed, reports, validation"]
-  V --> L["store/local.js<br/>IndexedDB read / write"]
+  V --> L["store/local.ts<br/>IndexedDB read / write"]
   D --> L
   L --> O[("outbox")]
-  S["store/sync.js<br/>merge, schedule, status"] --> L
-  S --> DR["store/drive.js<br/>Drive REST calls"]
-  S --> A["auth/google.js<br/>ensureToken()"]
-  X["export/pdf.js, export/excel.js"] --> D
+  S["store/sync.ts<br/>merge, schedule, status"] --> L
+  S --> DR["store/drive.ts<br/>Drive REST calls"]
+  S --> A["auth/google.ts<br/>ensureToken()"]
+  X["export/pdf.ts, export/excel.ts"] --> D
 ```
 
-**Rule (DP §10):** views never call Drive. Views → domain → `store/local.js`. Only `store/sync.js` talks to Drive, through `store/drive.js`.
+**Rule (DP §10):** views never call Drive. Views → domain → `store/local.ts`. Only `store/sync.ts` talks to Drive, through `store/drive.ts`.
 
 ### 3.2 Component responsibilities
 
 | Component | Responsibility | Module |
 |---|---|---|
-| `main.js` | Boot, route by hash (`#login`, `#welcome`, `#welcome/income`, `#dashboard`, `#budget`, `#tracker`, `#reports`, `#settings/<page>`, `#settings/details`), `guard(route, meta)` (calls M1 `onboardingStep`), render loop | M7 |
-| `config.js` | `GOOGLE_CLIENT_ID`, scopes, file names, debounce and retry timings | M7 |
-| `auth/google.js` | GIS token client, `userinfo`, silent re-auth, revoke (DP §4) | M1 |
-| `store/local.js` | IndexedDB stores `meta`, `entries`, `outbox`, `device` (DP §5.5) | M7 |
-| `store/drive.js` | Five Drive REST calls (DP §6.5) | M7 |
-| `store/sync.js` | Per-file pull–merge–push, triggers, status chip, back-off (DP §6) | M7 |
-| `domain/dashboard.js` | KPI, chart and insight data sets for S4 (pure) | M2 |
-| `domain/budget.js` | Salary split maths (FRD §6.1) | M3 |
-| `domain/fixed.js` | Fixed-expense auto-posting (FRD §7.3, FR-20) | M4 |
-| `domain/entries.js` | Entry validation, loan state, totals, filters | M4 |
-| `domain/reports.js` | Report data sets for 7 report types (FRD §8.1) | M5 |
-| `domain/onboarding.js` | `onboardingStep(meta)` rule used by the `main.js` guard; new-meta builder (ADR-008) | M1 |
-| `domain/settings.js` | Seed types and categories with fixed ids (`SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta`, ADR-015), validators, cascades, sample data | M6 |
-| `domain/backup.js` | Backup file build / parse, restore by merge, Delete my data runner (ADR-016, ADR-017) | M6 |
-| `export/pdf.js`, `export/excel.js` | jsPDF + AutoTable, ExcelJS file generation (FRD §8.2) | M5 |
-| `i18n/dict.js`, `i18n/translate.js` | 6-language dictionary, `t(key)`, Intl month/weekday names | M7 |
-| `ui/components.js`, `ui/theme.css` | Design-system components and tokens from the mockup (DP §9) | M7 |
+| `main.ts` | Boot, route by hash (`#login`, `#welcome`, `#welcome/income`, `#dashboard`, `#budget`, `#tracker`, `#reports`, `#settings/<page>`, `#settings/details`), `guard(route, meta)` (calls M1 `onboardingStep`), render loop | M7 |
+| `config.ts` | `GOOGLE_CLIENT_ID`, scopes, file names, debounce and retry timings | M7 |
+| `auth/google.ts` | GIS token client, `userinfo`, silent re-auth, revoke (DP §4) | M1 |
+| `store/local.ts` | IndexedDB stores `meta`, `entries`, `outbox`, `device` (DP §5.5) | M7 |
+| `store/drive.ts` | Five Drive REST calls (DP §6.5) | M7 |
+| `store/sync.ts` | Per-file pull–merge–push, triggers, status chip, back-off (DP §6) | M7 |
+| `domain/dashboard.ts` | KPI, chart and insight data sets for S4 (pure) | M2 |
+| `domain/budget.ts` | Salary split maths (FRD §6.1) | M3 |
+| `domain/fixed.ts` | Fixed-expense auto-posting (FRD §7.3, FR-20) | M4 |
+| `domain/entries.ts` | Entry validation, loan state, totals, filters | M4 |
+| `domain/reports.ts` | Report data sets for 7 report types (FRD §8.1) | M5 |
+| `domain/onboarding.ts` | `onboardingStep(meta)` rule used by the `main.ts` guard; new-meta builder (ADR-008) | M1 |
+| `domain/settings.ts` | Seed types and categories with fixed ids (`SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta`, ADR-015), validators, cascades, sample data | M6 |
+| `domain/backup.ts` | Backup file build / parse, restore by merge, Delete my data runner (ADR-016, ADR-017) | M6 |
+| `export/pdf.ts`, `export/excel.ts` | jsPDF + AutoTable, ExcelJS file generation (FRD §8.2) | M5 |
+| `i18n/dict.ts`, `i18n/translate.ts` | 6-language dictionary, `t(key)`, Intl month/weekday names | M7 |
+| `ui/*.svelte`, `ui/theme.css` | Design-system components and tokens from the mockup (DP §9) | M7 |
 | `views/*` | One file per screen | M1–M6 |
 
 ## 4. Data design
@@ -156,9 +156,9 @@ Because the database name depends on `sub`, boot first reads a small **boot poin
 ```mermaid
 sequenceDiagram
   participant V as View
-  participant L as store/local.js
-  participant S as store/sync.js
-  participant A as auth/google.js
+  participant L as store/local.ts
+  participant S as store/sync.ts
+  participant A as auth/google.ts
   participant D as Drive
   V->>L: save(record) with updatedAt, deviceId
   L->>L: write IndexedDB, add file to outbox
@@ -238,17 +238,17 @@ flowchart LR
   M6 --> M7
 ```
 
-*Arrows show "uses". Every module stores and reads data only through M7 (`store/local.js`); only M7 `store/sync.js` talks to Google Drive.*
+*Arrows show "uses". Every module stores and reads data only through M7 (`store/local.ts`); only M7 `store/sync.ts` talks to Google Drive.*
 
 | Module | Purpose | Key components | Main flows | Module HLD |
 |---|---|---|---|---|
-| M1 Authentication & Onboarding | Google sign-in, session, first-login details and income | `auth/google.js`, `views/login.js`, `views/onboarding.js`, `domain/validation.js`, `domain/onboarding.js` | Boot with existing session · Sign in, new vs returning · Onboarding S2 → S3 → S5 · Token renewal and "Tap to back up" · Sign out · Edit details | [M1-HLD.md](M1-HLD.md) |
-| M2 Dashboard | Read-only KPIs, charts, budget usage, loans and insights for a filtered period | `views/dashboard.js`, `domain/dashboard.js`, Chart.js; reuses M3 `domain/budget.js` | Open S4 and filter · Load an older year on demand · Load sample data (empty state) | [M2-HLD.md](M2-HLD.md) |
-| M3 Budget Planner | Salary → fixed costs first → flexible money split by % | `views/budget.js`, `domain/budget.js` | Open S5 for a month · Edit and save plan · First-login plan with ready card | [M3-HLD.md](M3-HLD.md) |
-| M4 Financial Tracker | Month list of entries, add/edit/delete, loans and dues, fixed-cost auto-posting | `views/tracker.js`, `domain/entries.js`, `domain/fixed.js` | Open S6 and auto-post · Add, edit, delete · Mark settled · Two devices post the same fixed cost | [M4-HLD.md](M4-HLD.md) |
-| M5 Reports | 7 report types with preview, PDF and Excel export | `views/reports.js`, `domain/reports.js`, `export/pdf.js`, `export/excel.js` | Open S7 and preview · Download PDF · Download Excel · Older years on demand | [M5-HLD.md](M5-HLD.md) |
-| M6 Settings | Fixed monthly, categories, types, preferences with backup, language | `views/settings/*.js`, `domain/settings.js` (seeds, validation), `domain/backup.js` | Add/edit fixed expense · Edit/delete category · Backup card · Delete my data · Language and preferences | [M6-HLD.md](M6-HLD.md) |
-| M7 Platform, Storage & Sync | Boot, routing, IndexedDB, Drive sync, i18n, theme, PWA, security | `main.js`, `config.js`, `store/local.js`, `store/drive.js`, `store/sync.js`, `i18n/*`, `ui/*`, `sw.js`, `manifest.webmanifest` | Boot and route · Local change and push · First run on a new device · Token needed | [M7-HLD.md](M7-HLD.md) |
+| M1 Authentication & Onboarding | Google sign-in, session, first-login details and income | `auth/google.ts`, `views/Login.svelte`, `views/Onboarding.svelte`, `domain/validation.ts`, `domain/onboarding.ts` | Boot with existing session · Sign in, new vs returning · Onboarding S2 → S3 → S5 · Token renewal and "Tap to back up" · Sign out · Edit details | [M1-HLD.md](M1-HLD.md) |
+| M2 Dashboard | Read-only KPIs, charts, budget usage, loans and insights for a filtered period | `views/Dashboard.svelte`, `domain/dashboard.ts`, Chart.js; reuses M3 `domain/budget.ts` | Open S4 and filter · Load an older year on demand · Load sample data (empty state) | [M2-HLD.md](M2-HLD.md) |
+| M3 Budget Planner | Salary → fixed costs first → flexible money split by % | `views/Budget.svelte`, `domain/budget.ts` | Open S5 for a month · Edit and save plan · First-login plan with ready card | [M3-HLD.md](M3-HLD.md) |
+| M4 Financial Tracker | Month list of entries, add/edit/delete, loans and dues, fixed-cost auto-posting | `views/Tracker.svelte`, `domain/entries.ts`, `domain/fixed.ts` | Open S6 and auto-post · Add, edit, delete · Mark settled · Two devices post the same fixed cost | [M4-HLD.md](M4-HLD.md) |
+| M5 Reports | 7 report types with preview, PDF and Excel export | `views/Reports.svelte`, `domain/reports.ts`, `export/pdf.ts`, `export/excel.ts` | Open S7 and preview · Download PDF · Download Excel · Older years on demand | [M5-HLD.md](M5-HLD.md) |
+| M6 Settings | Fixed monthly, categories, types, preferences with backup, language | `views/settings/*.js`, `domain/settings.ts` (seeds, validation), `domain/backup.ts` | Add/edit fixed expense · Edit/delete category · Backup card · Delete my data · Language and preferences | [M6-HLD.md](M6-HLD.md) |
+| M7 Platform, Storage & Sync | Boot, routing, IndexedDB, Drive sync, i18n, theme, PWA, security | `main.ts`, `config.ts`, `store/local.ts`, `store/drive.ts`, `store/sync.ts`, `i18n/*`, `ui/*`, `sw.js`, `manifest.webmanifest` | Boot and route · Local change and push · First run on a new device · Token needed | [M7-HLD.md](M7-HLD.md) |
 
 ## 10. System ADRs
 
@@ -256,7 +256,7 @@ flowchart LR
 |---|---|
 | ADR-001 | Store user data in Google Drive appDataFolder instead of Supabase |
 | ADR-002 | Local-first: IndexedDB is the source of truth on the device |
-| ADR-003 | Vanilla JavaScript SPA (optional Vite build) reusing the mockup UI |
+| ADR-003 | Vanilla JavaScript SPA (optional Vite build) reusing the mockup UI. Superseded by ADR-024 |
 | ADR-004 | Static hosting on Vercel or Netlify from a private GitHub repo |
 | ADR-005 | PWA packaged as a Trusted Web Activity for Google Play |
 

@@ -4,7 +4,7 @@
 |---|---|
 | Status | Accepted |
 | Date | 13 December 2026 |
-| Scope | M6 Settings (S11 Preferences); uses M1 `auth/google.js` and M7 `store/sync.js`, `store/local.js` |
+| Scope | M6 Settings (S11 Preferences); uses M1 `auth/google.ts` and M7 `store/sync.ts`, `store/local.ts` |
 | Sources | BRD PRF-03; FRD §9.5; DP §6.5, §7.5, §12.2, §13.3; ADR-001, ADR-002 |
 
 ## Context
@@ -34,7 +34,7 @@ The device-level language and theme used by the Login page (M1, M7) are kept. Th
 
 ## Consequences
 
-- Other tabs of the app on the same device: `destroy` fires `versionchange` in them. `store/local.js` (M7) closes the connection and emits `versionchange`, and `sync` stops there (M7-LLD §4.1). Otherwise that tab's next push re-creates the Drive files (OP-M6-16).
+- Other tabs of the app on the same device: `destroy` fires `versionchange` in them. `store/local.ts` (M7) closes the connection and emits `versionchange`, and `sync` stops there (M7-LLD §4.1). Otherwise that tab's next push re-creates the Drive files (OP-M6-16).
 - If step 5 fails, Drive is empty but this device still holds the data. The retry button exists so the user does not leave in that state.
 - A failed token or Drive step (offline, popup blocked) never leaves a state where it looks deleted but comes back. Either everything is gone, or local data stays and the user sees an error.
 - Delete my data needs a network connection. This matches the DP, which deletes the Drive files.

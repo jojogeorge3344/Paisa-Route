@@ -4,7 +4,7 @@
 |---|---|---|---|
 | M5 Test Spec | 1.0 | 13 December 2026 | Draft for development |
 
-Write each unit test before the function it covers. Unit tests call `domain/reports.js`, `export/pdf.js` and `export/excel.js` with in-memory data (no IndexedDB, no network); exporter tests load jsPDF / ExcelJS in Node or jsdom and read the result back (ExcelJS `xlsx.load`, jsPDF internal page count). Integration tests use a fake `store/local.js` and mock Drive (DP §15.2). Manual tests run on a real Android phone with the TWA build and a desktop browser (DP §15.3). "Today" is 2026-12-13 (a Sunday) unless stated.
+Write each unit test before the function it covers. Unit tests call `domain/reports.ts`, `export/pdf.ts` and `export/excel.ts` with in-memory data (no IndexedDB, no network); exporter tests load jsPDF / ExcelJS in Node or jsdom and read the result back (ExcelJS `xlsx.load`, jsPDF internal page count). Integration tests use a fake `store/local.ts` and mock Drive (DP §15.2). Manual tests run on a real Android phone with the TWA build and a desktop browser (DP §15.3). "Today" is 2026-12-13 (a Sunday) unless stated.
 
 ## 1. Unit tests
 

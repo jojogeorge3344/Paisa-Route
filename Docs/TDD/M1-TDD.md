@@ -13,8 +13,8 @@ Let people sign in **only with their Google account**, decide whether they are a
 | In scope | Out of scope |
 |---|---|
 | S1 Login: brand panel, "Sign in with Google", theme and language icon buttons (before sign-in) | Email/password sign-in, create account, forgot password, demo users (removed, OP-M1-1) |
-| `auth/google.js`: GIS token client, scope check, userinfo, `ensureToken()` silent renewal, "Tap to back up" state, `revoke()` (DP §4) | Drive REST calls, merge, outbox, sync status chip rendering (M7 `store/drive.js`, `store/sync.js`) |
-| Session pointer and per-account database selection (`paisaflow-<sub>`) | IndexedDB wrapper internals (M7 `store/local.js`) |
+| `auth/google.ts`: GIS token client, scope check, userinfo, `ensureToken()` silent renewal, "Tap to back up" state, `revoke()` (DP §4) | Drive REST calls, merge, outbox, sync status chip rendering (M7 `store/drive.ts`, `store/sync.ts`) |
+| Session pointer and per-account database selection (`paisaflow-<sub>`) | IndexedDB wrapper internals (M7 `store/local.ts`) |
 | New device: Drive check for `paisaflow-meta.json` → restore → Dashboard, or onboarding (DP §4.4, §7.1–§7.3) | Download/merge of the files during restore (M7 `sync.restore()`) |
 | Onboarding state and route guard (ONB-01, ONB-07, ONB-08) | Budget maths and the "Your budget plan is ready" card rendering (M3) |
 | S2 Your details (onboarding and "Edit details" mode), S3 Monthly income, validation and exact messages (FRD §4.2, §4.3) | S11 Preferences profile card and Backup card (M6) |
@@ -55,8 +55,8 @@ Let people sign in **only with their Google account**, decide whether they are a
 | One IndexedDB per Google account `paisaflow-<sub>`; device-level boot pointer `localStorage['paisaflow-boot'] = { sub, lang, theme }` (M7 `getBoot` / `setBoot` / `clearBootSub`); `sub` written only once local meta exists; sign-out keeps the database | **ADR-007** |
 | New user = Drive list succeeded and no meta file; step derived from `profile.job`, `phone`, `monthlyIncome`, `onboardedAt`; meta created at S2 Continue; Drive failure never counts as "new" | **ADR-008** |
 | Drive is the only store for user data; no server | ADR-001 |
-| Writes go to IndexedDB first; only `store/sync.js` talks to Drive | ADR-002 |
-| Vanilla JS views; pure validation functions in `domain/validation.js` | ADR-003 |
+| Writes go to IndexedDB first; only `store/sync.ts` talks to Drive | ADR-002 |
+| Svelte views; pure validation functions in `domain/validation.ts` | ADR-024 |
 | Profile and budget records merge by `updatedAt` | ADR-018 |
 
 ## 5. Dependencies
@@ -65,13 +65,13 @@ Let people sign in **only with their Google account**, decide whether they are a
 |---|---|
 | Google Identity Services script (`https://accounts.google.com/gsi/client`) | Token client, account chooser, `hasGrantedAllScopes`, `revoke` |
 | Google userinfo endpoint | `sub`, `email`, `name`, `picture` |
-| M7 `config.js` | `GOOGLE_CLIENT_ID`, `SCOPES`, file name `paisaflow-meta.json` |
-| M7 `store/local.js` | `getBoot()`, `setBoot()`, `clearBootSub()`, `open(sub)`, `close()`, `getMeta()`, `applyMerged()` (seeds, no restamp), `putProfile()`, `putPrefs()`, `putRecord('budgets', …)`, `getDevice()`, `on('change')` |
-| M7 `store/sync.js`, `store/drive.js` | `restore()` (Drive list → `{found}`; downloads meta and every year file), `start()` background pull, `now()`, `stop()`, sync status |
-| M7 `main.js` | Hash router; `guard(route, meta)` calls M1 `onboardingStep(meta)` before rendering a view; `go(route)` |
+| M7 `config.ts` | `GOOGLE_CLIENT_ID`, `SCOPES`, file name `paisaflow-meta.json` |
+| M7 `store/local.ts` | `getBoot()`, `setBoot()`, `clearBootSub()`, `open(sub)`, `close()`, `getMeta()`, `applyMerged()` (seeds, no restamp), `putProfile()`, `putPrefs()`, `putRecord('budgets', …)`, `getDevice()`, `on('change')` |
+| M7 `store/sync.ts`, `store/drive.ts` | `restore()` (Drive list → `{found}`; downloads meta and every year file), `start()` background pull, `now()`, `stop()`, sync status |
+| M7 `main.ts` | Hash router; `guard(route, meta)` calls M1 `onboardingStep(meta)` before rendering a view; `go(route)` |
 | M7 `i18n` | `t()` for all labels and messages; language list |
-| M3 `domain/budget.js` | `createInitialBudget(ym, income, categories)`; S5 ready card on `#budget?ready=1` |
-| M6 `domain/settings.js` | `seedMeta()` → `SEED_TYPES`, `SEED_CATEGORIES` (fixed ids `t-exp` … `t-sav`, `c-rent` … `c-borrowed`, M6-LLD §2.2); S11 "Edit details" link to `#settings/details`; Delete my data calls `revoke()` |
+| M3 `domain/budget.ts` | `createInitialBudget(ym, income, categories)`; S5 ready card on `#budget?ready=1` |
+| M6 `domain/settings.ts` | `seedMeta()` → `SEED_TYPES`, `SEED_CATEGORIES` (fixed ids `t-exp` … `t-sav`, `c-rent` … `c-borrowed`, M6-LLD §2.2); S11 "Edit details" link to `#settings/details`; Delete my data calls `revoke()` |
 
 ## 6. Risks and open points
 

@@ -4,7 +4,7 @@
 |---|---|---|---|
 | M3 Test Spec | 1.0 | 13 December 2026 | Draft for development |
 
-Write each unit test before the function it covers. Unit tests call `domain/budget.js` with in-memory data (no IndexedDB, no network). Integration tests use a fake `store/local.js` and mock Drive (DP §15.2). Manual tests run on a real phone and desktop (DP §15.3).
+Write each unit test before the function it covers. Unit tests call `domain/budget.ts` with in-memory data (no IndexedDB, no network). Integration tests use a fake `store/local.ts` and mock Drive (DP §15.2). Manual tests run on a real phone and desktop (DP §15.3).
 
 ## 1. Unit tests
 

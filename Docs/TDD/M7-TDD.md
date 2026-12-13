@@ -12,13 +12,13 @@ Provide the shared platform every screen runs on: boot, hash routing, auth guard
 
 | In scope | Out of scope |
 |---|---|
-| `src/main.js`: boot, hash routing, auth guard, render loop, sidebar / drawer, sync status chip placement | Login and onboarding screens S1–S3 and the GIS token client `auth/google.js` (M1; M7 only calls `ensureToken()`) |
-| `src/config.js`: client id, scopes, file names, timings | Screen content of S4–S12 (M2–M6) |
-| `src/store/local.js`: IndexedDB `paisaflow-<sub>` with stores `meta`, `entries`, `outbox`, `device`; record stamping (`updatedAt`, `deviceId`); boot pointer | Backup card UI, Download a copy (JSON), Restore from file UI, Delete my data UI (M6, ADR-016, ADR-017; M7 provides `mergeFile`, `drive.*`, `local.destroy`) |
-| `src/store/drive.js`: the five Drive REST v3 calls (DP §6.5) | Report data sets and exports (M5; M7 provides `sync.ensureYears`, `local.knownYears`, `local.entriesBetween`, `local.dataVersion`) |
-| `src/store/sync.js`: per-file pull–merge–push, merge rule, triggers, status chip, back-off, edge cases (DP §6) | Fixed-expense auto-posting (M4; M7 only defines the id rule's merge behaviour) |
-| `src/i18n/dict.js`, `src/i18n/translate.js`: `t()`, `translateDOM`, Intl month / weekday names, money format | Translation of the dictionary content itself (content task; M7 defines format and the missing-key check) |
-| `src/ui/theme.css`, `src/ui/components.js`: tokens and components from DP §9 / mockup | Legal text of `privacy.html` and `delete-account.html` (business owner; M7 only hosts them) |
+| `src/main.ts`: boot, hash routing, auth guard, render loop, sidebar / drawer, sync status chip placement | Login and onboarding screens S1–S3 and the GIS token client `auth/google.ts` (M1; M7 only calls `ensureToken()`) |
+| `src/config.ts`: client id, scopes, file names, timings | Screen content of S4–S12 (M2–M6) |
+| `src/store/local.ts`: IndexedDB `paisaflow-<sub>` with stores `meta`, `entries`, `outbox`, `device`; record stamping (`updatedAt`, `deviceId`); boot pointer | Backup card UI, Download a copy (JSON), Restore from file UI, Delete my data UI (M6, ADR-016, ADR-017; M7 provides `mergeFile`, `drive.*`, `local.destroy`) |
+| `src/store/drive.ts`: the five Drive REST v3 calls (DP §6.5) | Report data sets and exports (M5; M7 provides `sync.ensureYears`, `local.knownYears`, `local.entriesBetween`, `local.dataVersion`) |
+| `src/store/sync.ts`: per-file pull–merge–push, merge rule, triggers, status chip, back-off, edge cases (DP §6) | Fixed-expense auto-posting (M4; M7 only defines the id rule's merge behaviour) |
+| `src/i18n/dict.ts`, `src/i18n/translate.ts`: `t()`, `translateDOM`, Intl month / weekday names, money format | Translation of the dictionary content itself (content task; M7 defines format and the missing-key check) |
+| `src/ui/theme.css`, `src/ui/*.svelte`: tokens and components from DP §9 / mockup | Legal text of `privacy.html` and `delete-account.html` (business owner; M7 only hosts them) |
 | `manifest.webmanifest`, `sw.js`, CSP, `.well-known/assetlinks.json`, `.nojekyll`, hosting headers, Bubblewrap TWA build | Real-time collaboration (DP §2.2 non-goal) |
 
 **Superseded (not designed):** FRD §10.2 Row-level security and FR-01 — superseded by ADR-001. FR-02 (last Admin) and FRD S11 Users & roles — superseded by ADR-001 (no roles).
@@ -58,7 +58,7 @@ Provide the shared platform every screen runs on: boot, hash routing, auth guard
 |---|---|
 | Data in Drive `appDataFolder`, no server | ADR-001 |
 | IndexedDB first, per-account database `paisaflow-<sub>`, outbox of changed file names | ADR-002 |
-| Vanilla JS SPA reusing mockup templates; hash routing | ADR-003 |
+| Svelte 5 + TypeScript SPA reusing mockup design tokens; hash routing | ADR-024 |
 | Static hosting; PWA + TWA | ADR-004, ADR-005 |
 | Record-level last-write-wins merge with `deviceId` tie-break, tombstones purged after 90 days, monotonic `updatedAt = max(Date.now(), lastSeen + 1)`; every pull is a full pull–merge–push | **ADR-018** |
 | In-app dictionary keyed by the English text, `t()` with placeholders, instant re-render, Intl for month / weekday names | **ADR-019** |
@@ -68,7 +68,7 @@ Provide the shared platform every screen runs on: boot, hash routing, auth guard
 
 | Depends on | For |
 |---|---|
-| M1 `auth/google.js` | `ensureToken({interactive})`, `invalidateToken()`, `authState()` (in-memory user for `guard`), `revoke()` (DP §4, M1-LLD §3.1) |
+| M1 `auth/google.ts` | `ensureToken({interactive})`, `invalidateToken()`, `authState()` (in-memory user for `guard`), `revoke()` (DP §4, M1-LLD §3.1) |
 | Google Identity Services script | Token client (loaded from `accounts.google.com`, the only remote script) |
 | Google Drive REST API v3 | `appDataFolder` files (DP §6.5) |
 | Browser APIs | IndexedDB, Service Worker, Cache Storage, `fetch`, `Intl.DateTimeFormat`, `crypto.randomUUID`, `visibilitychange`, `online` / `offline`, `matchMedia` |
@@ -78,9 +78,9 @@ Provide the shared platform every screen runs on: boot, hash routing, auth guard
 |---|---|
 | M1 | `local.open(sub)`, `getBoot()` / `setBoot()` / `clearBootSub()`, `applyMerged()` (seeds), `putProfile()` / `putPrefs()` / `putRecord()`, `sync.restore()` (first run on a new device), `sync.start()` / `now()` / `stop()`, `guard()` (calls M1 `onboardingStep`), `go()`, `t()` |
 | M2–M6 | `local.*` reads and writes, `t()`, `esc()`, components, `render()`, `go()` |
-| M4 (`domain/fixed.js`, `domain/entries.js`) | `local.insertIfAbsent()` for auto-posts written with `updatedAt: 0` (no restamp, tombstone counts as present); `local.getEntry()` returning tombstones; all year files pulled on first restore so open loans in older years show. `domain/entries.js` (entry validation, loan state, totals, filters) is owned by M4. |
+| M4 (`domain/fixed.ts`, `domain/entries.ts`) | `local.insertIfAbsent()` for auto-posts written with `updatedAt: 0` (no restamp, tombstone counts as present); `local.getEntry()` returning tombstones; all year files pulled on first restore so open loans in older years show. `domain/entries.ts` (entry validation, loan state, totals, filters) is owned by M4. |
 | M5 | `sync.ensureYears(years)` (older years on demand), `local.knownYears()`, `local.entriesBetween(from, to)`, `local.dataVersion()` (report-cache invalidation); names agreed with M5 |
-| M6 | `sync.now({interactive:true})` (Back up now), `sync.status()`, `sync.ensureYears(local.knownYears())` (all years for export / cascades), `mergeFile()` + `local.applyMerged()` + `local.queue()` (Restore from file, no restamp), `sync.stop()`, `sync.removeAll()`, `local.destroy()` (Delete my data), `on('versionchange')`, `setLang()`, `setTheme()`; M6 `domain/settings.js` `SEED_TYPES` / `SEED_CATEGORIES` ids are copied into `config.js` `SEED_IDS` (checked by TC-M7-042) |
+| M6 | `sync.now({interactive:true})` (Back up now), `sync.status()`, `sync.ensureYears(local.knownYears())` (all years for export / cascades), `mergeFile()` + `local.applyMerged()` + `local.queue()` (Restore from file, no restamp), `sync.stop()`, `sync.removeAll()`, `local.destroy()` (Delete my data), `on('versionchange')`, `setLang()`, `setTheme()`; M6 `domain/settings.ts` `SEED_TYPES` / `SEED_CATEGORIES` ids are copied into `config.ts` `SEED_IDS` (checked by TC-M7-042) |
 
 ## 6. Risks and open points
 

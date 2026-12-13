@@ -8,11 +8,11 @@
 
 | File | Exports |
 |---|---|
-| `src/domain/dashboard.js` (new, ADR-009) | `normFilter`, `periodOf`, `yearsOf`, `yearOptions`, `isLive`, `select`, `kpis`, `loanState`, `loans`, `byCategory`, `trend`, `budgetUsage`, `fixedComingUp`, `insights`, `hasData`, `sampleData` |
-| `src/views/dashboard.js` | `renderDashboard(root, state)`, `afterDashboard()` (charts), event handlers, `destroyCharts()` |
-| `src/config.js` | adds `ALERT_PCT = 80`, `TREND_MAX_DAYS = 400` |
+| `src/domain/dashboard.ts` (new, ADR-009) | `normFilter`, `periodOf`, `yearsOf`, `yearOptions`, `isLive`, `select`, `kpis`, `loanState`, `loans`, `byCategory`, `trend`, `budgetUsage`, `fixedComingUp`, `insights`, `hasData`, `sampleData` |
+| `src/views/Dashboard.svelte` | `renderDashboard(root, state)`, `afterDashboard()` (charts), event handlers, `destroyCharts()` |
+| `src/config.ts` | adds `ALERT_PCT = 80`, `TREND_MAX_DAYS = 400` |
 
-Reused: `budgetFor(meta, entries, ym)` and `fixedFor(meta, ym)` from `src/domain/budget.js` (M3-LLD §3.3, §3.6).
+Reused: `budgetFor(meta, entries, ym)` and `fixedFor(meta, ym)` from `src/domain/budget.ts` (M3-LLD §3.3, §3.6).
 
 ## 2. Data shapes
 
@@ -30,7 +30,7 @@ Reused: `budgetFor(meta, entries, ym)` and `fixedFor(meta, ym)` from `src/domain
 { id, date: "2026-12-05", typeId, kind, catId, amount, fixedId,
   person, due, status /* "open" | "settled" | null */, settledOn, deleted }
 
-// View model built by views/dashboard.js
+// View model built by views/Dashboard.svelte
 { period: ["2026-12-01", "2026-12-31"], label: "December 2026",
   kpi: { income, spent, saved, rate },
   receive: LoanSummary, pay: LoanSummary,
@@ -45,7 +45,7 @@ Reused: `budgetFor(meta, entries, ym)` and `fixedFor(meta, ym)` from `src/domain
 { total, count, next: { due, overdue } | null, list: [{ id, person, amount, due, state }] }
 ```
 
-## 3. Functions (`domain/dashboard.js`)
+## 3. Functions (`domain/dashboard.ts`)
 
 All functions are pure. `today` is the local date `YYYY-MM-DD`; `ymOf(d) = d.slice(0, 7)`; `daysIn(ym) = new Date(y, m, 0).getDate()`. Money stays integer rupees.
 
@@ -176,7 +176,7 @@ Port of mockup `seed()` (lines 929–985) for user u1, 12 months ending at `toda
 - Category ids are the M6 seed ids (CAT-03); a sample row whose category is not a live category is skipped.
 - `rnd` is injected (default seeded generator with seed 11, as in the mockup) so tests are repeatable. Other ids use `crypto.randomUUID()`.
 
-## 4. View behaviour (`views/dashboard.js`)
+## 4. View behaviour (`views/Dashboard.svelte`)
 
 ### 4.1 Load and render
 1. On route `#dashboard`: `meta = await local.getMeta()`, `all = local.entriesBetween('0000-01-01', '9999-12-31')` (all live local entries); keep both in view memory.

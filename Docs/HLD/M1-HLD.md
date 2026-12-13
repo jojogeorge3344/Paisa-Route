@@ -8,45 +8,45 @@
 
 ```mermaid
 flowchart LR
-  U(["User"]) --> LV["views/login.js<br/>S1 Login"]
-  U --> OV["views/onboarding.js<br/>S2 Your details, S3 Monthly income"]
-  LV --> AG["auth/google.js<br/>signIn, ensureToken, signOut"]
+  U(["User"]) --> LV["views/Login.svelte<br/>S1 Login"]
+  U --> OV["views/Onboarding.svelte<br/>S2 Your details, S3 Monthly income"]
+  LV --> AG["auth/google.ts<br/>signIn, ensureToken, signOut"]
   AG --> GIS["Google Identity Services<br/>account chooser, token"]
   AG --> UI["userinfo endpoint"]
-  OV --> VAL["domain/validation.js"]
-  OV --> SEED["M6 domain/settings.js<br/>seedMeta, SEED_TYPES, SEED_CATEGORIES"]
-  OV --> BUD["M3 domain/budget.js<br/>createInitialBudget"]
-  OV --> L["store/local.js (M7)"]
+  OV --> VAL["domain/validation.ts"]
+  OV --> SEED["M6 domain/settings.ts<br/>seedMeta, SEED_TYPES, SEED_CATEGORIES"]
+  OV --> BUD["M3 domain/budget.ts<br/>createInitialBudget"]
+  OV --> L["store/local.ts (M7)"]
   LV --> L
   L --> IDB[("IndexedDB<br/>paisaflow-&lt;sub&gt;")]
-  LV --> SY["store/sync.js (M7)<br/>restore, start, now"]
+  LV --> SY["store/sync.ts (M7)<br/>restore, start, now"]
   SY --> DRV[("Drive appDataFolder<br/>paisaflow-meta.json")]
   SY --> AG
-  MAIN["main.js guard (M7)"] --> G["onboardingStep (M1)"]
+  MAIN["main.ts guard (M7)"] --> G["onboardingStep (M1)"]
 ```
 
 ## 2. Components
 
 | Component | Responsibility |
 |---|---|
-| `auth/google.js` | Load the GIS token client; `signIn()` inside the button tap; check the Drive scope; fetch userinfo; hold the access token and expiry in memory; `ensureToken()` silent renewal with `sub` check; `needsTap` state for the "Tap to back up to Google Drive" banner; `signOut()`; `revoke()` for M6. No DOM, no Drive file calls. |
-| `views/login.js` | Render S1 (brand panel, Google button, theme and language buttons, inline error, "Restoring your data…" state, "Try again"). Run the first-sign-in decision: local meta → route; else Drive check → restore or onboarding. |
-| `views/onboarding.js` | Render S2 (onboarding and edit mode) and S3; keep a draft of typed values; call validation; write profile/meta/budget through `store/local.js`; navigate; toasts. |
-| `domain/validation.js` | Pure functions: `normaliseName`, `normalisePhone`, `validateDetails`, `parseIncome`. No DOM, no storage. |
-| `domain/onboarding.js` | Pure functions: `onboardingStep(meta)` (the rule M7 `main.js` `guard(route, meta)` calls), `newMeta(user, details, prefs, seeds, now, deviceId)`. |
-| `store/local.js` (M7) | Boot pointer `getBoot` / `setBoot` / `clearBootSub`; per-account database `open(sub)`; `getMeta`, `putProfile`, `putPrefs`, `putRecord('budgets', …)` stamp `updatedAt`/`deviceId` and queue `paisaflow-meta.json`; `applyMerged` writes the seeds without restamp; `on('change')`. |
-| `store/sync.js` (M7) | `restore()` (Drive list; `{found:false}` when no meta file, else downloads meta and every year file), `start()` background pull, `now()`; calls `ensureToken()`. |
+| `auth/google.ts` | Load the GIS token client; `signIn()` inside the button tap; check the Drive scope; fetch userinfo; hold the access token and expiry in memory; `ensureToken()` silent renewal with `sub` check; `needsTap` state for the "Tap to back up to Google Drive" banner; `signOut()`; `revoke()` for M6. No DOM, no Drive file calls. |
+| `views/Login.svelte` | Render S1 (brand panel, Google button, theme and language buttons, inline error, "Restoring your data…" state, "Try again"). Run the first-sign-in decision: local meta → route; else Drive check → restore or onboarding. |
+| `views/Onboarding.svelte` | Render S2 (onboarding and edit mode) and S3; keep a draft of typed values; call validation; write profile/meta/budget through `store/local.ts`; navigate; toasts. |
+| `domain/validation.ts` | Pure functions: `normaliseName`, `normalisePhone`, `validateDetails`, `parseIncome`. No DOM, no storage. |
+| `domain/onboarding.ts` | Pure functions: `onboardingStep(meta)` (the rule M7 `main.ts` `guard(route, meta)` calls), `newMeta(user, details, prefs, seeds, now, deviceId)`. |
+| `store/local.ts` (M7) | Boot pointer `getBoot` / `setBoot` / `clearBootSub`; per-account database `open(sub)`; `getMeta`, `putProfile`, `putPrefs`, `putRecord('budgets', …)` stamp `updatedAt`/`deviceId` and queue `paisaflow-meta.json`; `applyMerged` writes the seeds without restamp; `on('change')`. |
+| `store/sync.ts` (M7) | `restore()` (Drive list; `{found:false}` when no meta file, else downloads meta and every year file), `start()` background pull, `now()`; calls `ensureToken()`. |
 
 ## 3. Data used
 
 | Data | Location | Read / write |
 |---|---|---|
 | Boot pointer `{ sub, lang, theme }` (session `sub`; login-page language and theme) | `localStorage['paisaflow-boot']` via M7 `getBoot` / `setBoot` / `clearBootSub` (ADR-007, M7 OP-M7-1) | R/W |
-| Access token + expiry | Memory in `auth/google.js` only | R/W |
+| Access token + expiry | Memory in `auth/google.ts` only | R/W |
 | Google user `{ sub, email, name, picture }` | userinfo → `meta.profile` | R |
 | Profile `{ sub, email, name, picture, job, phoneCc, phone, monthlyIncome, onboardedAt, updatedAt }` | `meta.profile` (DP §5.3) | R/W |
 | Prefs `{ lang, theme, currency, miniSidebar }` | `meta.prefs` | W at creation (from device), R at boot |
-| Seed types and categories | `meta.types[]`, `meta.categories[]` (M6 `seedMeta()` in `domain/settings.js`, ids `t-exp` … `c-borrowed`) | W at creation |
+| Seed types and categories | `meta.types[]`, `meta.categories[]` (M6 `seedMeta()` in `domain/settings.ts`, ids `t-exp` … `c-borrowed`) | W at creation |
 | First budget `b-YYYY-MM` | `meta.budgets[]` (via M3 `createInitialBudget`) | W |
 | Drive file `paisaflow-meta.json` presence | Drive `appDataFolder` (via M7) | R |
 | `deviceId`, Drive file ids | `device` store | R (M7 writes) |
@@ -57,10 +57,10 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-  participant M as main.js
-  participant L as store/local.js
-  participant G as onboarding.js
-  participant S as store/sync.js
+  participant M as main.ts
+  participant L as store/local.ts
+  participant G as Onboarding.svelte
+  participant S as store/sync.ts
   M->>L: getBoot()
   alt boot sub present
     M->>L: open(sub), getMeta()
@@ -74,17 +74,17 @@ sequenceDiagram
   end
 ```
 
-After any background pull that changes `meta`, `store/local.js` emits `on('change')`; M7 `render()` re-runs `guard(route, meta)` (and so `onboardingStep`), so a device left on S2/S3 follows onboarding finished on another device.
+After any background pull that changes `meta`, `store/local.ts` emits `on('change')`; M7 `render()` re-runs `guard(route, meta)` (and so `onboardingStep`), so a device left on S2/S3 follows onboarding finished on another device.
 
 ### 4.2 Sign in and decide new or returning (WF-01, WF-02, DP §4.2, §4.4)
 
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/login.js
-  participant A as auth/google.js
-  participant L as store/local.js
-  participant S as store/sync.js
+  participant V as views/Login.svelte
+  participant A as auth/google.ts
+  participant L as store/local.ts
+  participant S as store/sync.ts
   U->>V: tap Sign in with Google
   V->>A: signIn()
   A->>A: requestAccessToken with prompt select_account
@@ -115,10 +115,10 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant O as views/onboarding.js
-  participant D as domain/validation.js
-  participant L as store/local.js
-  participant B as M3 domain/budget.js
+  participant O as views/Onboarding.svelte
+  participant D as domain/validation.ts
+  participant L as store/local.ts
+  participant B as M3 domain/budget.ts
   U->>O: fill name, job, mobile, tap Continue
   O->>D: validateDetails(form)
   D-->>O: ok and clean values (or first error)
@@ -140,8 +140,8 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant S as store/sync.js
-  participant A as auth/google.js
+  participant S as store/sync.ts
+  participant A as auth/google.ts
   participant GIS as Google Identity Services
   S->>A: ensureToken()
   alt cached token has 60 s or more

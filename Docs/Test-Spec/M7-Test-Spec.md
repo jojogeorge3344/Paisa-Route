@@ -4,7 +4,7 @@
 |---|---|---|---|
 | M7 Test Spec | 1.0 | 13 December 2026 | Draft for development |
 
-Write each unit test before the function it covers. Unit tests call `store/sync.js` pure functions (`merge`, `mergeOne`, `purge`, `mergeFile`, `canon`, `chipText`), `store/local.js` against `fake-indexeddb`, `i18n/translate.js` and `ui/components.js` with in-memory data and a fixed clock (no network). Integration tests use a fake `store/local.js` or `fake-indexeddb`, a **mock Drive** (in-memory `appDataFolder` behind the five DP §6.5 URLs that can inject 401, 403 reasons, 404, 429, 500 and network errors) and a fake `auth/google.js` (DP §15.2). Manual tests run on real devices (DP §15.3).
+Write each unit test before the function it covers. Unit tests call `store/sync.ts` pure functions (`merge`, `mergeOne`, `purge`, `mergeFile`, `canon`, `chipText`), `store/local.ts` against `fake-indexeddb`, `i18n/translate.ts` and `ui/*.svelte` with in-memory data and a fixed clock (no network). Integration tests use a fake `store/local.ts` or `fake-indexeddb`, a **mock Drive** (in-memory `appDataFolder` behind the five DP §6.5 URLs that can inject 401, 403 reasons, 404, 429, 500 and network errors) and a fake `auth/google.ts` (DP §15.2). Manual tests run on real devices (DP §15.3).
 
 Notation: `r(id, t, dev, del)` = record with `updatedAt = t`, `deviceId = dev`, `deleted = del` (default false).
 
@@ -54,7 +54,7 @@ Notation: `r(id, t, dev, del)` = record with `updatedAt = t`, `deviceId = dev`, 
 | TC-M7-040 | ADR-017 | `destroy('A')` while another connection ignores `versionchange` (`onblocked`) | resolves after ≤ 3 s; database deleted once the other connection closes |
 | TC-M7-041 | DP §8, M6 Restore | `applyMerged(META_FILE, file)` with a category `updatedAt` 5000 from device `d-x`, then `queue(META_FILE)` | stored record keeps `updatedAt` 5000 and `deviceId` `d-x` (no restamp); outbox has `paisaflow-meta.json` |
 | TC-M7-042 | ADR-015, R-M7-2 | Compare `config.SEED_IDS` with the ids of M6 `SEED_TYPES` and `SEED_CATEGORIES` | identical sets (21 ids) |
-| TC-M7-043 | M6 Delete my data | `removeAll()` with a fake `drive.js`: `list` returns 4 files incl. one id not in `device.fileIds`; `remove` returns 404 for one | `remove` called for all 4; resolves; `device.fileIds` empty; a 500 from `remove` → rejects with `DriveError` |
+| TC-M7-043 | M6 Delete my data | `removeAll()` with a fake `drive.ts`: `list` returns 4 files incl. one id not in `device.fileIds`; `remove` returns 404 for one | `remove` called for all 4; resolves; `device.fileIds` empty; a 500 from `remove` → rejects with `DriveError` |
 
 ## 2. Integration tests (fake local store, mock Drive)
 

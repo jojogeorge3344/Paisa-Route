@@ -4,7 +4,7 @@
 |---|---|
 | Status | Accepted |
 | Date | 13 December 2026 |
-| Scope | M1 Authentication & Onboarding; M7 `store/local.js` |
+| Scope | M1 Authentication & Onboarding; M7 `store/local.ts` |
 | Sources | DP §4.2 step 6, §4.3, §5.5, §6.7 (two accounts on one phone), §13.2; BRD AUTH-03, AUTH-04, AUTH-05; FRD WF-02, WF-07 |
 
 ## Context

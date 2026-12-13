@@ -17,12 +17,12 @@
 
 ## Decision
 
-1. All dashboard figures are computed on the device from `store/local.js` data. No pre-computed totals are stored or synced.
-2. The maths lives in a new pure module **`src/domain/dashboard.js`** (no DOM, no storage, `today` passed in). This adds to the DP §10 layout. `views/dashboard.js` only loads data, calls these functions and renders.
+1. All dashboard figures are computed on the device from `store/local.ts` data. No pre-computed totals are stored or synced.
+2. The maths lives in a new pure module **`src/domain/dashboard.ts`** (no DOM, no storage, `today` passed in). This adds to the DP §10 layout. `views/Dashboard.svelte` only loads data, calls these functions and renders.
 3. The view reads `meta` and all local entries once per route visit and on each local change event. A filter change recomputes from memory, with one pass per widget and date-keyed buckets.
 4. "Budget used by category" calls M3 `budgetFor(meta, entries, ym)`; the dashboard has no budget formula of its own.
 5. Charts use **Chart.js**, held in a registry keyed by canvas id. Every render calls `destroy()` on the old instance and then `new Chart(...)`. Before creation the view sets `Chart.defaults.color` and `borderColor` from the current CSS tokens and passes labels through `t()`. Charts are also destroyed on route leave, theme change and language change. A chart is never changed in place.
-6. When the period needs an entries year that is not on the device, the view asks `store/sync.js` (`ensureYears`) and re-renders after the change event. The dashboard never calls Drive.
+6. When the period needs an entries year that is not on the device, the view asks `store/sync.ts` (`ensureYears`) and re-renders after the change event. The dashboard never calls Drive.
 
 ## Consequences
 
@@ -31,13 +31,13 @@
 - Theme and language switches always show correct colours and text, at the cost of a full chart rebuild (two charts, a few ms).
 - Memory holds all loaded entries (≈ 600 KB per heavy year), which is acceptable on phones.
 - Year and range views over older years are slower the first time, while the year file downloads.
-- The Overall HLD module table should list `domain/dashboard.js` (OP-M2-11).
+- The Overall HLD module table should list `domain/dashboard.ts` (OP-M2-11).
 
 ## Alternatives considered
 
 | Option | Why not chosen |
 |---|---|
-| Maths inside `views/dashboard.js`, as in the mockup | Not testable without a DOM; mixes rendering with formulas. |
+| Maths inside `views/Dashboard.svelte`, as in the mockup | Not testable without a DOM; mixes rendering with formulas. |
 | Store monthly totals in `meta` and sync them | Duplicate data that can drift from entries; merge conflicts; not needed for ≤ 3,000 entries a year. |
 | Update charts in place (`chart.data = …; chart.update()`) | Does not pick up new theme colours or translated labels without extra code; two code paths. |
 | Query IndexedDB on every filter change | Async round trips add latency; the data set fits in memory. |

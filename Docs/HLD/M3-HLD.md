@@ -8,13 +8,13 @@
 
 ```mermaid
 flowchart LR
-  U(["User"]) --> V["views/budget.js<br/>S5 Budget Planner"]
-  V --> B["domain/budget.js<br/>budgetFor, calcBudget"]
-  B --> L["store/local.js"]
+  U(["User"]) --> V["views/Budget.svelte<br/>S5 Budget Planner"]
+  V --> B["domain/budget.ts<br/>budgetFor, calcBudget"]
+  B --> L["store/local.ts"]
   V --> L
   L --> IDB[("IndexedDB meta + entries")]
   L --> OB[("outbox")]
-  OB -.-> SY["store/sync.js (M7)"] -.-> DRV[("Drive paisaflow-meta.json")]
+  OB -.-> SY["store/sync.ts (M7)"] -.-> DRV[("Drive paisaflow-meta.json")]
   M1["M1 onboarding"] --> B
   M2["M2 dashboard widget"] --> B
   M6["M6 Fixed / Categories"] --> L
@@ -25,9 +25,9 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| `views/budget.js` | Render S5; hold unsaved edits (salary, `w`) in view state; debounce salary input 450 ms; keep cursor position; call Save / Reset; show toasts and badge. |
-| `domain/budget.js` | Pure functions: `salaryFor`, `fixedFor`, `weightsFor`, `calcBudget`, `budgetFor`, `spentByCat`, `fixedStatus`. No DOM, no storage writes. |
-| `store/local.js` (M7) | `getMeta()`, `entriesBetween(ym + '-01', ym + '-31')` (live entries of the month), `putRecord('budgets', record)` which stamps `updatedAt`/`deviceId` and queues `paisaflow-meta.json` in the outbox. |
+| `views/Budget.svelte` | Render S5; hold unsaved edits (salary, `w`) in view state; debounce salary input 450 ms; keep cursor position; call Save / Reset; show toasts and badge. |
+| `domain/budget.ts` | Pure functions: `salaryFor`, `fixedFor`, `weightsFor`, `calcBudget`, `budgetFor`, `spentByCat`, `fixedStatus`. No DOM, no storage writes. |
+| `store/local.ts` (M7) | `getMeta()`, `entriesBetween(ym + '-01', ym + '-31')` (live entries of the month), `putRecord('budgets', record)` which stamps `updatedAt`/`deviceId` and queues `paisaflow-meta.json` in the outbox. |
 
 ## 3. Data used
 
@@ -46,9 +46,9 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/budget.js
-  participant B as domain/budget.js
-  participant L as store/local.js
+  participant V as views/Budget.svelte
+  participant B as domain/budget.ts
+  participant L as store/local.ts
   U->>V: open #budget (or change month)
   V->>L: getMeta(), entriesBetween(m-01, m-31)
   L-->>V: meta, entries
@@ -63,9 +63,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/budget.js
-  participant B as domain/budget.js
-  participant L as store/local.js
+  participant V as views/Budget.svelte
+  participant B as domain/budget.ts
+  participant L as store/local.ts
   U->>V: type salary
   Note over V: debounce 450 ms, keep cursor
   V->>B: calcBudget(salary, fixed, w)

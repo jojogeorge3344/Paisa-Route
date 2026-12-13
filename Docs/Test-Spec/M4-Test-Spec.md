@@ -4,7 +4,7 @@
 |---|---|---|---|
 | M4 Test Spec | 1.0 | 13 December 2026 | Draft for development |
 
-Write each unit test before the function it covers. Unit tests call `domain/entries.js` and `domain/fixed.js` with in-memory data (no IndexedDB, no network); "today" is always passed in. Integration tests use a fake `store/local.js` and mock Drive (DP §15.2). Manual tests run on a real phone and desktop (DP §15.3). Seed data: types `t-exp` (expense), `t-inc` (income), `t-rcv` (receivable), `t-pay` (payable); categories `c-food`, `c-rent` (expense), `c-salary` (income), `c-hand-loan-given` (receivable), `c-borrowed` (payable) — ids as M6-LLD §2.2.
+Write each unit test before the function it covers. Unit tests call `domain/entries.ts` and `domain/fixed.ts` with in-memory data (no IndexedDB, no network); "today" is always passed in. Integration tests use a fake `store/local.ts` and mock Drive (DP §15.2). Manual tests run on a real phone and desktop (DP §15.3). Seed data: types `t-exp` (expense), `t-inc` (income), `t-rcv` (receivable), `t-pay` (payable); categories `c-food`, `c-rent` (expense), `c-salary` (income), `c-hand-loan-given` (receivable), `c-borrowed` (payable) — ids as M6-LLD §2.2.
 
 ## 1. Unit tests
 

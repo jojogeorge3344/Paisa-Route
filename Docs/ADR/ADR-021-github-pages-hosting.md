@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted; amended by ADR-024 (Pages publishes the Vite `dist/` build via GitHub Actions) |
 | Date | 13 December 2026 |
 | Scope | System |
 | Supersedes | ADR-004 (hosting choice only) |

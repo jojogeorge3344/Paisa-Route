@@ -7,7 +7,7 @@ Related: [HLD](../HLD/index.md) · [LLD](../LLD/index.md) · [ADR](../ADR/index.
 |---|---|---|---|
 | Overall (all modules) | [ADR-001-google-drive-appdata-instead-of-supabase.md](ADR-001-google-drive-appdata-instead-of-supabase.md) | ADR-001: Store user data in Google Drive appDataFolder instead of Supabase | Accepted |
 | Overall (all modules) | [ADR-002-local-first-indexeddb.md](ADR-002-local-first-indexeddb.md) | ADR-002: Local-first — IndexedDB is the source of truth on the device | Accepted |
-| Overall (all modules) | [ADR-003-vanilla-js-spa.md](ADR-003-vanilla-js-spa.md) | ADR-003: Vanilla JavaScript SPA with hash routing, reusing the mockup UI | Accepted |
+| Overall (all modules) | [ADR-003-vanilla-js-spa.md](ADR-003-vanilla-js-spa.md) | ADR-003: Vanilla JavaScript SPA with hash routing, reusing the mockup UI | Superseded by ADR-024 |
 | Overall (all modules) | [ADR-004-static-hosting.md](ADR-004-static-hosting.md) | ADR-004: Static hosting on Vercel or Netlify from a private GitHub repository | Superseded by ADR-021 |
 | Overall (all modules) | [ADR-005-pwa-and-twa.md](ADR-005-pwa-and-twa.md) | ADR-005: Ship as a PWA, packaged for Google Play as a Trusted Web Activity | Accepted |
 | M1 Auth Onboarding | [ADR-006-gis-token-client-in-memory-token.md](ADR-006-gis-token-client-in-memory-token.md) | ADR-006: Google Identity Services token client, access token in memory only, no refresh token, silent renewal with a "Tap to back up" fallback | Accepted |
@@ -26,3 +26,6 @@ Related: [HLD](../HLD/index.md) · [LLD](../LLD/index.md) · [ADR](../ADR/index.
 | M7 Platform Storage Sync | [ADR-019-in-app-i18n-dictionary.md](ADR-019-in-app-i18n-dictionary.md) | ADR-019: In-app i18n dictionary keyed by English text, instant re-render, Intl for dates | Accepted |
 | M7 Platform Storage Sync | [ADR-020-security-csp-token-in-memory.md](ADR-020-security-csp-token-in-memory.md) | ADR-020: Security — CSP, access token in memory only, no secrets, local libraries, HTML-escape all user text | Accepted |
 | Overall (all modules) | [ADR-021-github-pages-hosting.md](ADR-021-github-pages-hosting.md) | ADR-021: Host on GitHub Pages from the public repository | Accepted |
+| Overall (all modules) | [ADR-022-vitest-and-playwright.md](ADR-022-vitest-and-playwright.md) | ADR-022: Vitest for unit and integration tests, Playwright for E2E | Accepted |
+| Overall (all modules) | [ADR-023-python-fastapi-extras-backend.md](ADR-023-python-fastapi-extras-backend.md) | ADR-023: Python FastAPI backend for extras only | Accepted |
+| Overall (all modules) | [ADR-024-svelte-5-typescript-spa.md](ADR-024-svelte-5-typescript-spa.md) | ADR-024: Svelte 5 + TypeScript SPA built with Vite | Accepted |
