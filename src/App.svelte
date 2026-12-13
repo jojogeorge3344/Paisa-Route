@@ -3,6 +3,7 @@
   import Login from './views/Login.svelte';
   import Shell from './ui/Shell.svelte';
   import Placeholder from './ui/Placeholder.svelte';
+  import Budget from './views/Budget.svelte';
   import Toast from './ui/Toast.svelte';
   import { currentRoute, onRender, render } from './main.ts';
   import { getMeta } from './store/local.ts';
@@ -22,7 +23,9 @@
     {#if route === '#login'}
       <div class="center"><Login onSignedIn={() => render()} /></div>
     {:else if onboarded}
-      <Shell {route} {meta}><Placeholder {route} /></Shell>
+      <Shell {route} {meta}>
+        {#if route.split('?')[0] === '#budget'}<Budget {route} {meta} />{:else}<Placeholder {route} />{/if}
+      </Shell>
     {:else}
       <div class="center"><Placeholder {route} /></div>
     {/if}

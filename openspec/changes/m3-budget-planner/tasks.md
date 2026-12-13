@@ -25,7 +25,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 ## 6. S5 read-only render and E2E harness (plan Task 6)
 
 - [x] 6.1 Create `tests/e2e/seed.ts` (move `gisScript`, `fakeDrive`, `signedIn` from `tests/e2e/M7-shell.spec.ts`; add `seed(page, meta, entriesByYear)` with the fully onboarded profile) and refactor `tests/e2e/M7-shell.spec.ts` to import them. Test: `tests/e2e/M7-shell.spec.ts` stays green. Covers D-28.
-- [ ] 6.2 Create `src/views/Budget.svelte` (hero, "Where your salary goes", "Fixed every month" with empty state, "Flexible money split", saving hint, `aria-live` split check, `<h1 tabindex="-1">`); add the `#budget` route branch to `src/App.svelte`; `src/i18n/dict.ts` only for a missing key. Test: `tests/e2e/M3-budget.spec.ts`. Covers "Budget route", "Flexible money and limits", "Salary breakdown", "Max you can spend and per day", "Split check", "Spent and over budget", "Fixed every month list", "Saving card hint", "Safe rendering and translation"; BUD-03…07; QA TC-M3-P01, P06, P07, N05 (UI).
+- [x] 6.2 Create `src/views/Budget.svelte` (hero, "Where your salary goes", "Fixed every month" with empty state, "Flexible money split", saving hint, `aria-live` split check, `<h1 tabindex="-1">`); add the `#budget` route branch to `src/App.svelte`; `src/i18n/dict.ts` only for a missing key. Test: `tests/e2e/M3-budget.spec.ts`. Covers "Budget route", "Flexible money and limits", "Salary breakdown", "Max you can spend and per day", "Split check", "Spent and over budget", "Fixed every month list", "Saving card hint", "Safe rendering and translation"; BUD-03…07; QA TC-M3-P01, P06, P07, N05 (UI).
 
 ## 7. Editing salary, %, and month change (plan Task 7)
 
