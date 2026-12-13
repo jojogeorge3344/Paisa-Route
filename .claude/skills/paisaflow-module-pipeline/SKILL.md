@@ -89,7 +89,8 @@ Short, plain, human. No AI labels, no mention of AI-assisted review. Skip duplic
 
 ## Agent briefs
 
-Each agent starts fresh. Give it: module id, change name, branch, the doc paths below, and the previous agent's report. Doc paths per module:
+Each agent starts fresh. Give it: module id, change name, branch, the doc paths below, and the previous agent's report path. Doc paths per module:
+- `Docs/Development-Plan/M<n>-*-Plan.md` (task-by-task plan) and `Docs/Development-Plan/Decisions.md` (settled decisions D-xx; each module's final task appends to its Translation backlog)
 - `Docs/LLD/M<n>-LLD.md`, `Docs/LLD/PaisaFlow-Overall-LLD.md` (§3, §7)
 - `Docs/Test-Spec/M<n>-Test-Spec.md`
 - `Docs/Testcase/MD/M<n>-*-Testcases.md`

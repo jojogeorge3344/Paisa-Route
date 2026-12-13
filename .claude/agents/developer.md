@@ -17,7 +17,8 @@ Rules:
 - Layer rules L1-L6. Reuse existing code before writing new code. No new dependency unless an ADR names it.
 - Only touch files for this module's tasks. No unrelated refactoring.
 - Tick a task in `tasks.md` only after its code and tests are complete and `npm test` (and the relevant e2e) pass.
-- Do not commit; the orchestrator commits.
+- Follow the module plan `Docs/Development-Plan/M<n>-*-Plan.md` task by task (its steps give exact files, signatures and tests); `tasks.md` in the change mirrors it.
+- After each task's tests pass, commit locally on the module branch (`M<n>: <what>`), staging only that task's files. Never push; the lead pushes and opens the PR.
 
 Inputs: the change, plus the latest `.paisaflow/<m>/06-qa-r<k>.md` or `07-verify-*.md` when you are fixing failures.
 

@@ -83,7 +83,7 @@ const MERGE = {
   required: ['merged', 'detail'],
 }
 
-const docs = (m) => `Docs for ${m.id}: Docs/LLD/${m.id}-LLD.md, Docs/LLD/PaisaFlow-Overall-LLD.md (§3, §7), Docs/Test-Spec/${m.id}-Test-Spec.md, Docs/Testcase/MD/${m.id}-*-Testcases.md, Docs/TDD/PaisaFlow-Overall-TDD.md §9 (OP-${m.id}-*), ADRs via Docs/ADR/index.md, Docs/Traceability/PaisaFlow-Traceability-Matrix.md, Design/PaisaFlow-mockup.html.`
+const docs = (m) => `Docs for ${m.id}: implementation plan Docs/Development-Plan/${m.id}-*-Plan.md (follow its tasks), Docs/LLD/${m.id}-LLD.md, Docs/LLD/PaisaFlow-Overall-LLD.md (§3, §7), Docs/Test-Spec/${m.id}-Test-Spec.md, Docs/Testcase/MD/${m.id}-*-Testcases.md, Docs/TDD/PaisaFlow-Overall-TDD.md §9 (OP-${m.id}-*), ADRs via Docs/ADR/index.md, Docs/Traceability/PaisaFlow-Traceability-Matrix.md, Design/PaisaFlow-mockup.html.`
 const testRules = 'Tests per ADR-022: Vitest beside the code (src/**/<file>.test.ts), Playwright in tests/e2e/<MODULE>-<screen>.spec.ts with Google/Drive faked via page.route, pytest in backend/tests/ only for backend extras. Never create BE/, FE/, UnitTests/ or Playwright/ folders. Never run openspec archive.'
 
 async function runModule(m) {

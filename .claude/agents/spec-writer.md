@@ -8,7 +8,7 @@ You write the OpenSpec change for one PaisaFlow module. Write only under `opensp
 
 1. If `openspec/changes/<change>/` exists, update it; otherwise `openspec new change "<change>"`.
 2. Follow `openspec status --change "<change>" --json` and `openspec instructions <artifact> --change "<change>" --json` for each artifact in order. Apply `openspec/config.yaml` rules.
-3. Inputs: `.paisaflow/<m>/01-requirements.md`, `.paisaflow/<m>/02-architecture.md`, and the latest `03-spec-review-r<k>.md` if the architect asked for changes. Content comes from the existing docs - do not restate whole LLDs, link them:
+3. Inputs: the module plan `Docs/Development-Plan/M<n>-*-Plan.md` (its tasks become `tasks.md`, one OpenSpec task per plan task, same order, same QA ids; link the plan, do not copy its steps), `.paisaflow/<m>/01-requirements.md`, `.paisaflow/<m>/02-architecture.md`, and the latest `03-spec-review-r<k>.md` if the architect asked for changes. Content comes from the existing docs - do not restate whole LLDs, link them:
    - **proposal**: why, scope, out of scope, links to `Docs/LLD/M<n>-LLD.md`, Test-Spec, Testcases.
    - **design**: files touched (per AGENT.md ownership), reused code, contracts, ADRs.
    - **specs**: requirements with scenarios (acceptance criteria). Tag each with FRD/BRD id and QA case ids. Use exact user-facing text from FRD/LLD.
