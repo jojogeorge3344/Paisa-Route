@@ -36,7 +36,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 9. syncFile, errors, status, chip text (plan Task 9)
 
-- [ ] 9.1 Add `syncFile`, `status`, `chipText`, `on('status')` to `src/store/sync.ts`. Test: `src/store/sync.int.test.ts` green. Covers drive-sync "File sync", "Drive error mapping", "Status chip text"; TC-M7-017, 027, 101, 103–110; OP-M7-4, OP-M7-5; QA TC-M7-P03, N02, N03, N04, N05; Review Focus 1–4.
+- [x] 9.1 Add `syncFile`, `status`, `chipText`, `on('status')` to `src/store/sync.ts`. Test: `src/store/sync.int.test.ts` green. Covers drive-sync "File sync", "Drive error mapping", "Status chip text"; TC-M7-017, 027, 101, 103–110; OP-M7-4, OP-M7-5; QA TC-M7-P03, N02, N03, N04, N05; Review Focus 1–4.
 
 ## 10. Scheduling, back-off, restore, ensureYears, removeAll (plan Task 10)
 
