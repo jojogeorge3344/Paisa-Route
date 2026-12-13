@@ -144,6 +144,16 @@ describe('syncFile', () => {
     expect((await local.outboxFiles()).map((o) => o.file)).toEqual([E26]);
   });
 
+  it('failed run notifies listeners with the pending count', async () => {
+    const { local, sync } = await device();
+    await local.putEntry(ent('e-1'));
+    drive.fail(/POST/, 500);
+    const seen: number[] = [];
+    sync.on('status', (s) => seen.push(s.pending));
+    await sync.syncFile(E26, { interactive: false });
+    expect(seen.at(-1)).toBe(1);
+  });
+
   it('TC-M7-027 edit during sync (seq 3→4) keeps outbox row, file synced again in the same run', async () => {
     const { local, sync } = await device();
     await local.putEntry(ent('e-1'));

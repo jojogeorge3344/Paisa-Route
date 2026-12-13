@@ -151,6 +151,7 @@ export async function saveDevice(p: Partial<Device>): Promise<void> {
 
 // ---------- stamping and writes (§4.2, §4.3) ----------
 
+export const LISTS = ['types', 'categories', 'fixed', 'budgets'] as const; // meta's record lists
 const emptyMeta = (): Meta => ({ types: [], categories: [], fixed: [], budgets: [] });
 const fileOf = (e: { date: string }) => entriesFile(e.date.slice(0, 4));
 
@@ -297,7 +298,7 @@ export async function applyMerged(name: string, merged: MetaFile | EntriesFile):
       seen(merged[k]);
       if (merged[k] && mergeOne(m[k], merged[k]) !== m[k]) { (m[k] as unknown) = merged[k]; wrote = true; }
     }
-    for (const k of ['types', 'categories', 'fixed', 'budgets'] as const) {
+    for (const k of LISTS) {
       const list = [...m[k]] as Rec[];
       for (const r of (merged[k] ?? []) as Rec[]) {
         seen(r);

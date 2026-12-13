@@ -66,7 +66,7 @@ export function render(): void {
 const isTyping = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '');
 
 function onChange(src?: 'sync') {
-  if (src === 'sync' && isTyping()) document.addEventListener('focusout', () => render(), { once: true });
+  if (src === 'sync' && isTyping()) document.addEventListener('focusout', render, { once: true }); // same fn: re-adding is a no-op
   else render();
 }
 

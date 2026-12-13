@@ -1,6 +1,7 @@
 // M7 sync (M7-LLD §6). Merge rules are pure (record-level last-writer-wins + tombstones, ADR-018).
 import { BACKOFF_MS, DEBOUNCE_MS, META_FILE, PULL_MS, SCHEMA, SEED_IDS, TOMBSTONE_TTL_MS, entriesFile, yearOfFile } from '../config.ts';
 import * as local from './local.ts';
+import { LISTS } from './local.ts';
 import type { Entry, Meta, Rec } from './local.ts';
 import * as drive from './drive.ts';
 import { DriveError } from './drive.ts';
@@ -32,7 +33,6 @@ const keep = (id: string) => SEED_IDS.has(id) || id.startsWith('b-') || id.start
 export const purge = <T extends Rec>(list: T[], now: number): T[] =>
   list.filter((r) => !(r.deleted && r.updatedAt < now - TOMBSTONE_TTL_MS && !keep(r.id)));
 
-const LISTS = ['types', 'categories', 'fixed', 'budgets'] as const;
 
 export function mergeFile<F extends MetaFile | EntriesFile>(local: F, remote: F | null, now = Date.now()): F {
   if (remote == null) return local;
@@ -217,7 +217,7 @@ async function runOnce(files: string[], interactive: boolean) {
     setState('saved', { lastOk: Date.now(), attempt: 0, pending: left.length });
   } catch (e) {
     if (fail(e)) backoff(files);
-    st.pending = (await local.outboxFiles()).length;
+    setState(st.state, { pending: (await local.outboxFiles()).length });
   }
 }
 
