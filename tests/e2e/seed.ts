@@ -7,14 +7,16 @@ export function gisScript(mode: 'ok' | 'failFirst') {
     initTokenClient: (cfg) => { let n = 0; return { requestAccessToken: () => cfg.callback(
       ${mode === 'failFirst'} && n++ === 0 ? { error: 'popup_failed_to_open' } : { access_token: 't', expires_in: 3600 }) }; },
     hasGrantedAllScopes: () => true,
+    revoke: (tok, done) => { (window.__revoked ??= []).push(tok); done(); },
   } } };`;
 }
 
 // In-memory appDataFolder behind the five Drive REST calls (M7-LLD §5).
-export function fakeDrive(page: Page, seed: Record<string, unknown> = {}) {
-  const files = new Map<string, { name: string; body: string }>();
+// Pass `files` from another fakeDrive to share one appDataFolder between pages (two devices, TC-M6-117).
+export type DriveFiles = Map<string, { name: string; body: string }>;
+export function fakeDrive(page: Page, seed: Record<string, unknown> = {}, files: DriveFiles = new Map()) {
   const calls: { method: string; url: string }[] = [];
-  let n = 0;
+  let n = files.size;
   for (const [name, v] of Object.entries(seed)) files.set('f' + ++n, { name, body: JSON.stringify(v) });
   const handler = async (route: Route) => {
     const req = route.request(), method = req.method(), url = req.url();
@@ -23,7 +25,8 @@ export function fakeDrive(page: Page, seed: Record<string, unknown> = {}) {
     if (method === 'GET' && !id) return route.fulfill({ json: { files: [...files].map(([fid, f]) => ({ id: fid, name: f.name, modifiedTime: '' })) } });
     if (method === 'POST') {
       const parts = (req.postData() ?? '').split(/--[^\r\n]+/).filter((p) => p.includes('\r\n\r\n')).map((p) => p.split('\r\n\r\n')[1].trim());
-      const fid = 'f' + ++n;
+      while (files.has('f' + ++n));
+      const fid = 'f' + n;
       files.set(fid, { name: JSON.parse(parts[0]).name, body: parts[1] });
       return route.fulfill({ json: { id: fid } });
     }
@@ -45,23 +48,44 @@ export const ONBOARDED_PROFILE = { name: 'Tester One', email: 'tester@example.co
 
 // Signs in as sub '1' with an empty fake Drive, writes meta and entries straight into the app's IndexedDB
 // through M7 local.applyMerged (same module instance as the app), then reloads on `hash`.
-export async function seed(page: Page, meta: object, entriesByYear: Record<number, object[]> = {}, hash = '#dashboard') {
+// opts.driveFiles: files only on Drive (e.g. an un-cached year); opts.files: share another page's Drive;
+// opts.withSeeds: add M6 seedMeta() types/categories (ids not given in meta) inside the page.
+export interface SeedOpts { driveFiles?: Record<string, unknown>; files?: DriveFiles; withSeeds?: boolean }
+export async function seed(page: Page, meta: object, entriesByYear: Record<number, object[]> = {}, hash = '#dashboard', opts: SeedOpts = {}) {
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: gisScript('ok') }));
   await page.route('https://www.googleapis.com/oauth2/v3/userinfo', (r) => r.fulfill({ json: { sub: '1', email: 'tester@example.com' } }));
-  const drive = fakeDrive(page);
+  const drive = fakeDrive(page, opts.driveFiles, opts.files);
   await drive.install();
   await signedIn(page);
   await page.goto('/');
   await page.waitForURL(/#welcome/); // boot has opened IndexedDB (no meta yet → onboarding)
-  await page.evaluate(async ({ meta, entriesByYear }) => {
+  await page.evaluate(async ({ meta, entriesByYear, withSeeds }) => {
     const path = '/src/store/local.ts';
     const local = await import(/* @vite-ignore */ path);
     await local.open('1');
-    await local.applyMerged('paisaflow-meta.json', { schema: 1, types: [], categories: [], fixed: [], budgets: [], ...meta });
+    const m = { schema: 1, types: [], categories: [], fixed: [], budgets: [], ...meta } as Record<string, { id: string }[]>;
+    if (withSeeds) {
+      const s = (await import(/* @vite-ignore */ '/src/domain/settings.ts')).seedMeta();
+      for (const k of ['types', 'categories'] as const) m[k] = [...s[k].filter((r: { id: string }) => !m[k].some((x) => x.id === r.id)), ...m[k]];
+    }
+    await local.applyMerged('paisaflow-meta.json', m);
     for (const [year, entries] of Object.entries(entriesByYear))
       await local.applyMerged(`paisaflow-entries-${year}.json`, { schema: 1, year: +year, entries });
-  }, { meta, entriesByYear });
+  }, { meta, entriesByYear, withSeeds: !!opts.withSeeds });
   await page.goto('/' + hash);
   await page.reload();
   return drive;
+}
+
+// M6: onboarded account with the M6 seed types/categories, prefs and a Dec 2026 plan (salary 50,000); today = 2026-12-13.
+export const M6_META = {
+  profile: ONBOARDED_PROFILE,
+  prefs: { lang: 'en', theme: 'light', currency: '₹', miniSidebar: false, updatedAt: 5, deviceId: 'd-x' },
+  budgets: [{ id: 'b-2026-12', ym: '2026-12', salary: 50000, w: {}, updatedAt: 5, deviceId: 'd-x', deleted: false }],
+};
+export async function openM6(page: Page, hash: string, o: SeedOpts & { meta?: object; entries?: { date: string }[] } = {}) {
+  await page.clock.setFixedTime(new Date(2026, 11, 13, 10)); // before seed(): boot runs postDue
+  const byYear: Record<number, object[]> = {};
+  for (const e of o.entries ?? []) (byYear[+e.date.slice(0, 4)] ??= []).push(e);
+  return seed(page, { ...M6_META, ...o.meta }, byYear, hash, { withSeeds: true, ...o });
 }

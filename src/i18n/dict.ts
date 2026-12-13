@@ -606,5 +606,6 @@ const R: string[][] = [
 ["Search"],
 ];
 
+export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist
 export const DICT: Record<string, Record<string, string>> = { ml: {}, hi: {}, kn: {}, ta: {}, de: {} };
 for (const r of R) ['ml', 'hi', 'kn', 'ta', 'de'].forEach((l, i) => { if (r[i + 1]) DICT[l][r[0]] = r[i + 1]; });

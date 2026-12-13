@@ -52,7 +52,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 8. E2E harness, routes, dictionary check, S12 Language (plan Task 8)
 
-- [ ] 8.1 Extend `tests/e2e/seed.ts` (C1): GIS `revoke` recorder in `gisScript`, `fakeDrive` files shareable across two pages, optional Drive-only year files. Create `src/views/settings/Lang.svelte` (cards from `LANGS`, `data-nt`, `aria-pressed`, calls `setLang`). Add the `#settings/lang` branch to `src/App.svelte`. Add missing keys to `src/i18n/dict.ts` (English-only) and create `src/i18n/dict.m6.test.ts` (row exists; mockup keys keep 6 strings, C5).
+- [x] 8.1 Extend `tests/e2e/seed.ts` (C1): GIS `revoke` recorder in `gisScript`, `fakeDrive` files shareable across two pages, optional Drive-only year files. Create `src/views/settings/Lang.svelte` (cards from `LANGS`, `data-nt`, `aria-pressed`, calls `setLang`). Add the `#settings/lang` branch to `src/App.svelte`. Add missing keys to `src/i18n/dict.ts` (English-only) and create `src/i18n/dict.m6.test.ts` (row exists; mockup keys keep 6 strings, C5).
   - Tests: `tests/e2e/M6-lang.spec.ts`, `src/i18n/dict.m6.test.ts`. Verify: `npx vitest run src/i18n/dict.m6.test.ts` and `npx playwright test tests/e2e/M6-lang.spec.ts` pass on both projects.
   - Covers "Settings routes", "Language preference"; TC-M6-117; QA TC-M6-P14; LNG-01…03; ADR-019.
 
