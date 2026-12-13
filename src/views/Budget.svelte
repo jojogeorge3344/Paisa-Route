@@ -22,8 +22,9 @@
     return { ym, salaryText: String(b.salary), w: { ...b.w } };
   }
   // The draft is rebuilt only on month change and after Save/Reset, never from a sync re-render.
-  let draft = $state(draftFor(thisYm));
-  let salaryNum = $state(toSalary(draft.salaryText));
+  const first = draftFor(thisYm);
+  let draft = $state(first);
+  let salaryNum = $state(toSalary(first.salaryText));
 
   // Salary recomputes 450 ms after the last key (FRD §6.2); the field itself is never rewritten while typing, so the cursor stays.
   let timer: ReturnType<typeof setTimeout> | undefined;
