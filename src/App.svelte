@@ -1,22 +1,31 @@
-<!-- M7 boot (M7-LLD §3). Phase 1: sign in and show who is signed in.
-     shortcut: no IndexedDB, routing or guard yet, so a reload returns to the login page;
-     boot pointer, routes and onboarding arrive in phases 2–4. -->
+<!-- M7 app root (M7-LLD §3.4): route lives in $state; main.ts render() notifies through onRender. -->
 <script lang="ts">
   import Login from './views/Login.svelte';
-  import { signOut, type User } from './auth/google.ts';
+  import Shell from './ui/Shell.svelte';
+  import Placeholder from './ui/Placeholder.svelte';
+  import Toast from './ui/Toast.svelte';
+  import { currentRoute, onRender, render } from './main.ts';
+  import { getMeta } from './store/local.ts';
+  import { getLang } from './i18n/translate.ts';
+  import { onboardingStep } from './domain/onboarding.ts';
 
-  let user = $state<User | null>(null);
+  let v = $state(0);
+  $effect(() => onRender(() => v++));
+  const route = $derived.by(() => { void v; return currentRoute(); });
+  const meta = $derived.by(() => { void v; return getMeta(); });
+  const onboarded = $derived(onboardingStep(meta) === 'done');
+  const look = $derived.by(() => { void v; return getLang() + document.documentElement.dataset.theme; });
 </script>
 
-{#if user}
-  <section class="card login">
-    <div class="who">
-      {#if user.picture}<img alt="" width="40" height="40" src={user.picture}>{/if}
-      <span><span class="mu small">Signed in with Google</span><b>{user.email || user.name}</b></span>
-    </div>
-    <p class="mu">PaisaFlow is being built. Your budget, tracker and reports will appear here.</p>
-    <button class="btn" type="button" onclick={() => { signOut(); user = null; }}>Sign out</button>
-  </section>
-{:else}
-  <Login onSignedIn={(u) => (user = u)} />
+{#if v}
+  {#key look}
+    {#if route === '#login'}
+      <div class="center"><Login onSignedIn={() => render()} /></div>
+    {:else if onboarded}
+      <Shell {route} {meta}><Placeholder {route} /></Shell>
+    {:else}
+      <div class="center"><Placeholder {route} /></div>
+    {/if}
+  {/key}
 {/if}
+<Toast />

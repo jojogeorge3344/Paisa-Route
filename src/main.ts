@@ -1,5 +1,99 @@
-import { mount } from 'svelte';
+// M7 boot, route guard and render loop (M7-LLD §3). Renders from local data first (NFR-01), then syncs.
+import { mount, tick } from 'svelte';
 import App from './App.svelte';
 import './ui/theme.css';
+import * as local from './store/local.ts';
+import * as sync from './store/sync.ts';
+import type { Meta } from './store/local.ts';
+import { authState, signOut } from './auth/google.ts';
+import { onboardingStep } from './domain/onboarding.ts';
+import { setLangLocal, langHooks, translateDOM } from './i18n/translate.ts';
+import { applyTheme, toast } from './ui/ui.ts';
 
-mount(App, { target: document.getElementById('app')! });
+export const ROUTES = ['#login', '#welcome', '#welcome/income', '#dashboard', '#budget', '#tracker', '#reports',
+  '#settings/fixed', '#settings/categories', '#settings/types', '#settings/prefs', '#settings/lang', '#settings/details'];
+const ONBOARDING = ['#login', '#welcome', '#welcome/income'];
+const base = (r: string) => r.split('?')[0];
+
+export const currentRoute = (): string => location.hash;
+
+export function guard(route: string, meta: Meta | null): string {
+  // M1 writes boot sub only once meta exists (ADR-007), so a new user on S2 is signed in through authState.
+  if (local.getBoot().sub == null && authState().user == null) return '#login';
+  const step = onboardingStep(meta);
+  if (step === 'details') return '#welcome';
+  if (step === 'income') return '#welcome/income';
+  if (ONBOARDING.includes(base(route)) || !ROUTES.includes(base(route))) return '#dashboard';
+  return route;
+}
+
+export function go(route: string): void {
+  location.hash = route; // hashchange renders
+}
+
+const renderFns = new Set<() => void>();
+export function onRender(fn: () => void): () => void {
+  renderFns.add(fn);
+  return () => renderFns.delete(fn);
+}
+
+let lastPrefs = '';
+let lastRoute = '';
+
+export function render(): void {
+  const meta = local.getMeta();
+  const p = meta?.prefs;
+  const key = `${p?.lang}|${p?.theme}`;
+  if (p && key !== lastPrefs) { // another device changed lang/theme: apply without a toast
+    lastPrefs = key;
+    if (p.theme) applyTheme(p.theme);
+    if (p.lang) setLangLocal(p.lang);
+    local.setBoot({ ...(p.lang ? { lang: p.lang } : {}), ...(p.theme ? { theme: p.theme } : {}) });
+  }
+  const route = guard(currentRoute(), meta);
+  if (route !== currentRoute()) { location.replace(route); return; }
+  for (const fn of [...renderFns]) fn();
+  const changed = route !== lastRoute;
+  lastRoute = route;
+  void tick().then(() => {
+    const root = document.getElementById('app');
+    if (root) translateDOM(root); // ADR-019 fallback pass
+    if (changed) { scrollTo?.(0, 0); (document.querySelector('main h1, h1') as HTMLElement | null)?.focus(); }
+  });
+}
+
+// A sync merge must not re-render under the user's fingers; render on the next blur instead.
+const isTyping = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '');
+
+function onChange(src?: 'sync') {
+  if (src === 'sync' && isTyping()) document.addEventListener('focusout', () => render(), { once: true });
+  else render();
+}
+
+// shortcut: M1 plan Task 4 moves this into auth signOut(); phase-1 signOut() leaves boot.sub set (WF-07, OP-M7-12).
+export function signOutAll(): void {
+  sync.stop();
+  local.close();
+  local.clearBootSub();
+  signOut();
+  go('#login');
+}
+
+export async function boot(): Promise<void> {
+  const b = local.getBoot();
+  applyTheme(b.theme);
+  setLangLocal(b.lang); // AUTH-03, before any screen
+  langHooks.render = render;
+  langHooks.toast = toast;
+  addEventListener('hashchange', render);
+  local.on('change', onChange);
+  if (!b.sub) return render();
+  await local.open(b.sub);
+  render();
+  sync.start(); // pull meta + current year (+ previous year in January)
+}
+
+if (import.meta.env.MODE !== 'test') {
+  mount(App, { target: document.getElementById('app')! });
+  void boot();
+}
