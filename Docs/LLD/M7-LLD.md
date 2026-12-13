@@ -80,7 +80,7 @@ export const SEED_IDS = new Set(['t-exp','t-inc','t-rcv','t-pay','t-sav', 'c-ren
 ```text
 b = local.getBoot()
 applyTheme(b.theme ?? 'auto'); setLangLocal(b.lang ?? 'en')        // AUTH-03, before any screen
-register service worker './sw.js?v=<build time>' in production builds only (ignore failure; D-07, D-08)
+register service worker './sw.js' in production builds only; the build stamps its cache name (ignore failure; D-07, D-08)
 if !b.sub: go('#login'); return
 await local.open(b.sub)
 meta = local.getMeta()

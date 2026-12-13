@@ -25,7 +25,7 @@ See proposal.md (Why). Detailed design is [Docs/LLD/M7-LLD.md](../../../Docs/LLD
 | `src/auth/google.ts`, `google.test.ts` | Modify (minimal `ensureToken`, `invalidateToken`) | M1 (D-04, D-12) |
 | `src/domain/onboarding.ts`, `onboarding.test.ts` | Create (`onboardingStep` only) | M1 (D-12) |
 | `public/sw.js`, `public/manifest.webmanifest`, `public/icons/*`, `scripts/make-icons.mjs` | Create | M7 |
-| `vite.config.ts` (`define: { __APP_VERSION__ }`), `index.html` (manifest link only) | Modify | M7 |
+| `vite.config.ts` (`closeBundle` stamps the build time into `dist/sw.js`), `index.html` (manifest link; root `<div id="app">`) | Modify | M7 |
 | `tests/e2e/M7-shell.spec.ts` | Create | M7 |
 | `Docs/LLD/M7-LLD.md` §1, `Docs/Development-Plan/Decisions.md` | Modify (Task 14, D-01) | M7 |
 
@@ -48,7 +48,7 @@ Not created: `assetlinks.json`, `_headers`, `vercel.json`, `privacy.html`, `dele
 
 - **ADRs applied:** ADR-001 (Drive `appDataFolder`), 002 (local-first), 005 (PWA), 006 (token in memory), 007 (DB per sub), 008 (onboarding from meta, no empty meta upload), 011 (year files), 012 (`insertIfAbsent`), 015 (fixed seed ids), 016/017 (merge reuse, `removeAll`), 018 (LWW + tombstones), 019 (i18n), 020 (CSP, `esc`), 021 (GitHub Pages relative paths), 022 (tests), 024 (Svelte 5, strict TS).
 - **Relative PWA paths** `./sw.js`, `./#dashboard`, `./` (D-07) over LLD absolute paths: the site is served under `/Paisa-Route/`.
-- **Cache strategy** (D-08): precache shell + icons + manifest, runtime-cache other same-origin GETs, instead of precaching Vite hashed names. `sw.js` takes its version from `?v=` on its registration URL because Vite `define` does not reach `public/`.
+- **Cache strategy** (D-08): precache shell + icons + manifest, runtime-cache other same-origin GETs, instead of precaching Vite hashed names. A small `closeBundle` hook in `vite.config.ts` stamps the build time into `dist/sw.js` (Vite `define` does not reach `public/`), so every deploy changes the worker's bytes and browsers install the update.
 - **SW only in production** (`import.meta.env.PROD`) so it cannot intercept `page.route` in e2e or cache dev modules.
 - **Helpers in `src/ui/ui.ts`** (D-13), not `.svelte` exports.
 - **System font stack; icons generated** from the mockup mark by `scripts/make-icons.mjs` (D-11).
@@ -66,7 +66,6 @@ Not created: `assetlinks.json`, `_headers`, `vercel.json`, `privacy.html`, `dele
 - [Minimal `ensureToken` shares GIS `pending` with `signIn`; offline `initAuth` rejects after 10 s] → wrap to `null`, never call while sign-in is pending.
 - [`translateDOM` on Svelte-owned nodes is overwritten on update] → `t()` in templates is primary; `translateDOM` is a fallback pass.
 - [`{#key}` on lang/theme remounts views and loses unsaved form state] → accepted (LLD §3.4).
-- [`__APP_VERSION__` needs a type] → `declare const __APP_VERSION__: string` in a `.d.ts` under `src/`.
 - Manual-only QA: TC-M7-P09 (TWA, blocked by ADR-021), P10 (4G cold start); partial automation of P06, P08, P11, N07, N11 (see plan Task 14 table).
 
 ## Migration Plan

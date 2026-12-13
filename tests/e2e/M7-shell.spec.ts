@@ -189,7 +189,7 @@ test.describe('PWA files and CSP', () => {
     const res = await request.get('/sw.js');
     expect(res.status()).toBe(200);
     const body = await res.text();
-    expect(body).toContain("'paisaflow-'");
+    expect(body).toContain("'paisaflow-__APP_VERSION__'"); // stamped with the build time by vite.config.ts
     expect(body).toContain('url.origin !== location.origin'); // cross-origin (Google) never cached
   });
 

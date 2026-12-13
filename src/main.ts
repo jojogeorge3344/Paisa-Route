@@ -84,7 +84,7 @@ export async function boot(): Promise<void> {
   applyTheme(b.theme);
   setLangLocal(b.lang); // AUTH-03, before any screen
   // Production only: in dev it would cache Vite modules and sit in front of page.route fakes.
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(`./sw.js?v=${__APP_VERSION__}`).catch(() => {});
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   langHooks.render = render;
   langHooks.toast = toast;
   addEventListener('hashchange', render);

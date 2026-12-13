@@ -1,6 +1,6 @@
-// PaisaFlow service worker (M7-LLD §9.1, D-08). The build time arrives as ?v= on the registration URL,
-// because Vite's define does not reach public/. Precache the shell, runtime-cache other same-origin GETs.
-const CACHE = 'paisaflow-' + new URL(location.href).searchParams.get('v');
+// PaisaFlow service worker (M7-LLD §9.1, D-08). vite.config.ts stamps the build time into this file
+// (public/ is not bundled), so each deploy changes its bytes and installs. Precache the shell, runtime-cache other same-origin GETs.
+const CACHE = 'paisaflow-__APP_VERSION__';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
