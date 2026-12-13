@@ -23,7 +23,8 @@ describe('guard', () => {
     ['1', 'done', '#login', null, '#dashboard'], ['1', 'done', '#nonsense', null, '#dashboard'], ['1', 'done', '#settings/details', null, '#settings/details'],
     [null, 'details', '#welcome', { sub: '1' }, '#welcome'], ['1', 'done', '', null, '#dashboard'], ['1', 'done', '#budget?ready=1', null, '#budget?ready=1'],
     ['1', 'done', '#welcome/income', null, '#dashboard'], [null, 'done', '#settings/lang', { sub: '1' }, '#settings/lang'],
-  ])('TC-M7-029 / TC-M7-N08 / TC-M7-N09 guard %s %s %s %o → %s', (sub, step, route, user, expected) => {
+    ['1', 'income', '#reports', null, '#welcome/income'], ['1', 'done', '#welcome', null, '#dashboard'], // TC-M1-017
+  ])('TC-M7-029 / TC-M7-N08 / TC-M7-N09 / TC-M1-017 / TC-M1-N12 guard %s %s %s %o → %s', (sub, step, route, user, expected) => {
     localStorage.setItem('paisaflow-boot', JSON.stringify({ sub, lang: 'en', theme: 'light' }));
     auth.user = user;
     expect(guard(route as string, metaFor(step as string))).toBe(expected);
