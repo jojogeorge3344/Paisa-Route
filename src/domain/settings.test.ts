@@ -1,7 +1,8 @@
 // M6 settings rules (M6-LLD §2–§3). Pure: no DOM, no IndexedDB, no network.
 import { describe, it, expect } from 'vitest';
 import { SEED_IDS } from '../config.ts';
-import { SEED_TYPES, SEED_CATEGORIES, seedMeta, BEHAV, CURRENCIES, splitTotal, catLabel, validateFixed, type FixedForm } from './settings.ts';
+import { SEED_TYPES, SEED_CATEGORIES, seedMeta, BEHAV, CURRENCIES, splitTotal, catLabel, validateFixed, type FixedForm,
+  validateCategory, validateType, canDeleteType, type CategoryForm } from './settings.ts';
 
 const seed = seedMeta();
 
@@ -69,5 +70,37 @@ describe('validateFixed', () => {
   it('TC-M6-005 catId not a live expense category → first live expense category', () => {
     expect(validateFixed({ ...ok, catId: 'c-salary' }, cats)).toMatchObject({ rec: { catId: 'c-rent' } });
     expect(validateFixed({ ...ok, catId: 'c-rent' }, cats.map((c) => (c.id === 'c-rent' ? { ...c, deleted: true } : c)))).toMatchObject({ rec: { catId: 'c-loan-emi' } });
+  });
+});
+
+describe('validateCategory / validateType / canDeleteType', () => {
+  const cats = seed.categories, types = seed.types;
+  const f: CategoryForm = { name: 'Gym', typeId: 't-exp', grp: 'want', pct: 5, color: '#123456' };
+  const gymTomb = { ...cats[0], id: 'c-gym', name: 'Gym', deleted: true };
+  it('TC-M6-006 TC-M6-N04 TC-M6-P06 duplicate category', () => {
+    expect(validateCategory({ ...f, name: '  food ' }, cats, types)).toEqual({ ok: false, msg: 'That category already exists' });
+    expect(validateCategory({ ...f, name: 'Food' }, cats, types, 'c-food').ok).toBe(true);
+    expect(validateCategory({ ...f, name: 'Gym' }, [...cats, gymTomb], types).ok).toBe(true);
+    expect(validateCategory({ ...f, name: '   ' }, cats, types)).toEqual({ ok: false });
+    expect(validateCategory(f, cats, types)).toEqual({ ok: true, rec: { name: 'Gym', typeId: 't-exp', kind: 'expense', grp: 'want', pct: 5, color: '#123456' } });
+  });
+  it('TC-M6-007 TC-M6-N05 grp, pct, colour', () => {
+    expect(validateCategory({ ...f, grp: '', pct: 140 }, cats, types)).toMatchObject({ rec: { grp: 'need', pct: 100 } });
+    expect(validateCategory({ ...f, typeId: 't-inc', grp: 'want', pct: 20 }, cats, types)).toMatchObject({ rec: { grp: null, pct: 0, kind: 'income', typeId: 't-inc' } });
+    expect(validateCategory({ ...f, pct: '-5', color: 'red' }, cats, types)).toMatchObject({ rec: { pct: 0, color: '#1240E0' } });
+    expect(validateCategory({ ...f, pct: '12.6' }, cats, types)).toMatchObject({ rec: { pct: 13 } }); // rounds, not truncates
+    expect(validateCategory({ ...f, typeId: 't-gone' }, cats, types)).toMatchObject({ rec: { typeId: 't-exp', kind: 'expense' } });
+  });
+  it('TC-M6-008 TC-M6-N06 type', () => {
+    expect(validateType({ name: 'EXPENSE', kind: 'expense', color: '#123456' }, types)).toEqual({ ok: false, msg: 'That type already exists' });
+    expect(validateType({ name: 'Expense', kind: 'payable', color: '#123456' }, types, 't-exp').ok).toBe(true);
+    expect(validateType({ name: 'Refund', kind: 'foo', color: 'x' }, types)).toEqual({ ok: true, rec: { name: 'Refund', kind: 'expense', color: '#1240E0' } });
+    expect(validateType({ name: ' ', kind: 'income', color: '#123456' }, types)).toEqual({ ok: false });
+  });
+  it('TC-M6-009 TC-M6-N07 last live type', () =>
+    expect(canDeleteType('t-exp', [types[0], { ...types[1], deleted: true }], [])).toEqual({ ok: false, msg: 'Keep at least one type' }));
+  it('TC-M6-010 TC-M6-N08 type in use', () => {
+    expect(canDeleteType('t-exp', types, cats)).toEqual({ ok: false, msg: '“{name}” · categories: {n} · change their type first', vars: { name: 'Expense', n: 10 } });
+    expect(canDeleteType('t-exp', types, cats.map((c) => ({ ...c, deleted: true })))).toEqual({ ok: true });
   });
 });

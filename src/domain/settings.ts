@@ -63,3 +63,44 @@ export function validateFixed(form: FixedForm, categories: Category[]): Result<P
   const catId = exp.some((c) => c.id === form.catId) ? form.catId : exp[0]?.id ?? form.catId;
   return { ok: true, rec: { name, catId, amount, day, from, until, active: !!form.active } };
 }
+
+export interface CategoryForm { name: string; typeId: string; grp: string; pct: string | number; color: string }
+export interface TypeForm { name: string; kind: string; color: string }
+
+const COLOR = /^#[0-9A-Fa-f]{6}$/;
+const color = (c: string) => (COLOR.test(c) ? c : '#1240E0');
+// Trimmed, case-insensitive name clash with a live record other than the one being edited.
+const liveDup = (list: { id: string; name: string; deleted?: boolean }[], name: string, editId?: string) =>
+  list.some((r) => isLive(r) && r.id !== editId && r.name.trim().toLowerCase() === name.toLowerCase());
+
+// §3.3 (FRD §9.2, OP-M6-5). Empty name → not ok without a message (native "required").
+export function validateCategory(form: CategoryForm, categories: Category[], types: TypeRec[], editId?: string):
+  Result<Pick<Category, 'name' | 'typeId' | 'kind' | 'grp' | 'pct' | 'color'>> {
+  const name = form.name.trim();
+  if (!name) return { ok: false };
+  if (liveDup(categories, name, editId)) return { ok: false, msg: 'That category already exists' };
+  const live = types.filter(isLive), tp = live.find((x) => x.id === form.typeId) ?? live[0];
+  const kind = tp?.kind ?? 'expense', f = flex(kind);
+  const grp = f ? (['need', 'want', 'save'].includes(form.grp) ? form.grp : 'need') : null;
+  const pct = f ? clamp(Math.round(Number(form.pct) || 0), 0, 100) : 0;
+  return { ok: true, rec: { name, typeId: tp?.id ?? form.typeId, kind, grp, pct, color: color(form.color) } };
+}
+
+// §3.4 (FRD §9.3).
+export function validateType(form: TypeForm, types: TypeRec[], editId?: string): Result<Pick<TypeRec, 'name' | 'kind' | 'color'>> {
+  const name = form.name.trim();
+  if (!name) return { ok: false };
+  if (liveDup(types, name, editId)) return { ok: false, msg: 'That type already exists' };
+  const kind = form.kind in BEHAV ? form.kind : 'expense';
+  return { ok: true, rec: { name, kind, color: color(form.color) } };
+}
+
+// §3.6 (OP-M6-3): the view shows t(msg, vars).
+export function canDeleteType(typeId: string, types: TypeRec[], categories: Category[]):
+  { ok: true } | { ok: false; msg: string; vars?: Record<string, string | number> } {
+  const live = types.filter(isLive);
+  const n = categories.filter((c) => isLive(c) && c.typeId === typeId).length;
+  if (n > 0) return { ok: false, msg: '“{name}” · categories: {n} · change their type first', vars: { name: types.find((x) => x.id === typeId)?.name ?? '', n } };
+  if (live.length < 2) return { ok: false, msg: 'Keep at least one type' };
+  return { ok: true };
+}

@@ -16,7 +16,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 3. Category and type validators, type delete guard (plan Task 3)
 
-- [ ] 3.1 Add `CategoryForm`, `TypeForm`, `validateCategory`, `validateType`, `canDeleteType` (returns key + `vars`) to `src/domain/settings.ts`, sharing one live-duplicate check; split % clamp uses `Math.round` (not `clampPct`).
+- [x] 3.1 Add `CategoryForm`, `TypeForm`, `validateCategory`, `validateType`, `canDeleteType` (returns key + `vars`) to `src/domain/settings.ts`, sharing one live-duplicate check; split % clamp uses `Math.round` (not `clampPct`).
   - Test: `src/domain/settings.test.ts`. Verify: `npx vitest run src/domain/settings.test.ts` passes.
   - Covers "Category form and validation", "Type form and validation", "Delete type"; TC-M6-006…010; QA TC-M6-N04, P06, N05, N06, N07, N08; CAT-01, TYP-01, TYP-02; OP-M6-3, OP-M6-5.
 
