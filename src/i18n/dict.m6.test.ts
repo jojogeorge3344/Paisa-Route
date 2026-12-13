@@ -30,7 +30,11 @@ const M6_MOCKUP = ['Language preference', 'The whole app switches to the languag
 const M6_NEW: string[] = [
   'Delete fixed expense', 'Saved · added to the tracker: {n}', 'Delete “{name}”? Entries already added stay in your history; no new ones will be added.',
   'Delete category “{name}”?', 'Entries using it will show as “Uncategorised”.',
-  'Delete type “{name}”?', '“{name}” · categories: {n} · change their type first', 'Compact sidebar'];
+  'Delete type “{name}”?', '“{name}” · categories: {n} · change their type first', 'Compact sidebar',
+  'Backup', 'Google Drive', 'Last backup', 'Not backed up yet', 'Back up now', 'Download a copy (JSON)', 'Restore from file', 'Backup file saved.',
+  'Backup file saved. Older years not on this device are missing.', 'This file is not a PaisaFlow backup',
+  'This backup belongs to a different Google account', 'Add back anything missing from this backup of {date}? Newer changes are kept.',
+  '{k} damaged records will be skipped.', 'Backup restored: {n} entries'];
 
 describe('M6 dictionary', () => {
   it.each(M6_MOCKUP)('TC-M6-117 mockup key keeps 6 languages: %s', (k) => {

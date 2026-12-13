@@ -613,6 +613,20 @@ const R: string[][] = [
 ["Delete type “{name}”?"],
 ["“{name}” · categories: {n} · change their type first"],
 ["Compact sidebar"],
+["Backup"],
+["Google Drive"],
+["Last backup"],
+["Not backed up yet"],
+["Back up now"],
+["Download a copy (JSON)"],
+["Restore from file"],
+["Backup file saved."],
+["Backup file saved. Older years not on this device are missing."],
+["This file is not a PaisaFlow backup"],
+["This backup belongs to a different Google account"],
+["Add back anything missing from this backup of {date}? Newer changes are kept."],
+["{k} damaged records will be skipped."],
+["Backup restored: {n} entries"],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

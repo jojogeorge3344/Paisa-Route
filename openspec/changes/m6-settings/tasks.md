@@ -85,7 +85,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 13. S11 Backup card (plan Task 13)
 
-- [ ] 13.1 Add the Backup card to `src/views/settings/Prefs.svelte`: account, last backup or "Not backed up yet", `SyncChip`, live entry count via `knownYears` (C9); Back up now (`sync.now({ interactive: true })` from the tap); Download (`ensureYears`, `buildBackup`, Blob + `<a download>`); Restore (50 MB cap, `parseBackup`, `confirmDialog`, `restoreBackup`); one busy flag per button (C8). Add keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
+- [x] 13.1 Add the Backup card to `src/views/settings/Prefs.svelte`: account, last backup or "Not backed up yet", `SyncChip`, live entry count via `knownYears` (C9); Back up now (`sync.now({ interactive: true })` from the tap); Download (`ensureYears`, `buildBackup`, Blob + `<a download>`); Restore (50 MB cap, `parseBackup`, `confirmDialog`, `restoreBackup`); one busy flag per button (C8). Add keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
   - Test: `tests/e2e/M6-backup.spec.ts` (incl. RF3 hostile name, double tap). Verify: `npx playwright test tests/e2e/M6-backup.spec.ts` and `npx vitest run src/i18n/dict.m6.test.ts` pass.
   - Covers "Backup card", "Download backup", "Restore file checks", "Restore by merge", "Settings text is safe"; TC-M6-110, 111, 112; QA TC-M6-P09, P10, N09, N10; DP §8; ADR-016, ADR-020; OP-M6-9, OP-M6-12; Review Focus 3, 4.
 

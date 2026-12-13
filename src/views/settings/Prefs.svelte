@@ -1,10 +1,15 @@
 <!-- M6 S11 Preferences (M6-LLD §5.4–§5.5): profile, theme, currency, compact sidebar, sample data. -->
 <script lang="ts">
-  import { t } from '../../i18n/translate.ts';
+  import { t, relTime, dLabel } from '../../i18n/translate.ts';
+  import * as local from '../../store/local.ts';
   import { entriesInYear, knownYears, putMany, putPrefs, type Meta } from '../../store/local.ts';
-  import { toast, ic, setTheme } from '../../ui/ui.ts';
+  import * as sync from '../../store/sync.ts';
+  import { entriesFile } from '../../config.ts';
+  import { toast, ic, setTheme, confirmDialog } from '../../ui/ui.ts';
+  import SyncChip from '../../ui/SyncChip.svelte';
   import { go, onRender } from '../../main.ts';
   import { CURRENCIES, buildSampleData } from '../../domain/settings.ts';
+  import { buildBackup, backupFileName, parseBackup, restoreBackup } from '../../domain/backup.ts';
   import { localToday } from '../../domain/fixed.ts';
 
   let { meta }: { meta: Meta | null } = $props();
@@ -18,7 +23,62 @@
   const prefs = $derived(meta?.prefs);
   const dark = $derived(document.documentElement.dataset.theme === 'dark');
   const showSample = $derived(!liveEntries && !(meta?.fixed ?? []).some((f) => !f.deleted)); // OP-M6-7
-  let busy = $state<'' | 'sample'>('');
+  let busy = $state<'' | 'sample' | 'backup' | 'download' | 'restore'>(''); // one run per tap (C8)
+
+  // Backup card (§5.4)
+  let status = $state(sync.status());
+  $effect(() => sync.on('status', (s) => (status = s)));
+  const lastBackup = $derived.by(() => { void v; void status; const ts = Object.values(local.getDevice().lastSync); return ts.length ? Math.max(...ts) : null; });
+  let fileEl: HTMLInputElement;
+
+  async function guard(kind: typeof busy, fn: () => Promise<void>) {
+    if (busy) return;
+    busy = kind;
+    try { await fn(); } finally { busy = ''; }
+  }
+  // sync.now runs inside the tap so ensureToken may open Google's pop-up (user gesture).
+  const backUp = () => guard('backup', () => sync.now({ interactive: true }));
+
+  const download = () => guard('download', async () => {
+    const r = await sync.ensureYears(knownYears()); // best effort: years only on Drive (OP-M6-12)
+    const all = knownYears().flatMap((y) => (local.fileSnapshot(entriesFile(y)) as { entries: local.Entry[] } | null)?.entries ?? []); // tombstones too
+    const m = local.getMeta();
+    if (!m) return;
+    const now = new Date();
+    const text = buildBackup(m, all, { sub: local.getDevice().sub, email: m.profile?.email ?? '' }, now);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = backupFileName(now);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(r.ok ? 'Backup file saved.' : 'Backup file saved. Older years not on this device are missing.');
+  });
+
+  const NOT_BACKUP = 'This file is not a PaisaFlow backup';
+  const restore = (file: File | undefined) => guard('restore', async () => {
+    fileEl.value = '';
+    if (!file) return;
+    let text: string;
+    try {
+      if (file.size > 50 * 1024 * 1024) throw new Error('too large'); // DP §8
+      text = await file.text();
+    } catch {
+      return toast(NOT_BACKUP);
+    }
+    const r = parseBackup(text, local.getDevice().sub);
+    if (!r.ok) return toast(r.msg);
+    const d = r.data.exportedAt ? new Date(r.data.exportedAt) : null;
+    const when = d && !isNaN(+d) ? `${dLabel(localToday(d))} ${d.getFullYear()}` : '—';
+    const body = t('Add back anything missing from this backup of {date}? Newer changes are kept.', { date: when })
+      + (r.skipped ? ' ' + t('{k} damaged records will be skipped.', { k: r.skipped }) : '');
+    if (!(await confirmDialog({ title: 'Restore from file', body, confirmText: 'Confirm' }))) return;
+    try {
+      const done = await restoreBackup(r.data, local, sync);
+      toast(t('Backup restored: {n} entries', { n: done.entries }));
+    } catch {
+      toast("Couldn't save. Try again.");
+    }
+  });
 
   const pref = (patch: Parameters<typeof putPrefs>[0]) => putPrefs(patch).catch(() => toast("Couldn't save. Try again."));
 
@@ -65,5 +125,18 @@
     <span style="display:flex;gap:8px;flex-wrap:wrap">
       {#if showSample}<button class="btn" type="button" disabled={busy === 'sample'} onclick={loadSample}>{t('Load sample data')}</button>{/if}
     </span>
+  </div>
+</section>
+
+<section class="card" style="max-width:640px;display:flex;flex-direction:column;gap:14px;margin-bottom:16px" data-backup>
+  <div class="ch" style="margin:0"><div><h2>{t('Backup')}</h2><p>{t('Google Drive')} · <span data-nt>{p?.email ?? ''}</span></p></div><SyncChip {status} /></div>
+  <div class="li" style="padding:0"><span class="mu">{t('Last backup')}</span><b data-last>{lastBackup == null ? t('Not backed up yet') : relTime(lastBackup)}</b></div>
+  <div class="li" style="padding:0"><span class="mu">{t('Entries')}</span><b class="num" data-count>{liveEntries}</b></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn pri" type="button" disabled={busy === 'backup'} onclick={backUp}>{t('Back up now')}</button>
+    <button class="btn" type="button" disabled={busy === 'download'} onclick={download}>{@html ic('down', 16)}{t('Download a copy (JSON)')}</button>
+    <button class="btn" type="button" disabled={busy === 'restore'} onclick={() => fileEl.click()}>{t('Restore from file')}</button>
+    <input type="file" accept=".json,application/json" hidden bind:this={fileEl} aria-label={t('Restore from file')}
+      onchange={(e) => restore(e.currentTarget.files?.[0])}>
   </div>
 </section>
