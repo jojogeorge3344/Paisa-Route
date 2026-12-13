@@ -40,7 +40,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 10. Scheduling, back-off, restore, ensureYears, removeAll (plan Task 10)
 
-- [ ] 10.1 Add `start`, `stop`, `schedule`, `now`, `restore`, `ensureYears`, `removeAll` to `src/store/sync.ts`. Test: `npx vitest run src/store` green (`src/store/sync.int.test.ts`). Covers drive-sync "Back-off", "Sync triggers", "Restore on a new device", "Ensure years", "Remove all Drive data", "Language preference syncs"; TC-M7-019, 039, 043, 102, 111–119, 121–123; OP-M7-6, OP-M7-8, OP-M7-12; QA TC-M7-P01, P02, P04, P05, N01, N06.
+- [x] 10.1 Add `start`, `stop`, `schedule`, `now`, `restore`, `ensureYears`, `removeAll` to `src/store/sync.ts`. Test: `npx vitest run src/store` green (`src/store/sync.int.test.ts`). Covers drive-sync "Back-off", "Sync triggers", "Restore on a new device", "Ensure years", "Remove all Drive data", "Language preference syncs"; TC-M7-019, 039, 043, 102, 111–119, 121–123; OP-M7-6, OP-M7-8, OP-M7-12; QA TC-M7-P01, P02, P04, P05, N01, N06.
 
 ## 11. Theme and shared components (plan Task 11)
 

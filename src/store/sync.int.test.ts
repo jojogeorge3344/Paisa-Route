@@ -227,3 +227,238 @@ describe('Review Focus', () => {
     expect(await local.outboxFiles()).toHaveLength(1);
   });
 });
+
+// fake-indexeddb runs on real setImmediate: let a whole sync run finish without moving the fake clock
+const flush = async () => { for (let i = 0; i < 300; i++) await new Promise<void>((r) => (globalThis as unknown as { setImmediate: (f: () => void) => void }).setImmediate(r)); };
+const advance = async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); await flush(); };
+const setVisibility = (v: 'visible' | 'hidden') => Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+const metaFile = (extra: object = {}) =>
+  ({ schema: 1, profile: { ...onboarded, updatedAt: 5, deviceId: 'd-x' }, types: [], categories: [], fixed: [], budgets: [], ...extra });
+const efile = (year: number, entries: Entry[] = []) => ({ schema: 1, year, entries });
+const uploads = () => drive.count('POST') + drive.count('PATCH');
+const net = () => navigator as unknown as { onLine: boolean };
+
+describe('scheduling and back-off', () => {
+  beforeEach(() => setVisibility('visible'));
+
+  it('TC-M7-019 delays 5 s, 30 s, 2 min, 10 min, 10 min; success resets', async () => {
+    setVisibility('hidden'); // no 5-minute pulls in between
+    const { local, sync } = await device();
+    await local.putEntry(ent('e-1'));
+    drive.fail(/POST/, 500);
+    sync.start();
+    await flush();
+    expect(drive.count('POST')).toBe(1);
+    for (const [i, d] of [5_000, 30_000, 120_000, 600_000, 600_000].entries()) {
+      await advance(d - 1);
+      expect(drive.count('POST')).toBe(i + 1);
+      await advance(1);
+      expect(drive.count('POST')).toBe(i + 2);
+    }
+    expect(sync.status()).toMatchObject({ state: 'failed', attempt: 6 });
+    drive.clearFails();
+    await advance(600_000);
+    expect(sync.status()).toMatchObject({ state: 'saved', attempt: 0 });
+    drive.fail(/PATCH/, 500);
+    await local.putEntry(ent('e-2'));
+    await advance(3000);
+    const n = drive.count('PATCH');
+    await advance(5000);
+    expect(drive.count('PATCH')).toBe(n + 1); // back to 5 s
+  });
+
+  it('TC-M7-102 / TC-M7-P01 change → after 3000 ms one GET + one PATCH entries-2026; "Saved to Google Drive · just now"', async () => {
+    drive.put(META, metaFile());
+    drive.put(E26, efile(2026));
+    const { local, sync } = await device();
+    sync.start();
+    await flush();
+    expect(uploads()).toBe(0);
+    drive.calls.length = 0;
+    await local.putEntry(ent('e-1'));
+    await advance(2999);
+    expect(drive.calls).toEqual([]);
+    await advance(1);
+    expect(drive.calls.map((c) => c.method)).toEqual(['GET', 'PATCH']);
+    expect(drive.calls.every((c) => c.url.includes(local.getDevice().fileIds[E26]))).toBe(true);
+    expect(await local.outboxFiles()).toEqual([]);
+    expect(sync.chipText(sync.status())).toBe('Saved to Google Drive · just now');
+  });
+
+  it('TC-M7-111 / TC-M7-N01 PATCH 500×3 then 200 → retries at 5 s, 30 s, 2 min, saved', async () => {
+    drive.put(E26, efile(2026));
+    const { local, sync } = await device();
+    sync.start();
+    await flush();
+    drive.fail(/PATCH/, 500, 'backendError', 3);
+    await local.putEntry(ent('e-1'));
+    await advance(3000);
+    expect(sync.chipText(sync.status())).toBe('Backup failed, retrying');
+    await advance(5000);
+    await advance(30_000);
+    expect(drive.count('PATCH')).toBe(3);
+    expect(sync.status().state).toBe('failed');
+    await advance(120_000);
+    expect(drive.count('PATCH')).toBe(4);
+    expect(sync.status()).toMatchObject({ state: 'saved', attempt: 0 });
+  });
+
+  it('TC-M7-112 hidden → push without debounce', async () => {
+    drive.put(E26, efile(2026));
+    const { local, sync } = await device();
+    sync.start();
+    await flush();
+    await local.putEntry(ent('e-1'));
+    setVisibility('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
+    expect(drive.count('PATCH')).toBe(1);
+  });
+
+  it('TC-M7-113 / TC-M7-P02 offline 3 entries → online → saved', async () => {
+    const { local, sync } = await device();
+    sync.start();
+    await flush();
+    net().onLine = false;
+    window.dispatchEvent(new Event('offline'));
+    for (const id of ['e-1', 'e-2', 'e-3']) await local.putEntry(ent(id));
+    await advance(3000);
+    expect(sync.chipText(sync.status())).toBe('Offline: changes saved on this phone');
+    expect(uploads()).toBe(0);
+    net().onLine = true;
+    window.dispatchEvent(new Event('online'));
+    await flush();
+    expect(sync.status().state).toBe('saved');
+    expect(await local.outboxFiles()).toEqual([]);
+    expect(drive.content(E26)[0].entries).toHaveLength(3);
+  });
+
+  it('TC-M7-114 start() on 2027-01-10 pulls meta, entries-2027, entries-2026', async () => {
+    vi.setSystemTime(new Date(2027, 0, 10, 9));
+    const ids = [drive.put(META, metaFile()), drive.put('paisaflow-entries-2027.json', efile(2027)), drive.put(E26, efile(2026)),
+      drive.put('paisaflow-entries-2025.json', efile(2025))];
+    const { sync } = await device();
+    sync.start();
+    await flush();
+    const got = drive.calls.filter((c) => c.url.includes('alt=media')).map((c) => /files\/(\w+)/.exec(c.url)![1]);
+    expect(got).toEqual(ids.slice(0, 3));
+  });
+
+  it('TC-M7-115 / TC-M7-P04 5-min pull brings other device entry, change emitted', async () => {
+    const id = drive.put(E26, efile(2026));
+    const { local, sync } = await device();
+    sync.start();
+    await flush();
+    const changed = vi.fn();
+    local.on('change', changed);
+    drive.files.get(id)!.body = JSON.stringify(efile(2026, [ent('e-9', '2026-12-10', { updatedAt: NOW, deviceId: 'd-other' })]));
+    await advance(300_000);
+    expect(local.getEntry('e-9')).toBeDefined();
+    expect(changed).toHaveBeenCalledWith('sync');
+  });
+
+  it('TC-M7-039 versionchange → stop(), vi.getTimerCount() 0', async () => {
+    const { local, sync } = await device();
+    sync.start();
+    await local.putEntry(ent('e-1')); // debounce timer pending
+    await flush();
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    await new Promise<void>((res) => { const r = indexedDB.deleteDatabase('paisaflow-1'); r.onsuccess = () => res(); });
+    expect(vi.getTimerCount()).toBe(0);
+    expect(local.getMeta()).toBeNull();
+  });
+});
+
+describe('restore, ensureYears, removeAll', () => {
+  it('TC-M7-116 / TC-M7-P05 restore downloads 2024–2026, 2024 loan present; ensureYears([2024]) no request', async () => {
+    drive.put(META, metaFile());
+    drive.put('paisaflow-entries-2024.json', efile(2024, [ent('loan-1', '2024-03-01', { kind: 'receivable', person: 'Ravi', status: 'open', updatedAt: 9, deviceId: 'd-x' })]));
+    drive.put('paisaflow-entries-2025.json', efile(2025));
+    drive.put(E26, efile(2026));
+    const { local, sync } = await device();
+    expect(await sync.restore()).toEqual({ found: true });
+    expect(drive.count('GET', /alt=media/)).toBe(4);
+    expect(local.getEntry('loan-1')).toMatchObject({ status: 'open', person: 'Ravi' });
+    expect(local.getMeta()!.profile!.job).toBe('Salaried employee');
+    expect(uploads()).toBe(0);
+    const n = drive.calls.length;
+    expect(await sync.ensureYears([2024])).toEqual({ ok: true, missing: [], reason: null });
+    expect(drive.calls.length).toBe(n);
+  });
+
+  it('TC-M7-117 no meta → {found:false}, nothing uploaded', async () => {
+    drive.put(E26, efile(2026));
+    const { sync } = await device();
+    expect(await sync.restore()).toEqual({ found: false });
+    expect(uploads()).toBe(0);
+  });
+
+  it('TC-M7-123 / TC-M7-N06 list network/500/no token → rejects DriveError, nothing written', async () => {
+    drive.put(META, metaFile());
+    const { local, sync } = await device();
+    const { DriveError } = await import('./drive.ts');
+    drive.fail(/spaces=appDataFolder/, 0, 'network', 1);
+    await expect(sync.restore()).rejects.toBeInstanceOf(DriveError);
+    drive.fail(/spaces=appDataFolder/, 500, 'backendError', 1);
+    await expect(sync.restore()).rejects.toMatchObject({ status: 500 });
+    auth.ensureToken.mockResolvedValue(null);
+    await expect(sync.restore()).rejects.toBeInstanceOf(DriveError);
+    expect(local.getMeta()).toBeNull();
+  });
+
+  it('TC-M7-118 ensureYears([2023,2022]) one GET, 2022 skipped, dataVersion up; repeat no request', async () => {
+    const id = drive.put('paisaflow-entries-2023.json', efile(2023, [ent('e-23', '2023-05-01', { updatedAt: 3, deviceId: 'd-x' })]));
+    const { local, sync } = await device();
+    await local.saveDevice({ fileIds: { 'paisaflow-entries-2023.json': id } });
+    const v = local.dataVersion();
+    expect(await sync.ensureYears([2023, 2022])).toEqual({ ok: true, missing: [], reason: null });
+    expect(drive.calls.map((c) => c.method)).toEqual(['GET']);
+    expect(local.dataVersion()).toBe(v + 1);
+    expect(local.entriesBetween('2023-01-01', '2023-12-31').map((e) => e.id)).toEqual(['e-23']);
+    await sync.ensureYears([2023, 2022]);
+    expect(drive.calls).toHaveLength(1);
+  });
+
+  it('TC-M7-121 offline → {ok:false, missing:[2023], reason:"offline"}', async () => {
+    const { local, sync } = await device();
+    await local.saveDevice({ fileIds: { 'paisaflow-entries-2023.json': 'x' } });
+    net().onLine = false;
+    expect(await sync.ensureYears([2023])).toEqual({ ok: false, missing: [2023], reason: 'offline' });
+    expect(drive.calls).toEqual([]);
+  });
+
+  it('TC-M7-119 A setLang("ta") → B prefs.lang "ta" after pull; toast only on A', async () => {
+    drive.put(META, metaFile({ prefs: { lang: 'en', updatedAt: 5, deviceId: 'd-x' } }));
+    const A = await device('1');
+    const trA = await import('../i18n/translate.ts');
+    await A.sync.restore();
+    const toastA = vi.fn();
+    trA.langHooks.toast = toastA;
+    const B = await device('1');
+    const trB = await import('../i18n/translate.ts');
+    const toastB = vi.fn();
+    trB.langHooks.toast = toastB;
+    await B.sync.restore();
+    trA.setLang('ta');
+    await flush();
+    await A.sync.now();
+    await B.sync.now();
+    expect(B.local.getMeta()!.prefs!.lang).toBe('ta');
+    expect(toastA).toHaveBeenCalledWith('Language changed');
+    expect(toastB).not.toHaveBeenCalled();
+  });
+
+  it('TC-M7-043 / TC-M7-122 removeAll deletes 4 incl. uncached, 404 ok, fileIds empty; 500 → rejects', async () => {
+    const ids = [drive.put(META, metaFile()), drive.put('paisaflow-entries-2025.json', efile(2025)), drive.put(E26, efile(2026)),
+      drive.put('paisaflow-entries-2024.json', efile(2024))];
+    const { local, sync } = await device();
+    await local.saveDevice({ fileIds: { [META]: ids[0], 'paisaflow-entries-2025.json': ids[1], [E26]: ids[2] } });
+    drive.fail(new RegExp(`DELETE .*${ids[1]}`), 404, 'notFound', 1);
+    await sync.removeAll();
+    expect(drive.calls.filter((c) => c.method === 'DELETE')).toHaveLength(4);
+    expect(drive.files.size).toBe(1); // the 404 one stays in this fake; Drive said it was gone
+    expect(local.getDevice().fileIds).toEqual({});
+    drive.fail(/DELETE/, 500, 'backendError', 1);
+    await expect(sync.removeAll()).rejects.toMatchObject({ status: 500 });
+  });
+});

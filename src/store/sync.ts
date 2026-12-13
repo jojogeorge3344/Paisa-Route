@@ -1,5 +1,5 @@
 // M7 sync (M7-LLD §6). Merge rules are pure (record-level last-writer-wins + tombstones, ADR-018).
-import { BACKOFF_MS, META_FILE, SCHEMA, SEED_IDS, TOMBSTONE_TTL_MS, yearOfFile } from '../config.ts';
+import { BACKOFF_MS, DEBOUNCE_MS, META_FILE, PULL_MS, SCHEMA, SEED_IDS, TOMBSTONE_TTL_MS, entriesFile, yearOfFile } from '../config.ts';
 import * as local from './local.ts';
 import type { Entry, Meta, Rec } from './local.ts';
 import * as drive from './drive.ts';
@@ -233,7 +233,106 @@ export function syncFile(name: string, opts: { interactive: boolean }): Promise<
   return run([name], opts.interactive);
 }
 
+// ---------- triggers (§6.9) ----------
+let debounce: ReturnType<typeof setTimeout> | undefined;
+let pullTimer: ReturnType<typeof setInterval> | undefined;
+const offs: (() => void)[] = [];
+
+const outboxNames = async () => (await local.outboxFiles()).map((o) => o.file);
+const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
+
+// Meta + current year (+ previous year in January) (DP §6.4).
+function pullFiles() {
+  const d = new Date(), y = d.getFullYear();
+  return [META_FILE, entriesFile(y), ...(d.getMonth() === 0 ? [entriesFile(y - 1)] : [])];
+}
+
+async function pull(interactive = false) {
+  await local.saveDevice({ lastPull: Date.now() }).catch(() => {});
+  return run([...pullFiles(), ...(await outboxNames())], interactive);
+}
+
+function listen(target: EventTarget | undefined, ev: string, fn: () => void) {
+  target?.addEventListener(ev, fn);
+  offs.push(() => target?.removeEventListener(ev, fn));
+}
+
+export function start(): void {
+  if (started) return;
+  started = true;
+  const times = Object.values(local.getDevice().lastSync);
+  st = { ...st, attempt: 0, lastOk: times.length ? Math.max(...times) : st.lastOk };
+  offs.push(local.on('change', (src) => { if (src !== 'sync') schedule(); }), local.on('versionchange', stop));
+  const win = typeof window === 'undefined' ? undefined : window;
+  listen(win, 'online', async () => {
+    st = { ...st, attempt: 0 };
+    clearTimeout(retryTimer);
+    const fs = await outboxNames();
+    if (fs.length) await run(fs);
+    else setState('saved');
+  });
+  listen(win, 'offline', () => { clearTimeout(debounce); clearTimeout(retryTimer); setState('offline'); });
+  listen(typeof document === 'undefined' ? undefined : document, 'visibilitychange', async () => {
+    if (!visible()) { const fs = await outboxNames(); if (fs.length) await run(fs); } // push now, no debounce
+    else if (Date.now() - local.getDevice().lastPull > PULL_MS) await pull(); // OP-M7-8
+  });
+  pullTimer = setInterval(() => { if (visible()) void pull(); }, PULL_MS);
+  void pull();
+}
+
 export function stop(): void {
   started = false;
   clearTimeout(retryTimer);
+  clearTimeout(debounce);
+  clearInterval(pullTimer);
+  offs.splice(0).forEach((off) => off());
+}
+
+export function schedule(): void {
+  clearTimeout(debounce);
+  if (!navigator.onLine) return setState('offline');
+  debounce = setTimeout(async () => run(await outboxNames()), DEBOUNCE_MS);
+}
+
+export async function now(opts: { interactive?: boolean } = {}): Promise<void> {
+  st = { ...st, attempt: 0 };
+  clearTimeout(retryTimer);
+  return pull(!!opts.interactive);
+}
+
+// M1 first run on a device: rejects on any token/list/meta failure, {found:false} only after a good list (ADR-008).
+export async function restore(): Promise<{ found: boolean }> {
+  if (!navigator.onLine) throw new DriveError(0, 'network');
+  const token = await getToken(false);
+  if (!token) throw new DriveError(0, 'network');
+  const ctx: Ctx = { token, renewed: false };
+  const files = await listFiles(ctx);
+  if (!files.some((f) => f.name === META_FILE)) return { found: false };
+  await syncOne(META_FILE, ctx);
+  const years = [...new Set(files.map((f) => yearOfFile(f.name)).filter((y): y is number => !!y))].sort((a, b) => b - a);
+  for (const y of years) await syncOne(entriesFile(y), ctx).catch(() => {}); // a missed year loads later via ensureYears
+  setState('saved', { lastOk: Date.now(), attempt: 0 });
+  return { found: true };
+}
+
+// M5: load older years on demand. Never throws.
+export async function ensureYears(years: number[]): Promise<{ ok: boolean; missing: number[]; reason: SyncState | null }> {
+  const known = local.knownYears();
+  const synced = () => local.getDevice().lastSync;
+  const need = years.filter((y) => !synced()[entriesFile(y)] && known.includes(y));
+  if (need.length) await run(need.map(entriesFile)).catch(() => {});
+  const missing = need.filter((y) => !synced()[entriesFile(y)]);
+  return { ok: !missing.length, missing, reason: missing.length ? st.state : null };
+}
+
+// M6 Delete my data: every file in appDataFolder (other devices' too); 404 counts as removed. Caller stops sync first.
+export async function removeAll(opts: { interactive?: boolean } = {}): Promise<void> {
+  if (!navigator.onLine) throw new DriveError(0, 'network');
+  const token = await getToken(!!opts.interactive);
+  if (!token) throw new DriveError(401, 'authError');
+  const ctx: Ctx = { token, renewed: false };
+  for (const f of await call(ctx, (tok) => drive.list(tok))) {
+    await call(ctx, (tok) => drive.remove(tok, f.id)).catch((e) => { if (!(e instanceof DriveError && e.status === 404)) throw e; });
+  }
+  await local.saveDevice({ fileIds: {} });
 }

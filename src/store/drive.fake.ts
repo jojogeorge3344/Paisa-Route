@@ -46,6 +46,7 @@ export function fakeDrive() {
   return {
     files, calls, fetch, put,
     fail(match: RegExp, status: number, reason = 'backendError', times = Infinity) { fails.push({ match, status, reason, times }); },
+    clearFails: () => void (fails.length = 0),
     content: (name: string) => [...files.values()].filter((f) => f.name === name).map((f) => JSON.parse(f.body)),
     count: (method: string, match: RegExp | string = '') => calls.filter((c) => c.method === method && new RegExp(match).test(c.url)).length,
   };
