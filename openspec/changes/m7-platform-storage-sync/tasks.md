@@ -56,7 +56,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 14. Full-module verification (plan Task 14)
 
-- [ ] 14.1 `npm run check` 0 errors, `npm test` green, `npm run e2e` green (M7-shell and login, desktop and mobile); `npm run build` then `dist/` has no `demo1234`, `cdn.`, `unpkg`, `jsdelivr`, and `src` calls `localStorage.setItem` only for `paisaflow-boot`; add `saveDevice`, `setLangLocal`, `onRender` and `src/ui/ui.ts` to `Docs/LLD/M7-LLD.md` §1. Covers pwa "Content Security Policy" (build); app-shell "Escaping and token safety"; QA TC-M7-N11; manual TC-M7-202–208 recorded per the plan Task 14 table (P06, P08, P09, P10, P11, N07, N11).
+- [x] 14.1 `npm run check` 0 errors, `npm test` green, `npm run e2e` green (M7-shell and login, desktop and mobile); `npm run build` then `dist/` has no `demo1234`, `cdn.`, `unpkg`, `jsdelivr`, and `src` calls `localStorage.setItem` only for `paisaflow-boot`; add `saveDevice`, `setLangLocal`, `onRender` and `src/ui/ui.ts` to `Docs/LLD/M7-LLD.md` §1. Covers pwa "Content Security Policy" (build); app-shell "Escaping and token safety"; QA TC-M7-N11; manual TC-M7-202–208 recorded per the plan Task 14 table (P06, P08, P09, P10, P11, N07, N11).
 
 ## Workflow follow-up
 

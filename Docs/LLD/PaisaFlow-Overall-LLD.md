@@ -140,7 +140,8 @@ flowchart LR
 
 | Provider (module · file) | Function | Used by | Contract |
 |---|---|---|---|
-| M1 `auth/google.ts` | `ensureToken({interactive})` | M7 sync, M6 backup | Resolves an access token or rejects; token kept in memory only |
+| M1 `auth/google.ts` | `ensureToken({interactive})` | M7 sync, M6 backup | Resolves an access token, or `null` when none can be had (never rejects; M1-LLD §3.1); token kept in memory only |
+| M1 `auth/google.ts` | `invalidateToken()` | M7 sync | Drops the cached token after a Drive 401 so the next `ensureToken` asks again |
 | M1 `auth/google.ts` | `signIn()`, `signOut()`, `revoke()`, `authState()` | M7 `main.ts`, M6 delete my data | ADR-006 |
 | M1 `domain/onboarding.ts` | `onboardingStep(meta)` | M7 `guard` | Returns `details`, `income` or `done` |
 | M3 `domain/budget.ts` | `budgetFor(meta, entries, ym)`, `fixedFor(meta, ym)` | M2, M5, M6 | Pure; plan with `limits`, `salary`, `flexible` |
@@ -156,7 +157,7 @@ flowchart LR
 | M7 `store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `destroy` | M1, M6 | ADR-007 |
 | M7 `store/sync.ts` | `restore()`, `start()`, `stop()`, `now({interactive})` | M1, M6 | `restore` rejects on any Drive error; `{found:false}` only after a successful list |
 | M7 `store/sync.ts` | `ensureYears(years)` | M2, M5, M6 | Resolves `{ ok, missing, reason }`; never throws |
-| M7 `store/sync.ts` | `removeAll()` | M6 delete my data | Deletes every file in `appDataFolder` |
+| M7 `store/sync.ts` | `removeAll({interactive?})` | M6 delete my data | Deletes every file in `appDataFolder` (404 = removed); rejects with `DriveError` on any other failure |
 | M7 `store/sync.ts` | `mergeFile`, `applyMerged` (local) | M6 restore from file | Merge without restamping (ADR-016, ADR-018) |
 | M7 `i18n/translate.ts` | `t`, `money`, `ymLabel`, `dLabel`, `LANGS` | all views, M5 export | ADR-019 |
 | M7 `ui/*.svelte` | `esc`, `toast`, `confirmDialog`, `emptyState`, `pill`, `syncChip` | all views | L5 |
