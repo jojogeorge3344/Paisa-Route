@@ -85,7 +85,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 11. Fixed, coming up; postDue triggers; offline journey (plan Task 11)
 
-- [ ] 11.1 Add the "Fixed, coming up" card to `src/views/Tracker.svelte`, with "auto-adds on <d Mon>" and **Manage** → `#settings/fixed`. Then add the `postDue` triggers to `src/main.ts`:
+- [x] 11.1 Add the "Fixed, coming up" card to `src/views/Tracker.svelte`, with "auto-adds on <d Mon>" and **Manage** → `#settings/fixed`. Then add the `postDue` triggers to `src/main.ts`:
   - after `local.open`
   - once, on the first `change` with `src === 'sync'` after `sync.start()`, then unsubscribe
   - on `visibilitychange`, only when `localToday()` changed

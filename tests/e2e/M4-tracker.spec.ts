@@ -314,3 +314,60 @@ test('empty loan cards show All clear', async ({ page }) => {
   await expect(loanCard(page, 'I will receive').getByText('All clear')).toBeVisible();
   await expect(loanCard(page, 'I have to pay').getByText('All clear')).toBeVisible();
 });
+
+// ---------- Task 11: Fixed, coming up; postDue triggers; offline ----------
+const fixed = (id: string, name: string, day: number, amount = 12000) =>
+  ({ id, name, catId: 'c-rent', amount, day, from: '2026-12', until: null, active: true, ...live });
+const FMETA = { ...META, fixed: [fixed('f-1', 'House rent', 5), fixed('f-2', 'Netflix', 20, 649)] };
+
+test('TC-M4-105 TC-M4-P12 boot posts the due fixed entry once; coming-up card; Manage', async ({ page }) => {
+  await openTracker(page, [], FMETA);
+  const posted = row(page, 'e-fix-f-1-2026-12');
+  await expect(posted).toContainText('House rent');
+  await expect(posted.locator('.pill', { hasText: 'Fixed' })).toBeVisible();
+  await page.reload(); // boot runs postDue again: still one
+  await expect(posted).toBeVisible();
+  expect((await stored(page)).all.filter((e: { fixedId: string }) => e.fixedId === 'f-1')).toHaveLength(1);
+  const card = page.locator('.card', { has: page.getByRole('heading', { name: 'Fixed, coming up' }) });
+  await expect(card).toContainText('Netflix');
+  await expect(card).toContainText('auto-adds on 20 Dec');
+  await expect(card).not.toContainText('House rent');
+  await card.getByRole('button', { name: 'Manage' }).click();
+  await expect(page).toHaveURL(/#settings\/fixed$/);
+});
+
+test('TC-M4-N10 / D-23 not before its day; posted on visibilitychange when the date changes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 4, 10));
+  await seed(page, FMETA, {}, '#tracker');
+  await expect(page.getByRole('heading', { name: 'Financial Tracker' })).toBeVisible();
+  await expect(page.locator('.er')).toHaveCount(0);
+  await page.clock.setFixedTime(new Date(2026, 11, 5, 9));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(row(page, 'e-fix-f-1-2026-12')).toBeVisible();
+});
+
+test('TC-M4-206 TC-M4-P14 offline add, edit, delete and settle reach Drive after reconnect', async ({ page, context }) => {
+  const drive = await openTracker(page, [ent({ id: 'e-edit', amount: 100, note: 'to edit' }), ent({ id: 'e-gone', amount: 50, note: 'to delete' }),
+    rcv({ id: 'l-ravi', amount: 2000, person: 'Ravi', due: '2026-12-20' })]);
+  await context.setOffline(true);
+  await fill(page, { amount: '321', note: 'offline add' });
+  await add(page);
+  await expect(toastText(page, 'Entry added')).toBeVisible();
+  await row(page, 'e-edit').getByRole('button', { name: 'Edit entry' }).click();
+  await fill(page, { amount: '150' });
+  await form(page).getByRole('button', { name: 'Save changes' }).click();
+  await expect(toastText(page, 'Entry updated')).toBeVisible();
+  await row(page, 'e-gone').getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(toastText(page, 'Entry deleted')).toBeVisible();
+  await loanCard(page, 'I will receive').getByRole('button', { name: 'Mark settled' }).click();
+  await expect(toastText(page, 'Marked as received today')).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(() => {
+    const f = [...drive.files.values()].find((x) => x.name === 'paisaflow-entries-2026.json');
+    if (!f) return null;
+    const es = JSON.parse(f.body).entries as { id: string; amount: number; note: string; deleted: boolean; status: string }[];
+    return { add: es.some((e) => e.note === 'offline add' && e.amount === 321), edit: es.find((e) => e.id === 'e-edit')?.amount,
+      del: es.find((e) => e.id === 'e-gone')?.deleted, settle: es.find((e) => e.id === 'l-ravi')?.status };
+  }, { timeout: 15000 }).toEqual({ add: true, edit: 150, del: true, settle: 'settled' });
+});

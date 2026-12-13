@@ -3,11 +3,11 @@
   import { t, money, ymLabel, dLabel, names } from '../i18n/translate.ts';
   import { deleteEntry, entriesBetween, getEntry, moveEntry, putEntry, type Entry, type Meta } from '../store/local.ts';
   import { toast, ic, confirmDialog } from '../ui/ui.ts';
-  import { onRender } from '../main.ts';
+  import { go, onRender } from '../main.ts';
   import EmptyState from '../ui/EmptyState.svelte';
   import { applyEdit, buildEntry, categoriesForType, filterEntries, groupByDay, loanLists, loanState, loanTotals, monthTotals, normaliseStatus, validateEntry, ymOf,
     type EntryForm } from '../domain/entries.ts';
-  import { localToday } from '../domain/fixed.ts';
+  import { localToday, upcomingFixed } from '../domain/fixed.ts';
   import { daysInMonth } from '../domain/budget.ts';
 
   let { meta }: { route: string; meta: Meta | null } = $props();
@@ -48,6 +48,7 @@
   const hasDay = $derived(new Set(monthAll.map((e) => e.date)));
   const loans = $derived(loanLists(allLive, today));
   const lt = $derived(loanTotals(allLive));
+  const upcoming = $derived(upcomingFixed(meta, monthAll, ym, today, getEntry));
 
   const pad = (n: number) => String(n).padStart(2, '0');
   const dow = (d: string) => names().dow[(new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay() + 6) % 7];
@@ -173,6 +174,20 @@
       <div style="display:flex;gap:10px"><button class="btn pri" type="submit" style="flex:1">{t(editId ? 'Save changes' : 'Add entry')}</button>
         {#if editId}<button class="btn" type="button" onclick={cancelEdit}>{t('Cancel')}</button>{/if}</div>
     </form>
+
+    {#if upcoming.length}
+      <div class="card"><div class="ch"><h2>{t('Fixed, coming up')}</h2>
+        <button class="btn sm" type="button" onclick={() => go('#settings/fixed')}>{t('Manage')}</button></div>
+        {#each upcoming as u (u.fixed.id)}
+          {@const c = catById.get(u.fixed.catId)}
+          <div class="li"><span style="display:flex;gap:10px;align-items:center">
+            <span class="ic" style="--c:{c?.color ?? 'var(--mute)'}" data-nt>{Array.from(c?.name ?? '?')[0]}</span>
+            <span><b style="font-weight:600" data-nt>{u.fixed.name}</b><br>
+              <span class="mu" style="font-size:12px">{t('auto-adds on')} {dLabel(u.date)}</span></span></span>
+            <b class="num">{money(u.fixed.amount)}</b></div>
+        {/each}
+      </div>
+    {/if}
   </div>
 
   <div class="card c8"><div class="ch"><div><h2>{t('All entries')} · {ymLabel(ym)}</h2>
