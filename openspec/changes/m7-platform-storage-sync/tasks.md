@@ -24,7 +24,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 6. Drive REST client and mock Drive (plan Task 6)
 
-- [ ] 6.1 Create `src/store/drive.ts` (`DriveError`, `list`, `download`, `create`, `update`, `remove`) and test helper `src/store/drive.fake.ts` (`fakeDrive`, `makeDevice` with `navigator.onLine` stubbed true). Test: `src/store/drive.test.ts` green. Covers drive-sync "Drive REST client"; TC-M7-104 (request shape); Review Focus 1 (invalid JSON → `DriveError(500)`).
+- [x] 6.1 Create `src/store/drive.ts` (`DriveError`, `list`, `download`, `create`, `update`, `remove`) and test helper `src/store/drive.fake.ts` (`fakeDrive`, `makeDevice` with `navigator.onLine` stubbed true). Test: `src/store/drive.test.ts` green. Covers drive-sync "Drive REST client"; TC-M7-104 (request shape); Review Focus 1 (invalid JSON → `DriveError(500)`).
 
 ## 7. i18n (plan Task 7)
 
