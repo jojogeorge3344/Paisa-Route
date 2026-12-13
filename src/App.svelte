@@ -8,6 +8,7 @@
   import Lang from './views/settings/Lang.svelte';
   import Fixed from './views/settings/Fixed.svelte';
   import Categories from './views/settings/Categories.svelte';
+  import Types from './views/settings/Types.svelte';
   import Toast from './ui/Toast.svelte';
   import { currentRoute, onRender, render } from './main.ts';
   import { getMeta } from './store/local.ts';
@@ -33,6 +34,7 @@
         {:else if base === '#tracker'}<Tracker {route} {meta} />
         {:else if base === '#settings/fixed'}<Fixed {meta} />
         {:else if base === '#settings/categories'}<Categories {meta} />
+        {:else if base === '#settings/types'}<Types {meta} />
         {:else if base === '#settings/lang'}<Lang />
         {:else}<Placeholder {route} />{/if}
       </Shell>

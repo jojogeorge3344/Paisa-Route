@@ -73,7 +73,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 11. S10 Types (plan Task 11)
 
-- [ ] 11.1 Create `src/views/settings/Types.svelte` per M6-LLD §5.3 (save: `ensureYears(knownYears())`, then one batched write of the type, `cascadeType` categories and entries; delete runs `canDeleteType`, confirm, tombstone). Add the `#settings/types` branch to `src/App.svelte` and keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
+- [x] 11.1 Create `src/views/settings/Types.svelte` per M6-LLD §5.3 (save: `ensureYears(knownYears())`, then one batched write of the type, `cascadeType` categories and entries; delete runs `canDeleteType`, confirm, tombstone). Add the `#settings/types` branch to `src/App.svelte` and keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
   - Test: `tests/e2e/M6-types.spec.ts` (incl. RF2 year only on Drive). Verify: `npx playwright test tests/e2e/M6-types.spec.ts` and `npx vitest run src/i18n/dict.m6.test.ts` pass.
   - Covers "Type form and validation", "Add and save type", "Delete type", "Type list"; TC-M6-107 (type half); QA TC-M6-P08, N06, N07, N08; TYP-01, TYP-02; OP-M6-3, OP-M6-6; Review Focus 2.
 

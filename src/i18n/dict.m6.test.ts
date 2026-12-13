@@ -17,11 +17,18 @@ const M6_MOCKUP = ['Language preference', 'The whole app switches to the languag
   // S9
   'Categories', 'Split % = default share of flexible money (salary minus fixed costs).', 'Split total', 'All types', 'Group', 'Split %', 'Actions',
   'Add category', 'Edit category', 'e.g. Gym membership', 'Colour', 'Save category', 'Need', 'Want', 'None', 'Delete category',
-  'Category added', 'Category saved', 'Category deleted', 'That category already exists'];
+  'Category added', 'Category saved', 'Category deleted', 'That category already exists',
+  // S10
+  'Types', 'Every category and entry has a type. These appear in the Type dropdowns. "Works as" tells the app how to count the money.', 'types',
+  'Works as', 'Entries', 'Add type', 'Edit type', 'Type name', 'e.g. Refund, Gift received, Investment', 'Save type', 'Delete type',
+  "A type that still has categories can't be deleted. Move those categories to another type first.", 'Expense — money out', 'Income — money in',
+  'To receive — money you lent', 'To pay — money you borrowed', 'Saving — money set aside', 'That type already exists', 'Type saved',
+  'Type added — pick it when you add a category', 'Type deleted', 'Keep at least one type'];
 // New keys, English only until translated (Translation backlog, Decisions.md).
 const M6_NEW: string[] = [
   'Delete fixed expense', 'Saved · added to the tracker: {n}', 'Delete “{name}”? Entries already added stay in your history; no new ones will be added.',
-  'Delete category “{name}”?', 'Entries using it will show as “Uncategorised”.'];
+  'Delete category “{name}”?', 'Entries using it will show as “Uncategorised”.',
+  'Delete type “{name}”?', '“{name}” · categories: {n} · change their type first'];
 
 describe('M6 dictionary', () => {
   it.each(M6_MOCKUP)('TC-M6-117 mockup key keeps 6 languages: %s', (k) => {

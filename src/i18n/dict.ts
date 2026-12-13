@@ -610,6 +610,8 @@ const R: string[][] = [
 ["Delete “{name}”? Entries already added stay in your history; no new ones will be added."],
 ["Delete category “{name}”?"],
 ["Entries using it will show as “Uncategorised”."],
+["Delete type “{name}”?"],
+["“{name}” · categories: {n} · change their type first"],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist
