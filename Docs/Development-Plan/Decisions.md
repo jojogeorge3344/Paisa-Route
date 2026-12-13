@@ -108,6 +108,7 @@ Each module's final task appends its untranslated keys here (key · module · la
 | {n} min ago | M7 | ml, hi, kn, ta, de |
 | {n} h ago | M7 | ml, hi, kn, ta, de |
 | Menu | M7 | ml, hi, kn, ta, de |
+| Type {word} to confirm | M7 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 

@@ -44,7 +44,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 11. Theme and shared components (plan Task 11)
 
-- [ ] 11.1 Create `src/ui/ui.ts` (`esc`, `toast`, `confirmDialog`, `applyTheme`, `setTheme`, `ic`) and `Toast`, `ConfirmDialog`, `SyncChip`, `EmptyState`, `Pill`, `StepIndicator` `.svelte` in `src/ui/`; extend `src/ui/theme.css` with mockup tokens, shell CSS and the reduced-motion rule. Test: `src/ui/ui.test.ts` green. Covers app-shell "Sync chip", "Theme", "Accessible shared components", "Escaping and token safety"; TC-M7-034; QA TC-M7-N12 (unit), P11 (reduced-motion CSS).
+- [x] 11.1 Create `src/ui/ui.ts` (`esc`, `toast`, `confirmDialog`, `applyTheme`, `setTheme`, `ic`) and `Toast`, `ConfirmDialog`, `SyncChip`, `EmptyState`, `Pill`, `StepIndicator` `.svelte` in `src/ui/`; extend `src/ui/theme.css` with mockup tokens, shell CSS and the reduced-motion rule. Test: `src/ui/ui.test.ts` green. Covers app-shell "Sync chip", "Theme", "Accessible shared components", "Escaping and token safety"; TC-M7-034; QA TC-M7-N12 (unit), P11 (reduced-motion CSS).
 
 ## 12. Boot, guard, render, shell (plan Task 12)
 
