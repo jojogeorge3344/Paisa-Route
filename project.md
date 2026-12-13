@@ -2,7 +2,7 @@
 
 Personal finance web app (salary budget planner, expense tracker, reports), installable on Android. **No server and no central database**: data lives on the device (IndexedDB) and is backed up to the user's own Google Drive `appDataFolder`.
 
-Status: design complete (v1.0, 13 Dec 2026), **no code yet**. Next step: build phase 1 (setup).
+Status: phase 1 (setup) in progress — app shell with Google sign-in. Checklist: `Docs/Setup/Phase-1-Setup.md`.
 
 ## Goals (Design Plan §2)
 
@@ -27,7 +27,7 @@ Browser / Android TWA
           │ sign-in (GIS token client)          │ sync (Drive REST v3)
           ▼                                      ▼
   Google Identity Services            Google Drive appDataFolder (user's own)
-Static hosting: Vercel / Netlify (private GitHub repo)
+Static hosting: GitHub Pages (public repo, ADR-021)
 ```
 
 | Area | Choice | ADR |
@@ -40,7 +40,7 @@ Static hosting: Vercel / Netlify (private GitHub repo)
 | Charts / export | Chart.js; jsPDF + AutoTable; ExcelJS (bundled locally) | 009, 013, 014 |
 | i18n | In-app dictionary keyed by English text + `Intl` | 019 |
 | Security | CSP, no secrets, HTML-escape all user text | 020 |
-| Hosting / Android | Static hosting; PWA packaged as Trusted Web Activity | 004, 005 |
+| Hosting / Android | GitHub Pages; PWA packaged as Trusted Web Activity | 021, 005 |
 
 ## Modules and screens
 
@@ -82,7 +82,7 @@ Menu order: Dashboard → Budget Planner → Financial Tracker → Reports → S
 
 | Phase | Work | Output |
 |---|---|---|
-| 1 Setup | Repo, Vercel/Netlify, Google Cloud project, OAuth client | Empty app online with Google sign-in |
+| 1 Setup | Repo, GitHub Pages, Google Cloud project, OAuth client | Empty app online with Google sign-in |
 | 2 Local store | IndexedDB per account replaces mockup storage | Fully offline on one device |
 | 3 Drive sync | `drive.js`, `sync.js`, merge, status chip, token handling | Restore on a second device |
 | 4 Onboarding + backup UI | First-login steps, Backup card, Delete my data | Complete user journeys |

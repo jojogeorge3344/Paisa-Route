@@ -28,7 +28,7 @@ Use them to find the right file; don't guess file names. Then read, in order: `D
 
 ```text
 index.html, manifest.webmanifest, sw.js, privacy.html, delete-account.html,
-.well-known/assetlinks.json, _headers | vercel.json, .nojekyll          M7
+.well-known/assetlinks.json, .nojekyll (CSP in index.html meta, ADR-021) M7
 src/main.js, src/config.js                                              M7
 src/auth/google.js                                                      M1
 src/store/local.js, drive.js, sync.js                                   M7
