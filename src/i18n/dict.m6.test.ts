@@ -6,9 +6,17 @@ const rowFor = (k: string) => ROWS.find((r) => r[0] === k);
 
 // Mockup rows: English + ml, hi, kn, ta, de.
 const M6_MOCKUP = ['Language preference', 'The whole app switches to the language you pick.', 'Language changed', 'Active',
-  "PDF reports use English (German when German is picked), because PDF fonts can't show Indian scripts. Excel files follow the language you pick."];
+  "PDF reports use English (German when German is picked), because PDF fonts can't show Indian scripts. Excel files follow the language you pick.",
+  // S8
+  'Fixed monthly expenses', 'Rent, loan EMIs, subscriptions — added to the tracker on their day every month, and taken out first in the Budget Planner.',
+  'Paused', 'no end', 'Total every month', 'No fixed expenses yet.', 'Add fixed expense', 'Edit fixed expense', 'e.g. Car loan EMI', 'Amount / month',
+  'Day of month', 'Starts', 'Ends (optional)', 'Active (untick to pause)',
+  'Past months from the start date are filled in automatically. Deleting one auto entry in the tracker skips just that month.',
+  'Fixed expense added', 'Fixed expense saved — future months use the new amount', 'Fixed expense deleted',
+  'Fill in name, amount and start month', 'End month is before the start month'];
 // New keys, English only until translated (Translation backlog, Decisions.md).
-const M6_NEW: string[] = [];
+const M6_NEW: string[] = [
+  'Delete fixed expense', 'Saved · added to the tracker: {n}', 'Delete “{name}”? Entries already added stay in your history; no new ones will be added.'];
 
 describe('M6 dictionary', () => {
   it.each(M6_MOCKUP)('TC-M6-117 mockup key keeps 6 languages: %s', (k) => {

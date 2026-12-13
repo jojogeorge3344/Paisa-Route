@@ -604,6 +604,10 @@ const R: string[][] = [
 ["Note can be up to 120 characters"],
 ["Mark settled"],
 ["Search"],
+// --- M6 (M6-LLD §5), English only (D-01); *(proposed)* texts listed in Decisions.md
+["Delete fixed expense"],
+["Saved · added to the tracker: {n}"],
+["Delete “{name}”? Entries already added stay in your history; no new ones will be added."],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

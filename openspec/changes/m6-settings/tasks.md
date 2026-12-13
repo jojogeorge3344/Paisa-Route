@@ -58,7 +58,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 9. S8 Fixed monthly (plan Task 9)
 
-- [ ] 9.1 Create `src/views/settings/Fixed.svelte` per M6-LLD §5.1 (add / save / resume → `putRecord` then `postDue` and toasts; delete tombstones the definition only; % of salary via `Math.round(pctOfSalary)`; total via `fixedFor`; `onsubmit` with `preventDefault`). Add the `#settings/fixed` branch to `src/App.svelte` and keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
+- [x] 9.1 Create `src/views/settings/Fixed.svelte` per M6-LLD §5.1 (add / save / resume → `putRecord` then `postDue` and toasts; delete tombstones the definition only; % of salary via `Math.round(pctOfSalary)`; total via `fixedFor`; `onsubmit` with `preventDefault`). Add the `#settings/fixed` branch to `src/App.svelte` and keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
   - Test: `tests/e2e/M6-fixed.spec.ts`. Verify: `npx playwright test tests/e2e/M6-fixed.spec.ts` and `npx vitest run src/i18n/dict.m6.test.ts` pass.
   - Covers "Fixed expense form", "Fixed expense validation", "Add fixed expense", "Edit, pause and resume fixed expense", "Delete fixed expense", "Fixed list and totals"; TC-M6-101…105, 119; QA TC-M6-P01, P02, P03, P04, N01, N02, N03; FIX-01…03, FR-20, WF-06; OP-M6-4, OP-M6-13, OP-M6-15; ADR-012.
 

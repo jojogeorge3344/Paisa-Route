@@ -89,3 +89,21 @@ export async function openM6(page: Page, hash: string, o: SeedOpts & { meta?: ob
   for (const e of o.entries ?? []) (byYear[+e.date.slice(0, 4)] ??= []).push(e);
   return seed(page, { ...M6_META, ...o.meta }, byYear, hash, { withSeeds: true, ...o });
 }
+
+// Records every text the #toast shows (two toasts in a row would otherwise hide the first). Call before openM6/seed.
+export const captureToasts = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { __toasts: string[] };
+  w.__toasts = [];
+  new MutationObserver(() => {
+    const s = document.getElementById('toast')?.textContent;
+    if (s && w.__toasts.at(-1) !== s) w.__toasts.push(s);
+  }).observe(document, { subtree: true, childList: true, characterData: true });
+});
+export const toasts = (page: Page) => page.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts);
+
+// The app's own store (same module instance): meta and every entry incl. tombstones, 2024–2027.
+export const store = (page: Page) => page.evaluate(async () => {
+  const l = await import(/* @vite-ignore */ '/src/store/local.ts');
+  const entries = [2024, 2025, 2026, 2027].flatMap((y) => l.fileSnapshot(`paisaflow-entries-${y}.json`)?.entries ?? []);
+  return { meta: l.getMeta(), entries, outbox: (await l.outboxFiles()).map((o: { file: string }) => o.file) };
+});

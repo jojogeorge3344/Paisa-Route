@@ -6,6 +6,7 @@
   import Budget from './views/Budget.svelte';
   import Tracker from './views/Tracker.svelte';
   import Lang from './views/settings/Lang.svelte';
+  import Fixed from './views/settings/Fixed.svelte';
   import Toast from './ui/Toast.svelte';
   import { currentRoute, onRender, render } from './main.ts';
   import { getMeta } from './store/local.ts';
@@ -29,6 +30,7 @@
       <Shell {route} {meta}>
         {#if base === '#budget'}<Budget {route} {meta} />
         {:else if base === '#tracker'}<Tracker {route} {meta} />
+        {:else if base === '#settings/fixed'}<Fixed {meta} />
         {:else if base === '#settings/lang'}<Lang />
         {:else}<Placeholder {route} />{/if}
       </Shell>
