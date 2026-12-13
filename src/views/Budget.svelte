@@ -28,7 +28,10 @@
 
   function draftFor(ym: string) {
     const b = budgetFor(meta, monthEntries(ym), ym);
-    return { ym, salaryText: String(b.salary), w: { ...b.w } };
+    // weightsFor drops 0s; keep a saved 0% row so it can be raised again without Reset (TC-M3-015 only hides unsaved defaults).
+    const saved = meta?.budgets?.find((r) => r.id === budgetId(ym) && !r.deleted)?.w ?? {};
+    const zeros = Object.fromEntries(Object.keys(saved).filter((id) => saved[id] === 0).map((id) => [id, 0]));
+    return { ym, salaryText: String(b.salary), w: { ...zeros, ...b.w } };
   }
   // The draft is rebuilt only on month change and after Save/Reset, never from a sync re-render.
   const first = draftFor(thisYm);

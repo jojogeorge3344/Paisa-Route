@@ -142,6 +142,20 @@ test('TC-M3-P08 TC-M3-101 Save plan writes b-2026-12 and queues meta for Drive',
   await expect(salary(page)).toHaveValue('60000');
 });
 
+test('TC-M3-015 a row saved at 0% stays and can be raised again', async ({ page }) => {
+  await openBudget(page);
+  await pct(page, 'Food').fill('0');
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.locator('#toast')).toHaveText('Budget plan saved for December 2026');
+  await page.reload();
+  await expect(pct(page, 'Food')).toHaveValue('0');
+  await expect(pct(page, 'Rent')).toHaveCount(0); // default 0, never saved: still hidden
+  await pct(page, 'Food').fill('18');
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.locator('#toast')).toHaveText('Budget plan saved for December 2026');
+  expect((await budgets(page))[0].w).toEqual({ 'c-food': 18, 'c-shopping': 42, 'c-sip': 40 });
+});
+
 test('TC-M3-P09 TC-M3-102 another month has no saved plan', async ({ page }) => {
   await openBudget(page);
   await salary(page).fill('60000');
