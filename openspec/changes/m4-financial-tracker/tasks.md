@@ -34,7 +34,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 6. dueFixed and upcomingFixed (plan Task 6)
 
-- [ ] 6.1 Add `dueFixed(meta, existing, today, liveFixedIn, deviceId)` and `upcomingFixed(meta, monthEntries, ym, today, existing)` to `src/domain/fixed.ts`. Use `budget.ts` `fixedFor` as the shared validity filter rather than a new `validIn`. Also update `Docs/LLD/M4-LLD.md` §4.4 and §4.6 (D-21).
+- [x] 6.1 Add `dueFixed(meta, existing, today, liveFixedIn, deviceId)` and `upcomingFixed(meta, monthEntries, ym, today, existing)` to `src/domain/fixed.ts`. Use `budget.ts` `fixedFor` as the shared validity filter rather than a new `validIn`. Also update `Docs/LLD/M4-LLD.md` §4.4 and §4.6 (D-21).
   - Verify: `src/domain/fixed.test.ts` passes. The tests include the LLD §7 step 4 moved-entry case and TC-M4-036 (`t-exp`).
   - Covers "Fixed cost auto-post", "No duplicate fixed post" and "Fixed, coming up" (list); TC-M4-028…037; QA TC-M4-N10, N12; ADR-012, OP-M4-8, OP-M4-9.
 
