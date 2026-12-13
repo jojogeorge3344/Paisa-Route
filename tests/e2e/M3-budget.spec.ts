@@ -176,3 +176,36 @@ test('LLD §5 save failure keeps the draft and shows "Couldn\'t save. Try again.
   await expect(salary(page)).toHaveValue('60000');
   await expect(page.getByText('Saved plan', { exact: true })).toHaveCount(0);
 });
+
+const ready = (page: Page) => page.getByText('Your budget plan is ready');
+
+test('TC-M3-105 ready card shows only with ready=1', async ({ page }) => {
+  await openBudget(page, [], '#budget?ready=1');
+  await expect(ready(page)).toBeVisible();
+  await expect(page.locator('.card', { has: ready(page) })).toContainText('₹50,000');
+  await page.goto('/#budget');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Budget Planner' })).toBeVisible();
+  await expect(ready(page)).toHaveCount(0);
+});
+
+test('TC-M3-P11 TC-M3-106 Add rent / EMI opens Settings › Fixed monthly; card stays dismissed', async ({ page }) => {
+  await openBudget(page, [], '#budget?ready=1');
+  await page.getByRole('button', { name: 'Add rent / EMI' }).click();
+  await expect(page).toHaveURL(/#settings\/fixed$/);
+  await page.evaluate(() => { location.hash = '#budget?ready=1'; });
+  await expect(page.getByRole('heading', { name: 'Budget Planner' })).toBeVisible();
+  await expect(ready(page)).toHaveCount(0);
+});
+
+test('BUD-10 Got it dismisses the ready card', async ({ page }) => {
+  await openBudget(page, [], '#budget?ready=1');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(ready(page)).toHaveCount(0);
+});
+
+test('BUD-10 Manage fixed expenses opens Settings › Fixed monthly', async ({ page }) => {
+  await openBudget(page);
+  await page.getByRole('button', { name: 'Manage fixed expenses' }).click();
+  await expect(page).toHaveURL(/#settings\/fixed$/);
+});

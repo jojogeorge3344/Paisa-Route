@@ -37,7 +37,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 9. Ready card and Manage fixed expenses link (plan Task 9)
 
-- [ ] 9.1 Add the ready card (module-level `readyDismissed`, D-18), "Add rent / EMI", "Got it" and "Manage fixed expenses" (`go('#settings/fixed')`) to `src/views/Budget.svelte`. Test: `tests/e2e/M3-budget.spec.ts`. Covers "Budget ready card", "Manage fixed expenses link"; BUD-10, ONB-06; TC-M3-105 (route part), 106; QA TC-M3-P11.
+- [x] 9.1 Add the ready card (module-level `readyDismissed`, D-18), "Add rent / EMI", "Got it" and "Manage fixed expenses" (`go('#settings/fixed')`) to `src/views/Budget.svelte`. Test: `tests/e2e/M3-budget.spec.ts`. Covers "Budget ready card", "Manage fixed expenses link"; BUD-10, ONB-06; TC-M3-105 (route part), 106; QA TC-M3-P11.
 
 ## 10. Full-module verification and traceability (plan Task 10)
 

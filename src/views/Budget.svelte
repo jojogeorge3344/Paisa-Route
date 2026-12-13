@@ -1,14 +1,22 @@
 <!-- M3 S5 Budget Planner (M3-LLD §4, ADR-010, mockup VIEWS.budget). All maths in domain/budget.ts. -->
+<script module lang="ts">
+  let readyDismissed = false; // D-18: per session (until reload), survives route changes
+</script>
+
 <script lang="ts">
   import { t, money, ymLabel } from '../i18n/translate.ts';
   import { entriesBetween, putRecord, type Meta } from '../store/local.ts';
   import { toast } from '../ui/ui.ts';
-  import { onRender } from '../main.ts';
+  import { go, onRender } from '../main.ts';
   import Pill from '../ui/Pill.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
   import { budgetFor, budgetId, calcBudget, clampPct, createInitialBudget, fixedStatus, pctOfSalary, perDay, spentByCat, toSalary } from '../domain/budget.ts';
 
-  let { meta }: { route: string; meta: Meta | null } = $props();
+  let { route, meta }: { route: string; meta: Meta | null } = $props();
+
+  let dismissed = $state(readyDismissed);
+  const showReady = $derived(!dismissed && new URLSearchParams(route.split('?')[1] ?? '').get('ready') === '1');
+  function dismiss() { readyDismissed = dismissed = true; }
 
   const now = new Date();
   const thisYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -72,6 +80,17 @@
   const rows = $derived(Object.keys(draft.w).filter((id) => catById.has(id))); // LLD §5: skip weights of deleted categories
 </script>
 
+{#if showReady}
+  <div class="card" style="margin-bottom:16px;display:flex;gap:14px;align-items:flex-start;border-color:var(--pri);background:var(--pris)">
+    <div style="flex:1;min-width:0"><b style="font-size:16px">{t('Your budget plan is ready')}</b>
+      <p class="mu" style="margin:4px 0 10px;font-size:13.5px"><b class="num" style="color:var(--ink)">{money(plan.salary)}</b> ·
+        <span>{t('Fixed costs come off first, then needs, wants and savings. Change the amount or the % below any time.')}</span></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn pri sm" type="button" onclick={() => { dismiss(); go('#settings/fixed'); }}>{t('Add rent / EMI')}</button>
+        <button class="btn sm" type="button" onclick={dismiss}>{t('Got it')}</button></div></div>
+  </div>
+{/if}
+
 <div class="ph"><div><div class="eb">{t('Fixed costs come off first, the rest is split for you')}</div><h1 tabindex="-1">{t('Budget Planner')}</h1></div>
   <label class="f"><span class="lbl">{t('Month')}</span><input class="in" type="month" value={draft.ym}
     onchange={(e) => { if (/^\d{4}-\d{2}$/.test(e.currentTarget.value)) setDraft(e.currentTarget.value); }}></label></div>
@@ -110,7 +129,8 @@
   </div>
 </section>
 
-<section class="card"><div class="ch"><div><h2>{t('Fixed every month')}</h2><p>{t('Taken out first. Added to the tracker automatically on their day.')}</p></div></div>
+<section class="card"><div class="ch"><div><h2>{t('Fixed every month')}</h2><p>{t('Taken out first. Added to the tracker automatically on their day.')}</p></div>
+  <button class="btn sm" type="button" onclick={() => go('#settings/fixed')}>{t('Manage fixed expenses')}</button></div>
   {#if plan.fixed.length}
     <div class="alloc">
       {#each plan.fixed as fx (fx.id)}
