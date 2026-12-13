@@ -1,55 +1,17 @@
 // M7 app shell, guard and sync chip. Google sign-in and Drive are faked with page.route (ADR-022); never real Google.
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { gisScript, fakeDrive, signedIn } from './seed.ts';
 
 const ONBOARDED = { schema: 1, types: [], categories: [], fixed: [], budgets: [],
   profile: { name: 'Tester One', email: 'tester@example.com', job: 'Salaried employee', phoneCc: '+91', phone: '9876543210',
     monthlyIncome: 50000, onboardedAt: '2026-12-13T10:00:00Z', updatedAt: 5, deviceId: 'd-x' },
   prefs: { lang: 'en', theme: 'light', currency: '₹', miniSidebar: false, updatedAt: 5, deviceId: 'd-x' } };
 
-// GIS fake: "ok" answers every token request; "failFirst" fails the first (silent) one, as a blocked pop-up does.
-function gisScript(mode: 'ok' | 'failFirst') {
-  return `window.google = { accounts: { oauth2: {
-    initTokenClient: (cfg) => { let n = 0; return { requestAccessToken: () => cfg.callback(
-      ${mode === 'failFirst'} && n++ === 0 ? { error: 'popup_failed_to_open' } : { access_token: 't', expires_in: 3600 }) }; },
-    hasGrantedAllScopes: () => true,
-  } } };`;
-}
-
-// In-memory appDataFolder behind the five Drive REST calls (M7-LLD §5).
-function fakeDrive(page: Page, seed: Record<string, unknown> = {}) {
-  const files = new Map<string, { name: string; body: string }>();
-  const calls: { method: string; url: string }[] = [];
-  let n = 0;
-  for (const [name, v] of Object.entries(seed)) files.set('f' + ++n, { name, body: JSON.stringify(v) });
-  const handler = async (route: Route) => {
-    const req = route.request(), method = req.method(), url = req.url();
-    calls.push({ method, url });
-    const id = /\/files\/([^?/]+)/.exec(url)?.[1];
-    if (method === 'GET' && !id) return route.fulfill({ json: { files: [...files].map(([fid, f]) => ({ id: fid, name: f.name, modifiedTime: '' })) } });
-    if (method === 'POST') {
-      const parts = (req.postData() ?? '').split(/--[^\r\n]+/).filter((p) => p.includes('\r\n\r\n')).map((p) => p.split('\r\n\r\n')[1].trim());
-      const fid = 'f' + ++n;
-      files.set(fid, { name: JSON.parse(parts[0]).name, body: parts[1] });
-      return route.fulfill({ json: { id: fid } });
-    }
-    const f = id ? files.get(id) : undefined;
-    if (!f) return route.fulfill({ status: 404, json: { error: { errors: [{ reason: 'notFound' }] } } });
-    if (method === 'GET') return route.fulfill({ body: f.body, contentType: 'application/json' });
-    if (method === 'PATCH') { f.body = req.postData() ?? ''; return route.fulfill({ json: { id } }); }
-    files.delete(id!);
-    return route.fulfill({ status: 204 });
-  };
-  return { files, calls, install: () => page.route('https://www.googleapis.com/drive/**', handler).then(() => page.route('https://www.googleapis.com/upload/**', handler)) };
-}
-
 let gis: 'ok' | 'failFirst' = 'ok';
 test.beforeEach(async ({ page }) => {
   gis = 'ok';
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: gisScript(gis) }));
 });
-
-const signedIn = (page: Page, lang = 'en') =>
-  page.addInitScript((l) => { if (!localStorage.getItem('paisaflow-boot')) localStorage.setItem('paisaflow-boot', JSON.stringify({ sub: '1', lang: l, theme: 'light' })); }, lang);
 
 test('TC-M7-N09 no user: #tracker → #login', async ({ page }) => {
   await page.goto('/#tracker');
