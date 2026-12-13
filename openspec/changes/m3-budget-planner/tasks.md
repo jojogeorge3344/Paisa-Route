@@ -33,7 +33,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 8. Save plan, Reset to ₹0, Saved plan badge (plan Task 8)
 
-- [ ] 8.1 Add Save plan and Reset to ₹0 to `src/views/Budget.svelte` (`putRecord('budgets', { ...rec, updatedAt: 0, deviceId: '', deleted: false })`; on rejection keep the draft and toast "Couldn't save. Try again."); update `Docs/LLD/M3-LLD.md` §5 (save failure). Test: `tests/e2e/M3-budget.spec.ts`. Covers "Save plan", "Reset to zero", "One plan per month"; TC-M3-101, 102, 103; QA TC-M3-P08, P09, P10.
+- [x] 8.1 Add Save plan and Reset to ₹0 to `src/views/Budget.svelte` (`putRecord('budgets', { ...rec, updatedAt: 0, deviceId: '', deleted: false })`; on rejection keep the draft and toast "Couldn't save. Try again."); update `Docs/LLD/M3-LLD.md` §5 (save failure). Test: `tests/e2e/M3-budget.spec.ts`. Covers "Save plan", "Reset to zero", "One plan per month"; TC-M3-101, 102, 103; QA TC-M3-P08, P09, P10.
 
 ## 9. Ready card and Manage fixed expenses link (plan Task 9)
 

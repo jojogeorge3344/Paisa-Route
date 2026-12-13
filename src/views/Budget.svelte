@@ -1,11 +1,12 @@
 <!-- M3 S5 Budget Planner (M3-LLD §4, ADR-010, mockup VIEWS.budget). All maths in domain/budget.ts. -->
 <script lang="ts">
   import { t, money, ymLabel } from '../i18n/translate.ts';
-  import { entriesBetween, type Meta } from '../store/local.ts';
+  import { entriesBetween, putRecord, type Meta } from '../store/local.ts';
+  import { toast } from '../ui/ui.ts';
   import { onRender } from '../main.ts';
   import Pill from '../ui/Pill.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
-  import { budgetFor, calcBudget, clampPct, fixedStatus, pctOfSalary, perDay, spentByCat, toSalary } from '../domain/budget.ts';
+  import { budgetFor, budgetId, calcBudget, clampPct, createInitialBudget, fixedStatus, pctOfSalary, perDay, spentByCat, toSalary } from '../domain/budget.ts';
 
   let { meta }: { route: string; meta: Meta | null } = $props();
 
@@ -43,6 +44,19 @@
     draft = draftFor(ym);
     salaryNum = toSalary(draft.salaryText);
   }
+  // Only Save and Reset write (ADR-010 §5); M7 stamp() overwrites updatedAt/deviceId. On failure the draft stays (LLD §5, D-30).
+  async function write(rec: { id: string; ym: string; salary: number; w: Record<string, number> }, done: string) {
+    try {
+      await putRecord('budgets', { ...rec, updatedAt: 0, deviceId: '', deleted: false });
+    } catch {
+      return toast("Couldn't save. Try again.");
+    }
+    toast(done);
+    setDraft(rec.ym);
+  }
+  const save = () => write({ id: budgetId(draft.ym), ym: draft.ym, salary: toSalary(draft.salaryText), w: { ...draft.w } },
+    `${t('Budget plan saved for')} ${ymLabel(draft.ym)}`);
+  const reset = () => write(createInitialBudget(draft.ym, 0, cats), 'Budget reset to ₹0 — enter your salary');
   function onPct(id: string, el: HTMLInputElement) { draft.w[id] = clampPct(+el.value); }
 
   const entries = $derived.by(() => { void v; return monthEntries(draft.ym); });
@@ -73,6 +87,10 @@
       <div>{t('Fixed costs')}<b class="num">{money(plan.fixedTotal)} · {P(plan.fixedTotal)}%</b></div>
       <div>{t('Flexible money')}<b class="num">{money(plan.flexible)}</b></div>
       <div>{t('Must save')}<b class="num">{money(plan.saveTotal)}</b></div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn" type="button" style="background:#fff;color:#1240E0;border-color:#fff" onclick={save}>{t('Save plan')}</button>
+      <button class="btn" type="button" style="background:transparent;color:#fff;border-color:#ffffff66" onclick={reset}>{t('Reset to ₹0')}</button>
+      {#if base.saved}<span class="pill" style="background:#ffffff26;color:#fff;align-self:center">{t('Saved plan')}</span>{/if}</div>
   </div></div>
 
   <div class="card c6" style="display:flex;flex-direction:column;gap:14px"><div class="ch" style="margin:0"><div><h2>{t('Where your salary goes')}</h2>

@@ -93,7 +93,7 @@ Returns `{ id: budgetId(ym), ym, salary: income, w: {c.id: c.pct for expense/sav
 
 - Salary not a number or negative → treated as 0 for maths; field keeps the user's text until blur, then normalises.
 - Missing category for a weight key (category deleted) → skip that weight; it is not rendered.
-- `putRecord` failure (IndexedDB) → toast error from M7; edits stay in view state.
+- `putRecord` failure (IndexedDB) → M7 rejects to the view (M7-LLD §6.8); `Budget.svelte` catches it, keeps the unsaved edits in view state and toasts "Couldn't save. Try again." (D-30, proposed text).
 
 ## 6. Worked example (FRD §6.1)
 

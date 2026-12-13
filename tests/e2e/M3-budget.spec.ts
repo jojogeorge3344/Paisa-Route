@@ -124,3 +124,55 @@ test('TC-M3-N06 changing month discards unsaved edits', async ({ page }) => {
   await expect(salary(page)).toHaveValue('50000');
   await expect(flexible(page)).toHaveText('₹35,000');
 });
+
+const LOCAL = '/src/store/local.ts';
+const budgets = (page: Page) => page.evaluate(async (p) => (await import(/* @vite-ignore */ p)).getMeta().budgets, LOCAL);
+
+test('TC-M3-P08 TC-M3-101 Save plan writes b-2026-12 and queues meta for Drive', async ({ page }) => {
+  await openBudget(page);
+  await expect(page.getByText('Saved plan', { exact: true })).toHaveCount(0);
+  await salary(page).fill('60000');
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.locator('#toast')).toHaveText('Budget plan saved for December 2026');
+  await expect(page.getByText('Saved plan', { exact: true })).toBeVisible();
+  const outbox = await page.evaluate(async (p) => (await import(/* @vite-ignore */ p)).outboxFiles(), LOCAL);
+  expect(outbox.map((o: { file: string }) => o.file)).toContain('paisaflow-meta.json');
+  expect(await budgets(page)).toEqual([expect.objectContaining({ id: 'b-2026-12', ym: '2026-12', salary: 60000,
+    w: { 'c-food': 18, 'c-shopping': 42, 'c-sip': 40 }, deleted: false })]);
+  await expect(salary(page)).toHaveValue('60000');
+});
+
+test('TC-M3-P09 TC-M3-102 another month has no saved plan', async ({ page }) => {
+  await openBudget(page);
+  await salary(page).fill('60000');
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.getByText('Saved plan', { exact: true })).toBeVisible();
+  await page.getByLabel('Month', { exact: true }).fill('2026-11');
+  await expect(salary(page)).toHaveValue('50000');
+  await expect(page.getByText('Saved plan', { exact: true })).toHaveCount(0);
+  expect((await budgets(page)).map((b: { id: string }) => b.id)).toEqual(['b-2026-12']);
+});
+
+test('TC-M3-P10 TC-M3-103 Reset to ₹0 restores default % and salary 0', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await openBudget(page);
+  await pct(page, 'Food').fill('25');
+  await page.getByRole('button', { name: 'Reset to ₹0' }).click();
+  await expect(page.locator('#toast')).toHaveText('Budget reset to ₹0 — enter your salary');
+  await expect(salary(page)).toHaveValue('0');
+  await expect(pct(page, 'Food')).toHaveValue('18');
+  await expect(flexible(page)).toHaveText('₹0');
+  expect(await budgets(page)).toEqual([expect.objectContaining({ id: 'b-2026-12', salary: 0, w: { 'c-food': 18, 'c-shopping': 42, 'c-sip': 40 } })]);
+  expect(errors).toEqual([]);
+});
+
+test('LLD §5 save failure keeps the draft and shows "Couldn\'t save. Try again."', async ({ page }) => {
+  await openBudget(page);
+  await salary(page).fill('60000');
+  await page.evaluate(() => { IDBDatabase.prototype.transaction = () => { throw new Error('quota'); }; });
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.locator('#toast')).toHaveText("Couldn't save. Try again.");
+  await expect(salary(page)).toHaveValue('60000');
+  await expect(page.getByText('Saved plan', { exact: true })).toHaveCount(0);
+});
