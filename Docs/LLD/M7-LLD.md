@@ -9,13 +9,14 @@
 | File | Exports |
 |---|---|
 | `src/config.ts` | `GOOGLE_CLIENT_ID`, `SCOPES`, `DRIVE_SCOPE`, `META_FILE`, `entriesFile`, `yearOfFile`, `SCHEMA`, `DEBOUNCE_MS`, `PULL_MS`, `BACKOFF_MS`, `TOMBSTONE_TTL_MS`, `SEED_IDS` |
-| `src/main.ts` | `boot()`, `go(route)`, `render()`, `currentRoute()`, `guard(route, meta)` |
-| `src/store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `close`, `destroy`, `getMeta`, `getDevice`, `getEntry(id)`, `entriesBetween(from, to)`, `entriesInYear(y)`, `knownYears()`, `dataVersion()`, `stamp`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `insertIfAbsent(rec)`, `deleteEntry`, `moveEntry`, `queue`, `outboxFiles`, `clearOutbox`, `fileSnapshot`, `applyMerged`, `on('change')`, `on('versionchange')` |
+| `src/main.ts` | `boot()`, `go(route)`, `render()`, `currentRoute()`, `guard(route, meta)`, `onRender(fn)` (App.svelte re-renders on it), `signOutAll()` (shell Sign out; shortcut until M1 plan Task 4) |
+| `src/store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `close`, `destroy`, `getMeta`, `getDevice`, `saveDevice(patch)` (persists `fileIds` / `lastSync` / `lastPull`), `getEntry(id)`, `entriesBetween(from, to)`, `entriesInYear(y)`, `knownYears()`, `dataVersion()`, `stamp`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `insertIfAbsent(rec)`, `deleteEntry`, `moveEntry`, `queue`, `outboxFiles`, `clearOutbox`, `fileSnapshot`, `applyMerged`, `on('change')`, `on('versionchange')` |
 | `src/store/drive.ts` | `list`, `download`, `create`, `update`, `remove`, `DriveError` |
 | `src/store/sync.ts` | `merge`, `mergeOne`, `purge`, `mergeFile`, `canon`, `syncFile`, `start`, `stop`, `schedule`, `now`, `restore`, `ensureYears`, `removeAll`, `status`, `chipText`, `on('status')` |
 | `src/i18n/dict.ts` | `DICT` |
-| `src/i18n/translate.ts` | `LANGS`, `getLang`, `setLang`, `t`, `translateDOM`, `names`, `ymLabel`, `dLabel`, `money`, `relTime` |
-| `src/ui/*.svelte` | `esc`, `ic`, `toast`, `confirmDialog`, `syncChip`, `pill`, `emptyState`, `stepIndicator`, `setTheme`, `applyTheme` |
+| `src/i18n/translate.ts` | `LANGS`, `getLang`, `setLangLocal(code)` (apply on this device only: boot, M1 `applyPrefs`), `setLang`, `langHooks` (`render`, `toast`, set by `main.ts`), `t(text, vars?, lang?)` (D-14), `translateDOM`, `names`, `ymLabel`, `dLabel`, `money`, `relTime` |
+| `src/ui/ui.ts` (D-13) | `esc`, `ic`, `toast`, `onToast`, `confirmDialog`, `setTheme`, `applyTheme` |
+| `src/ui/*.svelte` | `Toast`, `ConfirmDialog`, `SyncChip`, `Pill`, `EmptyState`, `StepIndicator`, `Shell`, `Placeholder` (stand-in until M1–M6 views exist) |
 | `src/ui/theme.css` | Tokens and component styles |
 | `sw.js`, `manifest.webmanifest`, `_headers` / `vercel.json`, `.well-known/assetlinks.json`, `.nojekyll` | PWA, CSP, TWA |
 
@@ -39,7 +40,7 @@ export const SEED_IDS = new Set(['t-exp','t-inc','t-rcv','t-pay','t-sav', 'c-ren
 // IndexedDB database `paisaflow-<sub>`, version 1
 // meta    keyPath none, key 'meta'  -> DP §5.3 object
 // entries keyPath 'id', index 'date' -> DP §5.4 entry
-// outbox  autoIncrement             -> { file: "paisaflow-entries-2026.json", seq: 17 }
+// outbox  keyPath 'file' (one row per file) -> { file: "paisaflow-entries-2026.json", seq: 17 }
 // device  key 'device'              -> below
 { deviceId: "d-3f9a1c2e", sub: "1098…",
   fileIds:  { "paisaflow-meta.json": "1AbC…", "paisaflow-entries-2026.json": "1XyZ…" },
@@ -79,7 +80,7 @@ export const SEED_IDS = new Set(['t-exp','t-inc','t-rcv','t-pay','t-sav', 'c-ren
 ```text
 b = local.getBoot()
 applyTheme(b.theme ?? 'auto'); setLangLocal(b.lang ?? 'en')        // AUTH-03, before any screen
-register service worker '/sw.js' (ignore failure)
+register service worker './sw.js' in production builds only; the build stamps its cache name (ignore failure; D-07, D-08)
 if !b.sub: go('#login'); return
 await local.open(b.sub)
 meta = local.getMeta()
