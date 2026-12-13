@@ -1,8 +1,9 @@
 // M6 backup file, restore and Delete my data (M6-LLD §4, ADR-016, ADR-017).
 // Pure (L2): every store, sync and auth call is injected by the caller.
 import type { Entry, Meta } from '../store/local.ts';
+import type { EntriesFile, MetaFile } from '../store/sync.ts';
+import { META_FILE, SCHEMA, entriesFile } from '../config.ts';
 import { isRealDate } from './entries.ts';
-import { pad } from './fixed.ts';
 
 export interface BackupData { meta: Omit<Meta, 'sync'>; entries: Entry[]; exportedAt: string }
 type Counts = { entries: number; fixed: number; categories: number; types: number; budgets: number };
@@ -12,6 +13,8 @@ export function buildBackup(meta: Meta, entries: Entry[], account: { sub: string
   const { sync: _drop, ...m } = meta;
   return JSON.stringify({ app: 'PaisaFlow', kind: 'backup', schema: 1, exportedAt: now.toISOString(), sub: account.sub, email: account.email, meta: m, entries });
 }
+
+const pad = (n: number) => String(n).padStart(2, '0'); // not fixed.ts: it imports the store (L2)
 
 // §4.2: letters, digits, spaces and hyphens only (FRD §8.2); local date.
 export const backupFileName = (d: Date): string => `PaisaFlow backup ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
@@ -50,4 +53,26 @@ export function parseBackup(text: string, sub: string):
   const counts = { entries: entries.filter((e) => !e.deleted).length, fixed: meta.fixed.length, categories: meta.categories.length,
     types: meta.types.length, budgets: meta.budgets.length };
   return { ok: true, data: { meta, entries, exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : '' }, counts, skipped };
+}
+
+type RestoreLocal = Pick<typeof import('../store/local.ts'), 'applyMerged' | 'fileSnapshot' | 'getEntry' | 'queue'>;
+type RestoreSync = Pick<typeof import('../store/sync.ts'), 'mergeFile' | 'mergeOne' | 'canon'>;
+
+// §4.4: merge, never restamp (applyMerged keeps each record's own updatedAt), so it is idempotent; then queue for upload.
+export async function restoreBackup(data: BackupData, local: RestoreLocal, sync: RestoreSync): Promise<{ entries: number; files: string[] }> {
+  const files = [META_FILE];
+  const cur = (local.fileSnapshot(META_FILE) as MetaFile | null) ?? { schema: SCHEMA, types: [], categories: [], fixed: [], budgets: [] };
+  await local.applyMerged(META_FILE, sync.mergeFile(cur, { schema: SCHEMA, ...data.meta }));
+  const byYear = new Map<number, Entry[]>();
+  for (const e of data.entries) if (typeof e.date === 'string' && isRealDate(e.date)) byYear.set(+e.date.slice(0, 4), [...(byYear.get(+e.date.slice(0, 4)) ?? []), e]);
+  let n = 0;
+  for (const [y, list] of [...byYear].sort((a, b) => a[0] - b[0])) {
+    const f = entriesFile(y);
+    const won = list.filter((e) => { const c = local.getEntry(e.id); return sync.mergeOne(c, e) === e && (!c || sync.canon(c) !== sync.canon(e)); });
+    n += won.filter((e) => !e.deleted).length;
+    await local.applyMerged(f, sync.mergeFile(local.fileSnapshot(f) as EntriesFile, { schema: SCHEMA, year: y, entries: list }));
+    if (won.length) files.push(f);
+  }
+  for (const f of files) await local.queue(f); // applyMerged does not queue
+  return { entries: n, files };
 }

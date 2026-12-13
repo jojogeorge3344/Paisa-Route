@@ -34,7 +34,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 6. Restore from file (plan Task 6)
 
-- [ ] 6.1 Add `restoreBackup(data, local, sync)` to `src/domain/backup.ts`: `mergeFile` + `applyMerged` + `queue` per won file, no restamp, idempotent, never queues a non-year file name.
+- [x] 6.1 Add `restoreBackup(data, local, sync)` to `src/domain/backup.ts`: `mergeFile` + `applyMerged` + `queue` per won file, no restamp, idempotent, never queues a non-year file name.
   - Test: `src/domain/backup.restore.test.ts` (`fake-indexeddb/auto`, real `store/local.ts` / `store/sync.ts`). Verify: `npx vitest run src/domain/backup.restore.test.ts` passes.
   - Covers "Restore by merge"; TC-M6-112; QA TC-M6-P10; ADR-016, ADR-018; Review Focus 5.
 
