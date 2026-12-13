@@ -1,11 +1,11 @@
 // M4 entry rules (M4-LLD §3, ADR-011). Pure (L2): data in, data out; `today` is always passed in.
 import type { Category, Entry, Meta } from '../store/local.ts';
+import { isLive } from './budget.ts';
 
 export type Kind = 'expense' | 'income' | 'receivable' | 'payable' | 'saving';
 // Form input read by the view: all strings from the DOM (LLD §2).
 export interface EntryForm { typeId: string; date: string; catId: string; person: string; due: string; note: string; amount: string }
 
-const isLive = (r: { deleted?: boolean }) => r.deleted !== true;
 const kindOf = (meta: Meta | null, typeId: string) => meta?.types.find((t) => t.id === typeId && isLive(t))?.kind;
 const isLoanKind = (k?: string | null) => k === 'receivable' || k === 'payable';
 

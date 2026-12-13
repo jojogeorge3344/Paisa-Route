@@ -3,7 +3,7 @@ import type { Entry, Fixed, Meta } from '../store/local.ts';
 import { entriesBetween, getDevice, getEntry, getMeta, insertIfAbsent } from '../store/local.ts';
 import { daysInMonth, fixedFor } from './budget.ts';
 
-const pad = (n: number) => String(n).padStart(2, '0');
+export const pad = (n: number) => String(n).padStart(2, '0');
 
 // D-20: local calendar day from local fields only; toISOString() would give yesterday before 05:30 IST.
 export const localToday = (now: Date = new Date()): string => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

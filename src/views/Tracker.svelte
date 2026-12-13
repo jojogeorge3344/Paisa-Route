@@ -7,7 +7,7 @@
   import EmptyState from '../ui/EmptyState.svelte';
   import { applyEdit, buildEntry, categoriesForType, filterEntries, groupByDay, loanLists, loanState, loanTotals, monthTotals, normaliseStatus, validateEntry, ymOf,
     type EntryForm } from '../domain/entries.ts';
-  import { localToday, upcomingFixed } from '../domain/fixed.ts';
+  import { localToday, pad, upcomingFixed } from '../domain/fixed.ts';
   import { daysInMonth } from '../domain/budget.ts';
 
   let { meta }: { route: string; meta: Meta | null } = $props();
@@ -50,7 +50,6 @@
   const lt = $derived(loanTotals(allLive));
   const upcoming = $derived(upcomingFixed(meta, monthAll, ym, today, getEntry));
 
-  const pad = (n: number) => String(n).padStart(2, '0');
   const dow = (d: string) => names().dow[(new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay() + 6) % 7];
   const lead = $derived((new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).getDay() + 6) % 7);
   const days = $derived(Array.from({ length: daysInMonth(ym) }, (_, i) => `${ym}-${pad(i + 1)}`));
@@ -203,12 +202,12 @@
       <div class="dg"><span>{dLabel(g.date)} · {dow(g.date)}{g.date === today ? ` · ${t('Today')}` : ''}</span><span>{g.spent ? `${t('Spent')} ${money(g.spent)}` : ''}</span></div>
       {#each g.entries as e (e.id)}
         {@const c = catById.get(e.catId ?? '')}
-        {@const lt = loanText(e)}
+        {@const s = loanText(e)}
         <div class="er" class:erh={e.date === day} data-id={e.id}>
           <span class="ic" style="--c:{c?.color ?? 'var(--mute)'}" data-nt>{Array.from(c?.name ?? '?')[0]}</span>
           <div class="em"><b>{#if c}<span data-nt>{c.name}</span>{:else}{t('Uncategorised')}{/if}
             {#if e.fixedId}<span class="pill p-b" style="font-size:10.5px;padding:1px 7px">{t('Fixed')}</span>{/if}</b>
-            <span>{#if e.note}<span data-nt>{e.note}</span>{/if}{#if e.person}{e.note ? ' · ' : ''}<span data-nt>{e.person}</span>{/if}{#if lt}{e.note || e.person ? ' · ' : ''}<span class={lt.red ? 'rd' : ''}>{lt.text}</span>{/if}</span></div>
+            <span>{#if e.note}<span data-nt>{e.note}</span>{/if}{#if e.person}{e.note ? ' · ' : ''}<span data-nt>{e.person}</span>{/if}{#if s}{e.note || e.person ? ' · ' : ''}<span class={s.red ? 'rd' : ''}>{s.text}</span>{/if}</span></div>
           <div class="ea num {kcls(e.kind)}">{sign(e.kind)}{money(e.amount)}<small class="mu" data-nt>{typeById.get(e.typeId ?? '')?.name ?? ''}</small></div>
           <div class="ex">
             <button class="btn ib sm" type="button" aria-label={t('Edit entry')} onclick={() => edit(e)}>{@html ic('edit', 15)}</button>
