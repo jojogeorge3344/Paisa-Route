@@ -8,8 +8,8 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 
 | Module | Requirements | Spec (OpenSpec change) | Arch review | Tasks | Code | Unit tests | E2E tests | QA | PR | Review fixes / replies | Final verify | Merge |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| M7 Platform, Storage & Sync | done | done (`m7-platform-storage-sync`) | done | done | done | done (Vitest 118/118) | done (Playwright 26 passed, 2 skipped by viewport) | done (GREEN, r1) | open | — | — | — |
-| M3 Budget Planner | — | — | — | — | — | — | — | — | — | — | — | — |
+| M7 Platform, Storage & Sync | done | done (`m7-platform-storage-sync`) | done | done | done | done (Vitest 118/118) | done (Playwright 26 passed, 2 skipped by viewport) | done (GREEN, r1) | merged (#10) | — | — | done |
+| M3 Budget Planner | done | done (`m3-budget-planner`) | done | done | done | done (Vitest 160/160) | done (Playwright 64 passed, 2 skipped by viewport; M3 specs 38/38) | done (GREEN, r1) | open | — | — | — |
 | M4 Financial Tracker | — | — | — | — | — | — | — | — | — | — | — | — |
 | M6 Settings | — | — | — | — | — | — | — | — | — | — | — | — |
 | M1 Auth & Onboarding | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -19,6 +19,11 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 ## Notes
 
 Blockers, review findings and verification results per module, newest first.
+
+### M3 Budget Planner
+
+- QA r1 GREEN: check 0 errors; Vitest 160/160; Playwright 64 passed, 2 skipped (M7 viewport), 0 failed; M3 e2e 38/38. pytest not run (backend/ unchanged).
+- Partial coverage, non-blocking: TC-M3-105 needs the M2 onboarding flow; TC-M3-107 tested only in the domain merge; TC-M3-108 has no S8 screen round trip; TC-M3-201..205 manual.
 
 ### M7 Platform, Storage & Sync
 

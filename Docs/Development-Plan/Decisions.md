@@ -109,6 +109,7 @@ Each module's final task appends its untranslated keys here (key · module · la
 | {n} h ago | M7 | ml, hi, kn, ta, de |
 | Menu | M7 | ml, hi, kn, ta, de |
 | Type {word} to confirm | M7 | ml, hi, kn, ta, de |
+| Couldn't save. Try again. | M3 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 
@@ -118,6 +119,6 @@ Each module's final task appends its untranslated keys here (key · module · la
 | "Couldn't reach Google. Check your connection and try again." (NETWORK) | M1 | phase-1 `Login.svelte` |
 | "Google sign-in didn't load. Check your connection and reload." (GIS_LOAD) | M1 | phase-1 `Login.svelte` |
 | "Flexible split adds up to {n}% — make it 100%" | M3 | mockup |
-| "Couldn't save. Try again." | M6 | D-30 |
+| "Couldn't save. Try again." | M3, M6 | D-30 |
 | "Could not delete your Google Drive copy. Check your connection and try again." | M6 | M6-LLD (proposed) |
 | OP-M5-6 missing-years note and idle note | M5 | M5-LLD (proposed) |

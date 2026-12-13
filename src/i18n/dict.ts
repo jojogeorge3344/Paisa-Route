@@ -594,6 +594,8 @@ const R: string[][] = [
 ["{n} h ago"],
 ["Menu"],
 ["Type {word} to confirm"], // confirmDialog typeToConfirm label (M6-LLD proposed "Type DELETE to confirm")
+// --- M3 (M3-LLD §5, D-30), English only (D-01)
+["Couldn't save. Try again."],
 ];
 
 export const DICT: Record<string, Record<string, string>> = { ml: {}, hi: {}, kn: {}, ta: {}, de: {} };

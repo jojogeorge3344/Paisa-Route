@@ -8,8 +8,8 @@
 
 | File | Exports |
 |---|---|
-| `src/domain/budget.ts` | `salaryFor`, `fixedFor`, `weightsFor`, `calcBudget`, `budgetFor`, `spentByCat`, `fixedStatus`, `createInitialBudget`, `budgetId` |
-| `src/views/Budget.svelte` | `renderBudget(root, state)`, event handlers |
+| `src/domain/budget.ts` | `salaryFor`, `fixedFor`, `weightsFor`, `calcBudget`, `budgetFor`, `spentByCat`, `fixedStatus`, `createInitialBudget`, `budgetId`; helpers `toSalary`, `clampPct`, `pctOfSalary`, `daysInMonth`, `perDay`; types `Plan`, `BudgetInput` |
+| `src/views/Budget.svelte` | Svelte 5 component (ADR-024, D-06), props `{ route, meta }`; replaces `renderBudget(root, state)` |
 
 ## 2. Data shapes
 
@@ -47,7 +47,8 @@ Live fixed where `active` and `from ≤ ym` and (`until` is null or `until ≥ y
 ### 3.4 `weightsFor(meta, ym) → {catId: int}`
 For each live category with `kind ∈ {expense, saving}`: `v = plan?.w[c.id] ?? c.pct`; include only if `v > 0`.
 
-### 3.5 `calcBudget(salary, fixed, w) → Plan`
+### 3.5 `calcBudget(salary, fixed, w, categories) → Plan`
+`categories` (live categories) gives each limit's `grp`/`kind`; an unknown id counts toward no group (D-15).
 ```text
 fixedTotal  = Σ f.amount
 fixedByCat  = group fixed by catId, Σ amount
@@ -60,10 +61,10 @@ wants       = Σ limits[c] where cat.grp = want and c not in fixedByCat
 saveTotal   = Σ limits[c] where cat.kind = saving
 spendLimit  = Σ limits[c] where cat.kind = expense
 ```
-`pctOfSalary(v) = salary > 0 ? v ÷ salary × 100 : 0`. Per day = `limit ÷ daysInMonth(ym)` where `daysInMonth = new Date(y, m, 0).getDate()`.
+`pctOfSalary(v, salary) = salary > 0 ? v ÷ salary × 100 : 0`. Per day = `perDay(limit, ym) = floor(limit ÷ daysInMonth(ym))` (TC-M3-002) where `daysInMonth = new Date(y, m, 0).getDate()`.
 
 ### 3.6 `budgetFor(meta, entries, ym) → Plan`
-`calcBudget(salaryFor(...), fixedFor(...), weightsFor(...))` with `saved = plan exists`.
+`calcBudget(salaryFor(...), fixedFor(...), weightsFor(...), live categories)` with `saved = plan exists`.
 
 ### 3.7 `spentByCat(entries, ym) → {catId: int}`
 Σ amount of entries with `kind = expense` in `ym`, including auto-posted fixed entries. Over when `spent > limit` → text `"₹X over · spent ₹Y"` with `X = spent − limit`.
@@ -92,7 +93,7 @@ Returns `{ id: budgetId(ym), ym, salary: income, w: {c.id: c.pct for expense/sav
 
 - Salary not a number or negative → treated as 0 for maths; field keeps the user's text until blur, then normalises.
 - Missing category for a weight key (category deleted) → skip that weight; it is not rendered.
-- `putRecord` failure (IndexedDB) → toast error from M7; edits stay in view state.
+- `putRecord` failure (IndexedDB) → M7 rejects to the view (M7-LLD §6.8); `Budget.svelte` catches it, keeps the unsaved edits in view state and toasts "Couldn't save. Try again." (D-30, proposed text).
 
 ## 6. Worked example (FRD §6.1)
 
