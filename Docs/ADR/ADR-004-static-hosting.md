@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Superseded by ADR-021 (hosting choice) |
 | Date | 13 December 2026 |
 | Scope | System |
 | Sources | Design Plan §11, §14, §18.2, Q2 |
