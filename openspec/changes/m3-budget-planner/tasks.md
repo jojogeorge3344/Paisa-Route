@@ -4,7 +4,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 1. Ids, initial plan, input normalisers (plan Task 1)
 
-- [ ] 1.1 Create `src/domain/budget.ts` with `BudgetInput`, `budgetId`, `createInitialBudget`, `toSalary`, `clampPct`. Test: `src/domain/budget.test.ts` (shared fixture at top). Covers "One plan per month", "Same plan saved on two devices", "Initial plan from onboarding", "Salary input" (logic), "Category percent input" (logic); TC-M3-020, 021, 107; QA TC-M3-N04, N07, P13; Review focus 4.
+- [x] 1.1 Create `src/domain/budget.ts` with `BudgetInput`, `budgetId`, `createInitialBudget`, `toSalary`, `clampPct`. Test: `src/domain/budget.test.ts` (shared fixture at top). Covers "One plan per month", "Same plan saved on two devices", "Initial plan from onboarding", "Salary input" (logic), "Category percent input" (logic); TC-M3-020, 021, 107; QA TC-M3-N04, N07, P13; Review focus 4.
 
 ## 2. fixedFor and weightsFor (plan Task 2)
 
