@@ -32,7 +32,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 8. M1 bridge (plan Task 8)
 
-- [ ] 8.1 Add minimal `ensureToken` and `invalidateToken` to `src/auth/google.ts` (marked `shortcut:`), create `src/domain/onboarding.ts` with `onboardingStep` verbatim from M1-LLD §3.3. Test: `src/auth/google.test.ts` (existing four tests still pass) and `src/domain/onboarding.test.ts` green. Covers OP-M7-5, OP-M7-11; app-shell "Route guard" (step input).
+- [x] 8.1 Add minimal `ensureToken` and `invalidateToken` to `src/auth/google.ts` (marked `shortcut:`), create `src/domain/onboarding.ts` with `onboardingStep` verbatim from M1-LLD §3.3. Test: `src/auth/google.test.ts` (existing four tests still pass) and `src/domain/onboarding.test.ts` green. Covers OP-M7-5, OP-M7-11; app-shell "Route guard" (step input).
 
 ## 9. syncFile, errors, status, chip text (plan Task 9)
 

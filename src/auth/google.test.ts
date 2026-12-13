@@ -56,3 +56,50 @@ describe('signIn', () => {
     await expect(auth.signIn()).rejects.toMatchObject({ code: 'OFFLINE' });
   });
 });
+
+describe('ensureToken / invalidateToken (M7 bridge)', () => {
+  beforeEach(() => vi.unstubAllGlobals());
+
+  function countingGis(resp: object) {
+    const requests: object[] = [];
+    const google = { accounts: { oauth2: {
+      initTokenClient: (cfg: { callback: (r: object) => void }) => ({ requestAccessToken: (o: object) => { requests.push(o); cfg.callback(resp); } }),
+      hasGrantedAllScopes: () => true,
+    } } };
+    vi.stubGlobal('google', google);
+    vi.stubGlobal('window', { google });
+    vi.stubGlobal('navigator', { onLine: true });
+    return requests;
+  }
+
+  it('ensureToken returns cached token when ≥ 60 s remain, no GIS request', async () => {
+    const requests = countingGis({ access_token: 't1', expires_in: 3600 });
+    const auth = await freshAuth();
+    expect(await auth.ensureToken()).toBe('t1');
+    expect(await auth.ensureToken()).toBe('t1');
+    expect(requests).toEqual([{ prompt: '' }]);
+  });
+
+  it('ensureToken silent failure → null, never throws', async () => {
+    countingGis({ error: 'popup_failed_to_open' });
+    const auth = await freshAuth();
+    expect(await auth.ensureToken()).toBeNull();
+  });
+
+  it('invalidateToken → next ensureToken requests again', async () => {
+    const requests = countingGis({ access_token: 't1', expires_in: 3600 });
+    const auth = await freshAuth();
+    await auth.ensureToken();
+    auth.invalidateToken();
+    await auth.ensureToken({ interactive: true });
+    expect(requests).toHaveLength(2);
+  });
+
+  it('token with < 60 s left is renewed', async () => {
+    const requests = countingGis({ access_token: 't1', expires_in: 30 });
+    const auth = await freshAuth();
+    await auth.ensureToken();
+    await auth.ensureToken();
+    expect(requests).toHaveLength(2);
+  });
+});

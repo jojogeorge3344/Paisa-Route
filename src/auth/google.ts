@@ -1,7 +1,7 @@
 // M1 auth: Google Identity Services token client (M1-LLD §3.1, ADR-006).
 // The access token lives in this module's memory only: never localStorage, cookies or IndexedDB.
-// shortcut: phase 1 has initAuth/signIn/signOut only; ensureToken, renewInteractive, invalidateToken
-// and revoke arrive with Drive sync in phase 3.
+// shortcut: minimal ensureToken/invalidateToken for M7 sync (D-12); renewInteractive and revoke
+// arrive with M1 plan Task 4.
 import { GOOGLE_CLIENT_ID, SCOPES, DRIVE_SCOPE } from '../config.ts';
 import type { TokenResponse } from './gis.d.ts';
 
@@ -75,12 +75,34 @@ export async function signIn(): Promise<User> {
   return user;
 }
 
+// Resolves a usable access token or null (never rejects); sync maps null to state 'token'.
+// shortcut: no login_hint/sub check/needsTap; M1 plan Task 4 replaces
+export async function ensureToken({ interactive = false }: { interactive?: boolean } = {}): Promise<string | null> {
+  if (token && expiresAt - Date.now() >= 60_000) return token;
+  if (pending) return null; // a sign-in pop-up is open: never share its callback
+  try {
+    if (!client) await initAuth();
+    const resp = await request({ prompt: '' });
+    if (resp.error || !resp.access_token || !google.accounts.oauth2.hasGrantedAllScopes(resp, DRIVE_SCOPE)) return null;
+    token = resp.access_token;
+    expiresAt = Date.now() + (resp.expires_in ?? 0) * 1000;
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+// Drive answered 401: drop the cached token so the next ensureToken() asks GIS again.
+export function invalidateToken() {
+  token = null;
+  expiresAt = 0;
+}
+
 export function authState() {
   return { user, state: user ? 'ready' : 'signedOut' };
 }
 
 export function signOut() {
-  token = null;
-  expiresAt = 0;
+  invalidateToken();
   user = null;
 }
