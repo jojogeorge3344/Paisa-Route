@@ -117,6 +117,31 @@ Each module's final task appends its untranslated keys here (key · module · la
 | Note can be up to 120 characters | M4 | ml, hi, kn, ta, de |
 | Mark settled | M4 | ml, hi, kn, ta, de |
 | Search | M4 | ml, hi, kn, ta, de |
+| Delete fixed expense | M6 | ml, hi, kn, ta, de |
+| Saved · added to the tracker: {n} | M6 | ml, hi, kn, ta, de |
+| Delete “{name}”? Entries already added stay in your history; no new ones will be added. | M6 | ml, hi, kn, ta, de |
+| Delete category “{name}”? | M6 | ml, hi, kn, ta, de |
+| Entries using it will show as “Uncategorised”. | M6 | ml, hi, kn, ta, de |
+| Delete type “{name}”? | M6 | ml, hi, kn, ta, de |
+| “{name}” · categories: {n} · change their type first | M6 | ml, hi, kn, ta, de |
+| Compact sidebar | M6 | ml, hi, kn, ta, de |
+| Backup | M6 | ml, hi, kn, ta, de |
+| Google Drive | M6 | ml, hi, kn, ta, de |
+| Last backup | M6 | ml, hi, kn, ta, de |
+| Not backed up yet | M6 | ml, hi, kn, ta, de |
+| Back up now | M6 | ml, hi, kn, ta, de |
+| Download a copy (JSON) | M6 | ml, hi, kn, ta, de |
+| Restore from file | M6 | ml, hi, kn, ta, de |
+| Backup file saved. | M6 | ml, hi, kn, ta, de |
+| Backup file saved. Older years not on this device are missing. | M6 | ml, hi, kn, ta, de |
+| This file is not a PaisaFlow backup | M6 | ml, hi, kn, ta, de |
+| This backup belongs to a different Google account | M6 | ml, hi, kn, ta, de |
+| Add back anything missing from this backup of {date}? Newer changes are kept. | M6 | ml, hi, kn, ta, de |
+| {k} damaged records will be skipped. | M6 | ml, hi, kn, ta, de |
+| Backup restored: {n} entries | M6 | ml, hi, kn, ta, de |
+| Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first. | M6 | ml, hi, kn, ta, de |
+| Could not delete your Google Drive copy. Check your connection and try again. | M6 | ml, hi, kn, ta, de |
+| Try again | M6 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 
@@ -133,3 +158,10 @@ Each module's final task appends its untranslated keys here (key · module · la
 | "Pending", "Entry added" | M4 | M4-LLD §5, HLD §5.1 (D-02) |
 | "Mark settled" (mockup has "Mark received" / "Mark paid") | M4 | M4-LLD §5, HLD §4.3, FRD |
 | "Search" (filter-row search box label; no doc gives one) | M4 | M4-LLD §5 Filter row |
+| "Not backed up yet", "Backup file saved.", "Backup file saved. Older years not on this device are missing.", "Backup restored: {n} entries" | M6 | M6-LLD §5.4 (proposed) |
+| "Add back anything missing from this backup of {date}? Newer changes are kept.", "{k} damaged records will be skipped." | M6 | M6-LLD §5.4, §6 (proposed) |
+| "This file is not a PaisaFlow backup", "This backup belongs to a different Google account" | M6 | M6-LLD §5.4 (proposed) |
+| "Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first.", "Type {word} to confirm" (word DELETE) | M6 | M6-LLD §5.5 (proposed) |
+| "Try again" (Delete my data local failure) | M6 | D-30 |
+| "Delete fixed expense", "Delete “{name}”? …", "Delete category “{name}”?", "Delete type “{name}”?" (dialog titles / bodies with the name filled in) | M6 | M6-LLD §5.1–§5.3, mockup |
+| Card / button labels "Backup", "Google Drive", "Last backup", "Back up now", "Download a copy (JSON)", "Restore from file", "Compact sidebar" | M6 | M6-LLD §5.4 element names (no doc gives display text) |

@@ -9,14 +9,14 @@
 | File | Exports |
 |---|---|
 | `src/domain/settings.ts` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta`, `BEHAV`, `CURRENCIES`, `validateFixed`, `validateCategory`, `validateType`, `splitTotal`, `canDeleteType`, `catLabel`, `cascadeType`, `cascadeCategory`, `buildSampleData` |
-| `src/domain/backup.ts` | `buildBackup`, `backupFileName`, `parseBackup`, `restoreBackup`, `deleteMyData` |
-| `src/views/settings/Fixed.svelte` | `renderFixed(root, state)` + handlers |
-| `src/views/settings/Categories.svelte` | `renderCategories(root, state)` + handlers |
-| `src/views/settings/Types.svelte` | `renderTypes(root, state)` + handlers |
-| `src/views/settings/Prefs.svelte` | `renderPrefs(root, state)` + handlers (Backup card, Delete dialog) |
-| `src/views/settings/Lang.svelte` | `renderLang(root, state)` + handlers |
+| `src/domain/backup.ts` | `buildBackup`, `backupFileName`, `parseBackup`, `restoreBackup`, `deleteMyData`, `DRIVE_FAIL` |
+| `src/views/settings/Fixed.svelte` | Svelte 5 component, props `{ meta }` |
+| `src/views/settings/Categories.svelte` | Svelte 5 component, props `{ meta }` |
+| `src/views/settings/Types.svelte` | Svelte 5 component, props `{ meta }` |
+| `src/views/settings/Prefs.svelte` | Svelte 5 component, props `{ meta }` (profile, preferences, Backup card, Delete dialog) |
+| `src/views/settings/Lang.svelte` | Svelte 5 component, no props |
 
-Routes (registered in `main.ts`, M7): `#settings/details` → S2 edit mode (owner M1), `#settings/fixed` → S8, `#settings/categories` → S9, `#settings/types` → S10, `#settings/prefs` → S11, `#settings/lang` → S12. The sidebar group "Settings" expands when the hash starts with `#settings/` and highlights the matching item. There is no `#settings/users` route (FRD S11 Users & roles is superseded by ADR-001).
+Routes (listed in `main.ts` `ROUTES`, rendered by `{:else if}` branches in `App.svelte`, M7): `#settings/details` → S2 edit mode (owner M1), `#settings/fixed` → S8, `#settings/categories` → S9, `#settings/types` → S10, `#settings/prefs` → S11, `#settings/lang` → S12. The sidebar group "Settings" expands when the hash starts with `#settings/` and highlights the matching item. There is no `#settings/users` route (FRD S11 Users & roles is superseded by ADR-001).
 
 **Writes.** Every write goes through `store/local.ts`: `putRecord(listName, rec)` and `putEntry(rec)` (one call per changed entry). Both stamp `updatedAt = max(Date.now(), lastSeenUpdatedAt + 1)` and `deviceId` (DP §6.7), and queue the affected files in the outbox. "Delete" always means `putRecord(list, { ...rec, deleted: true })` (tombstone, DP §5.2). "Live" means `deleted !== true`.
 
@@ -203,9 +203,9 @@ Records keep their own `updatedAt` and `deviceId`: M7 `applyMerged` never calls 
 ### 4.5 `deleteMyData({ sync, auth, local, sub }) → { ok: true } | { ok: false, step, msg }` (ADR-017)
 ```text
 tokenP = auth.ensureToken({ interactive: true })   // started synchronously in the tap, before any await
-token = await tokenP
+token = await tokenP                            // rejects or resolves null
   fail → return { ok:false, step:"token", msg: DRIVE_FAIL }      // nothing stopped or deleted
-await sync.stop()                               // timers off, wait for upload in flight
+await sync.stop()                               // timers off; resolves after the run in flight settles (M7 stop(): Promise<void>)
 try await sync.removeAll()                      // M7: list appDataFolder, DELETE each, 404 = ok
   fail → sync.start(); return { ok:false, step:"drive", msg: DRIVE_FAIL }
 try await local.destroy(sub)                    // M7: close, deleteDatabase, onblocked wait ≤ 3 s
@@ -268,7 +268,7 @@ toast(base message); if n > 0: toast("Saved · added to the tracker: " + n)
 | Colour | Colour input, default `#1240E0` | — |
 | Duplicate name | `validateCategory` | "That category already exists" |
 | Add | `putRecord('categories', { id: "c-"+uuid, ...rec })` | "Category added" |
-| Save | `putRecord` + `cascadeCategory` entries in one transaction | "Category saved" |
+| Save | `ensureYears(knownYears())`, then `local.putMany({ categories: [rec] }, cascadeCategory(...))`: one transaction | "Category saved" |
 | Delete | Confirm "Delete category “<name>”?" + if used by entries or fixed: " Entries using it will show as “Uncategorised”." → tombstone. Budget weights for it are ignored by M3. | "Category deleted" |
 
 ### 5.3 S10 Types — `views/settings/Types.svelte`
@@ -282,7 +282,7 @@ toast(base message); if n > 0: toast("Saved · added to the tracker: " + n)
 | Colour | Default `#1240E0` | — |
 | Duplicate name | `validateType` | "That type already exists" |
 | Add | `putRecord('types', { id: "t-"+uuid, ...rec })` | "Type added — pick it when you add a category" |
-| Save | `putRecord` + `cascadeType` changes | "Type saved" |
+| Save | `ensureYears(knownYears())`, then `local.putMany({ types: [rec], categories: cats }, entries)` from `cascadeType`: one transaction | "Type saved" |
 | Delete with categories | `canDeleteType` | "“<name>” · categories: <n> · change their type first" (mockup) |
 | Delete last type | `canDeleteType` | "Keep at least one type" |
 | Delete | Confirm "Delete type “<name>”?" → tombstone | "Type deleted" |
@@ -332,7 +332,7 @@ toast(base message); if n > 0: toast("Saved · added to the tracker: " + n)
 | Case | Handling |
 |---|---|
 | Validation error | Toast with the exact message; form keeps the typed values |
-| IndexedDB write fails | M7 error toast; form values kept; no partial cascade (one transaction) |
+| IndexedDB write fails | "Couldn't save. Try again." (D-30); form values kept; no partial cascade (`local.putMany`: one transaction) |
 | Edited record was deleted on another device meanwhile | Saving writes a newer live record, which wins (DP §6.3). Accepted. |
 | Restore file too large to read (> 50 MB) or unreadable | "This file is not a PaisaFlow backup" |
 | Restore: some records invalid | Skipped; count shown in the confirm text *(proposed)* "<k> damaged records will be skipped." |

@@ -97,7 +97,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 15. Full-module verification and traceability (plan Task 15)
 
-- [ ] 15.1 Update docs (C10): `Docs/LLD/M6-LLD.md` §1 (Svelte components), §4.5 (`stop()` awaited), §5.2 / §6 (batched write); `Docs/LLD/PaisaFlow-Overall-LLD.md` §6 / §10 (`.svelte`) and §7 (`catLabel`, `buildSampleData`, `revoke()`, `ensureToken` resolves `null`, `stop()` promise, `removeAll({interactive?})`); `Docs/Development-Plan/Decisions.md` Translation backlog and Texts awaiting sign-off.
+- [x] 15.1 Update docs (C10): `Docs/LLD/M6-LLD.md` §1 (Svelte components), §4.5 (`stop()` awaited), §5.2 / §6 (batched write); `Docs/LLD/PaisaFlow-Overall-LLD.md` §6 / §10 (`.svelte`) and §7 (`catLabel`, `buildSampleData`, `revoke()`, `ensureToken` resolves `null`, `stop()` promise, `removeAll({interactive?})`); `Docs/Development-Plan/Decisions.md` Translation backlog and Texts awaiting sign-off.
   - Verify: each listed section names the shipped signatures.
   - Then run the full suite: `npm run check` (0 errors, 0 warnings), `npm test`, `npm run e2e` (desktop and mobile, incl. `login`, `M7-shell`, `M3-budget`, `M4-tracker`), and the L1/L2/ADR-020 greps (`{@html` only with `ic(`; no `store/drive` or `fetch(` in `src/views/settings`, `src/domain/settings.ts`, `src/domain/backup.ts`).
     - Verify: all commands green. Manual cases TC-M6-201…207 are listed in the QA report, not automated.

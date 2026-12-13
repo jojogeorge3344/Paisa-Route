@@ -116,7 +116,7 @@ Loan status is stored as `open` or `settled`. Screens show **Pending**, **Overdu
 | `#budget` (`?ready=1`) | S5 Budget Planner | `views/Budget.svelte` (M3) |
 | `#tracker` | S6 Financial Tracker | `views/Tracker.svelte` (M4) |
 | `#reports` | S7 Reports | `views/Reports.svelte` (M5) |
-| `#settings/fixed`, `/categories`, `/types`, `/prefs`, `/lang` | S8–S12 | `views/settings/*.js` (M6) |
+| `#settings/fixed`, `/categories`, `/types`, `/prefs`, `/lang` | S8–S12 | `views/settings/*.svelte` (M6) |
 | `#settings/details` | S2 in edit mode | `views/Onboarding.svelte` (M1) |
 
 `main.ts` `guard(route, meta)` sends signed-out users to `#login`, then uses M1 `onboardingStep(meta)` to send unfinished users to S2 or S3, and everyone else to the requested route (default `#dashboard`).
@@ -142,7 +142,8 @@ flowchart LR
 |---|---|---|---|
 | M1 `auth/google.ts` | `ensureToken({interactive})` | M7 sync, M6 backup | Resolves an access token, or `null` when none can be had (never rejects; M1-LLD §3.1); token kept in memory only |
 | M1 `auth/google.ts` | `invalidateToken()` | M7 sync | Drops the cached token after a Drive 401 so the next `ensureToken` asks again |
-| M1 `auth/google.ts` | `signIn()`, `signOut()`, `revoke()`, `authState()` | M7 `main.ts`, M6 delete my data | ADR-006 |
+| M1 `auth/google.ts` | `signIn()`, `signOut()`, `authState()` | M7 `main.ts`, M6 delete my data | ADR-006 |
+| M1 `auth/google.ts` | `revoke(): Promise<void>` | M6 delete my data | GIS `oauth2.revoke` on the in-memory token, then drops it; never rejects; no-op without a token (ADR-006) |
 | M1 `domain/onboarding.ts` | `onboardingStep(meta)` | M7 `guard` | Returns `details`, `income` or `done` |
 | M3 `domain/budget.ts` | `budgetFor(meta, entries, ym)`, `fixedFor(meta, ym)` | M2, M5, M6 | Pure; plan with `limits`, `salary`, `flexible` |
 | M3 `domain/budget.ts` | `createInitialBudget(ym, income, categories)` | M1 S3 | Returns a `b-YYYY-MM` record; caller saves it |
@@ -152,13 +153,17 @@ flowchart LR
 | M4 `domain/entries.ts` | `loanState(entry, today)` | M2, M5 | `pending`, `overdue` or `settled`; `null` for entries that are not loans |
 | M4 `domain/entries.ts` | `loanTotals(allLive)` | M2 | `{ toReceive, toPay, net, nReceive, nPay, nextDue }`; `nextDue` = earliest due among open loans, else `null` (D-25) |
 | M6 `domain/settings.ts` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta()` | M1 (new account), M7 `SEED_IDS` test | Fixed seed ids (§5) |
-| M6 `domain/backup.ts` | `deleteMyData()` | M6 view | Order fixed by ADR-017 |
+| M6 `domain/settings.ts` | `catLabel(catId, categories)` | all views | Live category name, else translated "Uncategorised" (CAT-05) |
+| M6 `domain/settings.ts` | `buildSampleData(today, categories) → { entries, fixed }` | M6 S11, M2 empty state | Current and previous month of `today`; new ids; skips categories that are not live; caller only adds |
+| M6 `domain/backup.ts` | `deleteMyData({ sync, auth, local, sub })` | M6 view | `{ ok: true }` or `{ ok: false, step: 'token' \| 'drive' \| 'local', msg }`; `ensureToken` started before any await; a `null` token is a token failure; LLD order (ADR-017) |
 | M7 `store/local.ts` | `getMeta`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `deleteEntry`, `moveEntry` | all modules | Stamp, write, queue (L4) |
+| M7 `store/local.ts` | `putMany({ [list]: recs }, entries)` | M6 category / type save, sample data | Meta records and entries stamped and queued in one `readwrite` transaction, one `change` event; a failure writes neither |
 | M7 `store/local.ts` | `entriesBetween(from, to)`, `entriesInYear(y)`, `getEntry(id)` | M2–M6 | Live records only, except `getEntry` which also returns tombstones |
 | M7 `store/local.ts` | `insertIfAbsent(rec)` | M4 | One transaction; tombstone counts as present; no restamp |
 | M7 `store/local.ts` | `knownYears()`, `dataVersion()` | M2, M5 | Years on device or in Drive; change counter for caches |
 | M7 `store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `destroy` | M1, M6 | ADR-007 |
-| M7 `store/sync.ts` | `restore()`, `start()`, `stop()`, `now({interactive})` | M1, M6 | `restore` rejects on any Drive error; `{found:false}` only after a successful list |
+| M7 `store/sync.ts` | `restore()`, `start()`, `now({interactive})` | M1, M6 | `restore` rejects on any Drive error; `{found:false}` only after a successful list |
+| M7 `store/sync.ts` | `stop(): Promise<void>` | M6 delete my data, M7 `main.ts` | Timers and listeners off at once; resolves after the run in flight settles (errors swallowed); no further files are synced (ADR-017 step 3) |
 | M7 `store/sync.ts` | `ensureYears(years)` | M2, M5, M6 | Resolves `{ ok, missing, reason }`; never throws |
 | M7 `store/sync.ts` | `removeAll({interactive?})` | M6 delete my data | Deletes every file in `appDataFolder` (404 = removed); rejects with `DriveError` on any other failure |
 | M7 `store/sync.ts` | `mergeFile`, `applyMerged` (local) | M6 restore from file | Merge without restamping (ADR-016, ADR-018) |
@@ -197,7 +202,7 @@ flowchart LR
 | M3 Budget Planner | `domain/budget.ts`, `views/Budget.svelte` | [M3-LLD.md](M3-LLD.md) |
 | M4 Financial Tracker | `domain/entries.ts`, `domain/fixed.ts`, `views/Tracker.svelte` | [M4-LLD.md](M4-LLD.md) |
 | M5 Reports | `domain/reports.ts`, `export/pdf.ts`, `export/excel.ts`, `views/Reports.svelte` | [M5-LLD.md](M5-LLD.md) |
-| M6 Settings | `domain/settings.ts`, `domain/backup.ts`, `views/settings/*.js` | [M6-LLD.md](M6-LLD.md) |
+| M6 Settings | `domain/settings.ts`, `domain/backup.ts`, `views/settings/*.svelte` | [M6-LLD.md](M6-LLD.md) |
 | M7 Platform, Storage & Sync | `main.ts`, `config.ts`, `store/*`, `i18n/*`, `ui/*`, `sw.js`, PWA and hosting files | [M7-LLD.md](M7-LLD.md) |
 
 Related: [Overall HLD](../HLD/PaisaFlow-Overall-HLD.md) · [ADR index](../ADR/index.md) · [Test Spec index](../Test-Spec/index.md).
