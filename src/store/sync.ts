@@ -182,15 +182,17 @@ function fail(e: unknown): boolean {
 let running: Promise<void> | null = null;
 const again = new Set<string>();
 let againInteractive = false;
+let halted = false; // stop() during a run: finish the current file batch, start no more
 
 // Single-flight: files asked for during a run are synced when it ends; one token per run; files one at a time.
 function run(files: string[], interactive = false): Promise<void> {
   for (const f of files) again.add(f);
   againInteractive ||= interactive;
   if (running) return running;
+  halted = false;
   running = (async () => {
     try {
-      while (again.size) {
+      while (again.size && !halted) {
         const fs = [...again], ia = againInteractive;
         again.clear();
         againInteractive = false;
@@ -280,12 +282,17 @@ export function start(): void {
   void pull();
 }
 
-export function stop(): void {
+// Resolves once the run in flight has settled (ADR-017 step 3: wait for the upload in flight); never rejects.
+export function stop(): Promise<void> {
   started = false;
   clearTimeout(retryTimer);
   clearTimeout(debounce);
   clearInterval(pullTimer);
   offs.splice(0).forEach((off) => off());
+  again.clear();
+  if (!running) return Promise.resolve();
+  halted = true;
+  return running.catch(() => {});
 }
 
 export function schedule(): void {

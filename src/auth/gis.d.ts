@@ -22,6 +22,7 @@ declare global {
           error_callback?: (e: { type: string }) => void;
         }): TokenClient;
         hasGrantedAllScopes(resp: TokenResponse, ...scopes: string[]): boolean;
+        revoke(token: string, done: () => void): void;
       };
     };
   };

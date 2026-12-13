@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from './settings.ts';
-import { buildBackup, backupFileName, parseBackup } from './backup.ts';
+import { buildBackup, backupFileName, parseBackup, deleteMyData, DRIVE_FAIL, type DeleteDeps } from './backup.ts';
 
 const rec = { updatedAt: 5, deviceId: 'd-a', deleted: false };
 const live: Entry = { id: 'e1', date: '2026-12-10', typeId: 't-exp', kind: 'expense', catId: 'c-food', amount: 450, note: 'Dinner', ...rec };
@@ -56,5 +56,49 @@ describe('buildBackup / backupFileName / parseBackup', () => {
     expect(r.data.entries).toEqual([tomb]);
     expect(r.skipped).toBe(7);
     expect(r.counts.entries).toBe(0);
+  });
+});
+
+type Fail = Partial<Record<'token' | 'nullToken' | 'removeAll' | 'destroy' | 'revoke', boolean>>;
+function fakes(log: string[], fail: Fail = {}): DeleteDeps {
+  const step = async (name: string, bad?: boolean) => { log.push(name); if (bad) throw new Error(name + ' failed'); };
+  return {
+    sub: '1',
+    auth: {
+      ensureToken: (o) => { log.push('ensureToken'); expect(o).toEqual({ interactive: true });
+        return fail.token ? Promise.reject(new Error('x')) : Promise.resolve(fail.nullToken ? null : 'tok'); },
+      revoke: (t) => step('revoke:' + t, fail.revoke),
+    },
+    sync: { stop: () => step('stop'), start: () => void log.push('start'), removeAll: () => step('removeAll', fail.removeAll) },
+    local: { destroy: (sub) => step('destroy:' + sub, fail.destroy), clearBootSub: () => void log.push('clearBootSub') },
+  };
+}
+
+describe('deleteMyData (ADR-017, M6-LLD §4.5)', () => {
+  it('TC-M6-019 order, revoke failure ignored', async () => {
+    const log: string[] = [];
+    const p = deleteMyData(fakes(log));
+    expect(log).toEqual(['ensureToken']); // started before any await (user gesture)
+    expect(await p).toEqual({ ok: true });
+    expect(log).toEqual(['ensureToken', 'stop', 'removeAll', 'destroy:1', 'clearBootSub', 'revoke:tok']);
+    expect(await deleteMyData(fakes([], { revoke: true }))).toEqual({ ok: true });
+  });
+
+  it('TC-M6-020 (a) token rejects (b) removeAll throws (c) destroy throws', async () => {
+    let log: string[] = [];
+    expect(await deleteMyData(fakes(log, { token: true }))).toEqual({ ok: false, step: 'token', msg: DRIVE_FAIL });
+    expect(log).toEqual(['ensureToken']);
+    log = [];
+    expect(await deleteMyData(fakes(log, { removeAll: true }))).toEqual({ ok: false, step: 'drive', msg: DRIVE_FAIL });
+    expect(log).toEqual(['ensureToken', 'stop', 'removeAll', 'start']);
+    log = [];
+    expect(await deleteMyData(fakes(log, { destroy: true }))).toEqual({ ok: false, step: 'local', msg: 'destroy:1 failed' });
+    expect(log).toEqual(['ensureToken', 'stop', 'removeAll', 'destroy:1']); // sync stays stopped
+  });
+
+  it('TC-M6-020 RF1 ensureToken resolves null → step token, nothing stopped', async () => {
+    const log: string[] = [];
+    expect(await deleteMyData(fakes(log, { nullToken: true }))).toEqual({ ok: false, step: 'token', msg: DRIVE_FAIL });
+    expect(log).toEqual(['ensureToken']);
   });
 });

@@ -103,3 +103,26 @@ describe('ensureToken / invalidateToken (M7 bridge)', () => {
     expect(requests).toHaveLength(2);
   });
 });
+
+describe('revoke (M6 Delete my data, ADR-006)', () => {
+  beforeEach(() => vi.unstubAllGlobals());
+  it('TC-M6-019 revoke() calls GIS revoke with the in-memory token, then drops it', async () => {
+    const revoke = vi.fn((_t: string, cb: () => void) => cb());
+    let n = 0;
+    const google = { accounts: { oauth2: {
+      initTokenClient: (cfg: { callback: (r: object) => void }) => ({ requestAccessToken: () => cfg.callback({ access_token: 't' + ++n, expires_in: 3600 }) }),
+      hasGrantedAllScopes: () => true, revoke,
+    } } };
+    vi.stubGlobal('google', google);
+    vi.stubGlobal('window', { google });
+    vi.stubGlobal('navigator', { onLine: true });
+    const auth = await freshAuth();
+    expect(await auth.ensureToken()).toBe('t1');
+    await auth.revoke();
+    expect(revoke).toHaveBeenCalledWith('t1', expect.any(Function));
+    expect(await auth.ensureToken()).toBe('t2'); // token dropped
+    await auth.revoke();
+    await auth.revoke(); // no token: GIS not called again
+    expect(revoke).toHaveBeenCalledTimes(2);
+  });
+});

@@ -380,6 +380,28 @@ describe('scheduling and back-off', () => {
 });
 
 describe('restore, ensureYears, removeAll', () => {
+  it('TC-M6-019 stop resolves only after the current run settles, then nothing more is sent', async () => {
+    drive.put(E26, efile(2026));
+    const { local, sync } = await device();
+    await local.putEntry(ent('e-1'));
+    let release!: () => void;
+    auth.ensureToken.mockImplementationOnce(() => new Promise((r) => { release = () => r('tok'); }));
+    sync.start();
+    await flush();
+    let stopped = false;
+    const p = sync.stop().then(() => { stopped = true; });
+    await flush();
+    expect(stopped).toBe(false);
+    await local.putEntry(ent('e-2')); // queued during the run: must not be sent after stop
+    release();
+    await p;
+    expect(stopped).toBe(true);
+    const n = drive.calls.length;
+    await advance(600_000);
+    expect(drive.calls.length).toBe(n);
+    await expect(sync.stop()).resolves.toBeUndefined(); // nothing in flight
+  });
+
   it('TC-M7-116 / TC-M7-P05 restore downloads 2024–2026, 2024 loan present; ensureYears([2024]) no request', async () => {
     drive.put(META, metaFile());
     drive.put('paisaflow-entries-2024.json', efile(2024, [ent('loan-1', '2024-03-01', { kind: 'receivable', person: 'Ravi', status: 'open', updatedAt: 9, deviceId: 'd-x' })]));

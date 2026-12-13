@@ -76,3 +76,27 @@ export async function restoreBackup(data: BackupData, local: RestoreLocal, sync:
   for (const f of files) await local.queue(f); // applyMerged does not queue
   return { entries: n, files };
 }
+
+export const DRIVE_FAIL = 'Could not delete your Google Drive copy. Check your connection and try again.';
+export interface DeleteDeps {
+  sync: { stop(): Promise<void> | void; start(): void; removeAll(): Promise<void> };
+  // the real zero-arg auth.revoke() is assignable
+  auth: { ensureToken(o: { interactive: boolean }): Promise<string | null>; revoke(token: string): Promise<void> };
+  local: { destroy(sub: string): Promise<void>; clearBootSub(): void };
+  sub: string;
+}
+
+// §4.5 (ADR-017; LLD order: clearBootSub before revoke). Call straight from the tap: ensureToken starts before any await.
+export function deleteMyData(d: DeleteDeps): Promise<{ ok: true } | { ok: false; step: 'token' | 'drive' | 'local'; msg: string }> {
+  const tokenP = d.auth.ensureToken({ interactive: true }).catch(() => null);
+  return (async () => {
+    const token = await tokenP;
+    if (!token) return { ok: false, step: 'token', msg: DRIVE_FAIL } as const; // nothing stopped or deleted
+    await d.sync.stop(); // waits for an upload in flight
+    try { await d.sync.removeAll(); } catch { d.sync.start(); return { ok: false, step: 'drive', msg: DRIVE_FAIL } as const; }
+    try { await d.local.destroy(d.sub); } catch (e) { return { ok: false, step: 'local', msg: e instanceof Error ? e.message : String(e) } as const; }
+    d.local.clearBootSub();
+    await d.auth.revoke(token).catch(() => {});
+    return { ok: true } as const;
+  })();
+}

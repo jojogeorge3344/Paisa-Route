@@ -40,7 +40,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 7. revoke() and Delete my data runner (plan Task 7)
 
-- [ ] 7.1 Precondition: `ensureToken` exists in `src/auth/google.ts`. Add `revoke()` to `src/auth/google.ts` and `revoke(token, done)` to `src/auth/gis.d.ts`; drop `revoke` from the `shortcut:` comment.
+- [x] 7.1 Precondition: `ensureToken` exists in `src/auth/google.ts`. Add `revoke()` to `src/auth/google.ts` and `revoke(token, done)` to `src/auth/gis.d.ts`; drop `revoke` from the `shortcut:` comment.
   - Test: `src/auth/google.test.ts`. Verify: `npx vitest run src/auth/google.test.ts` passes.
   - Covers "Delete my data run" (revoke); ADR-006; Overall LLD §7.
   - Also make `stop()` in `src/store/sync.ts` return the in-flight run (errors swallowed), clear pending files and stop the `again` loop when not started (C4).
