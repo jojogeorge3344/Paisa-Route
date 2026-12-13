@@ -20,7 +20,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 5. Read API and sync helpers (plan Task 5)
 
-- [ ] 5.1 Add `entriesBetween`, `knownYears`, `dataVersion`, `fileSnapshot`, `applyMerged`, `clearOutbox` to `src/store/local.ts`. Test: `src/store/local.test.ts` green. Covers local-store "Read API for reports", "Apply merged file"; TC-M7-011, 028, 036, 037, 038, 041.
+- [x] 5.1 Add `entriesBetween`, `knownYears`, `dataVersion`, `fileSnapshot`, `applyMerged`, `clearOutbox` to `src/store/local.ts`. Test: `src/store/local.test.ts` green. Covers local-store "Read API for reports", "Apply merged file"; TC-M7-011, 028, 036, 037, 038, 041.
 
 ## 6. Drive REST client and mock Drive (plan Task 6)
 

@@ -1,6 +1,7 @@
 // M7 local store (M7-LLD §4): the only writer (L4). IndexedDB `paisaflow-<sub>` + memory copies.
 // Every write: stamp → one readwrite transaction (data, device, outbox) → memory → emit 'change'.
-import { META_FILE, entriesFile } from '../config.ts';
+import { META_FILE, SCHEMA, entriesFile, yearOfFile } from '../config.ts';
+import { mergeOne, type MetaFile, type EntriesFile } from './sync.ts';
 
 export interface Rec { id: string; updatedAt: number; deviceId: string; deleted: boolean }
 export type Entry = Rec & {
@@ -252,4 +253,69 @@ export async function clearOutbox(file: string, seqAtStart: number | null): Prom
   if (seqAtStart == null || outbox.get(file) !== seqAtStart) return;
   await tx(['outbox'], (t) => t.objectStore('outbox').delete(file));
   if (outbox.get(file) === seqAtStart) outbox.delete(file);
+}
+
+// ---------- read API (§4.5) and sync helpers (§4.4) ----------
+const byDateId = (a: Entry, b: Entry) => (a.date + a.id < b.date + b.id ? -1 : a.date + a.id > b.date + b.id ? 1 : 0);
+
+export const entriesBetween = (from: string, to: string): Entry[] =>
+  [...entries.values()].filter((e) => !e.deleted && e.date >= from && e.date <= to).sort(byDateId);
+
+export function knownYears(): number[] {
+  const ys = new Set<number>([new Date().getFullYear()]);
+  for (const e of entries.values()) ys.add(+e.date.slice(0, 4));
+  for (const n of Object.keys(device?.fileIds ?? {})) { const y = yearOfFile(n); if (y) ys.add(y); }
+  return [...ys].sort((a, b) => a - b);
+}
+
+export const dataVersion = (): number => version;
+
+export function fileSnapshot(name: string): MetaFile | EntriesFile | null {
+  if (name === META_FILE) return meta ? { schema: SCHEMA, ...meta } : null;
+  const year = yearOfFile(name);
+  if (!year) return null;
+  return { schema: SCHEMA, year, entries: [...entries.values()].filter((e) => e.date.startsWith(year + '-')) };
+}
+
+// Writes only records where the incoming one wins against the *current* stored record (TC-M7-028).
+// Never stamps, never queues: callers that need an upload call queue(name) themselves.
+export async function applyMerged(name: string, merged: MetaFile | EntriesFile): Promise<void> {
+  let maxT = 0;
+  const seen = (r: { updatedAt?: number } | null | undefined) => { maxT = Math.max(maxT, r?.updatedAt ?? 0); };
+  let next: Meta | null = null;
+  const put: Entry[] = [];
+  if ('entries' in merged) {
+    for (const r of merged.entries) {
+      seen(r);
+      const cur = entries.get(r.id);
+      if (mergeOne(cur, r) !== cur) put.push(r);
+    }
+  } else {
+    const m: Meta = { ...(meta ?? emptyMeta()) };
+    let wrote = false;
+    for (const k of ['profile', 'prefs'] as const) {
+      seen(merged[k]);
+      if (merged[k] && mergeOne(m[k], merged[k]) !== m[k]) { (m[k] as unknown) = merged[k]; wrote = true; }
+    }
+    for (const k of ['types', 'categories', 'fixed', 'budgets'] as const) {
+      const list = [...m[k]] as Rec[];
+      for (const r of (merged[k] ?? []) as Rec[]) {
+        seen(r);
+        const i = list.findIndex((x) => x.id === r.id);
+        if (mergeOne(list[i], r) !== list[i]) { if (i < 0) list.push(r); else list[i] = r; wrote = true; }
+      }
+      (m[k] as Rec[]) = list;
+    }
+    if (wrote) next = m;
+  }
+  const d = { ...getDevice(), lastSeen: Math.max(getDevice().lastSeen, maxT) };
+  await tx(['meta', 'entries', 'device'], (t) => {
+    if (next) t.objectStore('meta').put(next, 'meta');
+    for (const r of put) t.objectStore('entries').put(r);
+    t.objectStore('device').put(d, 'device');
+  });
+  if (device) device.lastSeen = Math.max(device.lastSeen, d.lastSeen);
+  if (next) meta = next;
+  for (const r of put) entries.set(r.id, r);
+  if (next || put.length) emit('change', 'sync');
 }

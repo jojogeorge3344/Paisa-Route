@@ -182,3 +182,83 @@ describe('stamping and writes', () => {
     expect(local.getMeta()!.prefs!.lang).toBe('ml');
   });
 });
+
+describe('read API and sync helpers', () => {
+  beforeEach(async () => { await local.open('A'); });
+  const efile = (es: ReturnType<typeof ent>[]) => ({ schema: 1, year: 2026, entries: es });
+
+  it('TC-M7-036 entriesBetween("2026-12-01","2026-12-31") → the two live Dec entries, sorted, inclusive', async () => {
+    await local.putEntry(ent('e-c', '2026-12-31'));
+    await local.putEntry(ent('e-a', '2026-11-30'));
+    await local.putEntry(ent('e-b', '2026-12-01'));
+    await local.putEntry(ent('e-d', '2026-12-15'));
+    await local.deleteEntry('e-d');
+    expect(local.entriesBetween('2026-12-01', '2026-12-31').map((e) => e.id)).toEqual(['e-b', 'e-c']);
+  });
+
+  it('TC-M7-037 knownYears = [2023, 2025, 2026]', async () => {
+    await local.putEntry(ent('e-1', '2026-03-01'));
+    await local.saveDevice({ fileIds: { 'paisaflow-entries-2023.json': 'a', 'paisaflow-entries-2025.json': 'b', 'paisaflow-meta.json': 'm' } });
+    expect(local.knownYears()).toEqual([2023, 2025, 2026]);
+  });
+
+  it('TC-M7-038 dataVersion +1 put; same after false insert; +1 writing merge; same after no-op merge', async () => {
+    const v = local.dataVersion();
+    await local.putEntry(ent('e-1', '2026-12-01'));
+    expect(local.dataVersion()).toBe(v + 1);
+    await local.insertIfAbsent(ent('e-1', '2026-12-01'));
+    expect(local.dataVersion()).toBe(v + 1);
+    await local.applyMerged('paisaflow-entries-2026.json', efile([ent('e-2', '2026-12-02', { updatedAt: 10, deviceId: 'd-x' })]));
+    expect(local.dataVersion()).toBe(v + 2);
+    await local.applyMerged('paisaflow-entries-2026.json', efile([ent('e-2', '2026-12-02', { updatedAt: 10, deviceId: 'd-x' })]));
+    expect(local.dataVersion()).toBe(v + 2);
+  });
+
+  it('TC-M7-011 applyMerged updatedAt 9000, stamp at 4000 → 9001', async () => {
+    vi.setSystemTime(4000);
+    await local.applyMerged('paisaflow-entries-2026.json', efile([ent('e-2', '2026-12-02', { updatedAt: 9000, deviceId: 'd-x' })]));
+    expect(local.stamp({}).updatedAt).toBe(9001);
+  });
+
+  it('TC-M7-028 applyMerged with 7000 keeps local 8000', async () => {
+    await local.saveDevice({ lastSeen: 7999 });
+    vi.setSystemTime(1000);
+    await local.putEntry(ent('e-1', '2026-12-01', { amount: 8 }));
+    expect(local.getEntry('e-1')!.updatedAt).toBe(8000);
+    await local.applyMerged('paisaflow-entries-2026.json', efile([ent('e-1', '2026-12-01', { updatedAt: 7000, deviceId: 'd-x', amount: 7 })]));
+    expect(local.getEntry('e-1')).toMatchObject({ updatedAt: 8000, amount: 8 });
+  });
+
+  it('TC-M7-041 applyMerged(META_FILE) keeps 5000 / d-x; queue → outbox paisaflow-meta.json', async () => {
+    const cat = { id: 'c-x', name: 'X', typeId: 't-exp', updatedAt: 5000, deviceId: 'd-x', deleted: false };
+    await local.applyMerged('paisaflow-meta.json', { schema: 1, types: [], categories: [cat], fixed: [], budgets: [], prefs: { lang: 'ta', updatedAt: 3 } });
+    expect(await local.outboxFiles()).toEqual([]);
+    await local.queue('paisaflow-meta.json');
+    expect(local.getMeta()!.categories).toEqual([cat]);
+    expect(local.getMeta()!.prefs!.lang).toBe('ta');
+    expect((await local.outboxFiles()).map((o) => o.file)).toEqual(['paisaflow-meta.json']);
+    local.close();
+    await local.open('A');
+    expect(local.getMeta()!.categories).toEqual([cat]);
+  });
+
+  it('fileSnapshot: null meta → null; entries file includes tombstones of that year only', async () => {
+    expect(local.fileSnapshot('paisaflow-meta.json')).toBeNull();
+    await local.putEntry(ent('e-1', '2026-12-01'));
+    await local.putEntry(ent('e-2', '2025-12-01'));
+    await local.deleteEntry('e-1');
+    const s = local.fileSnapshot('paisaflow-entries-2026.json')!;
+    expect(s).toMatchObject({ schema: 1, year: 2026 });
+    expect((s as { entries: { id: string; deleted: boolean }[] }).entries.map((e) => [e.id, e.deleted])).toEqual([['e-1', true]]);
+  });
+
+  it('clearOutbox keeps the row when seq moved on', async () => {
+    await local.queue('paisaflow-meta.json');
+    const [{ seq }] = await local.outboxFiles();
+    await local.queue('paisaflow-meta.json');
+    await local.clearOutbox('paisaflow-meta.json', seq);
+    expect(await local.outboxFiles()).toHaveLength(1);
+    await local.clearOutbox('paisaflow-meta.json', (await local.outboxFiles())[0].seq);
+    expect(await local.outboxFiles()).toEqual([]);
+  });
+});
