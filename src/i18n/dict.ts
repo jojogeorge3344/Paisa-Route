@@ -604,7 +604,34 @@ const R: string[][] = [
 ["Note can be up to 120 characters"],
 ["Mark settled"],
 ["Search"],
+// --- M6 (M6-LLD §5), English only (D-01); *(proposed)* texts listed in Decisions.md
+["Delete fixed expense"],
+["Saved · added to the tracker: {n}"],
+["Delete “{name}”? Entries already added stay in your history; no new ones will be added."],
+["Delete category “{name}”?"],
+["Entries using it will show as “Uncategorised”."],
+["Delete type “{name}”?"],
+["“{name}” · categories: {n} · change their type first"],
+["Compact sidebar"],
+["Backup"],
+["Google Drive"],
+["Last backup"],
+["Not backed up yet"],
+["Back up now"],
+["Download a copy (JSON)"],
+["Restore from file"],
+["Backup file saved."],
+["Backup file saved. Older years not on this device are missing."],
+["This file is not a PaisaFlow backup"],
+["This backup belongs to a different Google account"],
+["Add back anything missing from this backup of {date}? Newer changes are kept."],
+["{k} damaged records will be skipped."],
+["Backup restored: {n} entries"],
+["Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first."],
+["Could not delete your Google Drive copy. Check your connection and try again."],
+["Try again"],
 ];
 
+export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist
 export const DICT: Record<string, Record<string, string>> = { ml: {}, hi: {}, kn: {}, ta: {}, de: {} };
 for (const r of R) ['ml', 'hi', 'kn', 'ta', 'de'].forEach((l, i) => { if (r[i + 1]) DICT[l][r[0]] = r[i + 1]; });

@@ -5,6 +5,11 @@
   import Placeholder from './ui/Placeholder.svelte';
   import Budget from './views/Budget.svelte';
   import Tracker from './views/Tracker.svelte';
+  import Lang from './views/settings/Lang.svelte';
+  import Fixed from './views/settings/Fixed.svelte';
+  import Categories from './views/settings/Categories.svelte';
+  import Types from './views/settings/Types.svelte';
+  import Prefs from './views/settings/Prefs.svelte';
   import Toast from './ui/Toast.svelte';
   import { currentRoute, onRender, render } from './main.ts';
   import { getMeta } from './store/local.ts';
@@ -14,6 +19,7 @@
   let v = $state(0);
   $effect(() => onRender(() => v++));
   const route = $derived.by(() => { void v; return currentRoute(); });
+  const base = $derived(route.split('?')[0]);
   const meta = $derived.by(() => { void v; return getMeta(); });
   const onboarded = $derived(onboardingStep(meta) === 'done');
   const look = $derived.by(() => { void v; return getLang() + document.documentElement.dataset.theme; });
@@ -25,7 +31,14 @@
       <div class="center"><Login onSignedIn={() => render()} /></div>
     {:else if onboarded}
       <Shell {route} {meta}>
-        {#if route.split('?')[0] === '#budget'}<Budget {route} {meta} />{:else if route.split('?')[0] === '#tracker'}<Tracker {route} {meta} />{:else}<Placeholder {route} />{/if}
+        {#if base === '#budget'}<Budget {route} {meta} />
+        {:else if base === '#tracker'}<Tracker {route} {meta} />
+        {:else if base === '#settings/fixed'}<Fixed {meta} />
+        {:else if base === '#settings/categories'}<Categories {meta} />
+        {:else if base === '#settings/types'}<Types {meta} />
+        {:else if base === '#settings/prefs'}<Prefs {meta} />
+        {:else if base === '#settings/lang'}<Lang />
+        {:else}<Placeholder {route} />{/if}
       </Shell>
     {:else}
       <div class="center"><Placeholder {route} /></div>

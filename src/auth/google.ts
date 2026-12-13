@@ -1,7 +1,7 @@
 // M1 auth: Google Identity Services token client (M1-LLD §3.1, ADR-006).
 // The access token lives in this module's memory only: never localStorage, cookies or IndexedDB.
-// shortcut: minimal ensureToken/invalidateToken for M7 sync (D-12); renewInteractive and revoke
-// arrive with M1 plan Task 4.
+// shortcut: minimal ensureToken/invalidateToken for M7 sync (D-12); renewInteractive
+// arrives with M1 plan Task 4.
 import { GOOGLE_CLIENT_ID, SCOPES, DRIVE_SCOPE } from '../config.ts';
 import type { TokenResponse } from './gis.d.ts';
 
@@ -105,4 +105,12 @@ export function authState() {
 export function signOut() {
   invalidateToken();
   user = null;
+}
+
+// M6 Delete my data only (M1-LLD §3.1): revoke the grant at Google, then forget the token. Never rejects.
+export function revoke(): Promise<void> {
+  const tok = token;
+  invalidateToken();
+  if (!tok || !window.google?.accounts?.oauth2?.revoke) return Promise.resolve();
+  return new Promise((resolve) => { try { google.accounts.oauth2.revoke(tok, () => resolve()); } catch { resolve(); } });
 }

@@ -16,7 +16,7 @@ export type Profile = Stamped & {
 export type Theme = 'light' | 'dark' | 'auto';
 export type Prefs = Stamped & { lang?: string; theme?: Theme; currency?: string; miniSidebar?: boolean };
 export type TypeRec = Rec & { name: string; kind: string; color?: string };
-export type Category = Rec & { name: string; typeId: string; kind?: string; grp?: string; pct?: number; color?: string };
+export type Category = Rec & { name: string; typeId: string; kind?: string; grp?: string | null; pct?: number; color?: string };
 export type Fixed = Rec & { name: string; catId: string; amount: number; day: number; from: string; until: string | null; active: boolean };
 export type Budget = Rec & { ym: string; salary: number; w: Record<string, number> };
 export interface Meta {
@@ -83,7 +83,12 @@ function tx(stores: string[], fn: (t: IDBTransaction) => void): Promise<void> {
     t.onerror = () => rej(t.error);
     t.onabort = () => rej(t.error ?? new Error('Transaction aborted'));
   });
-  fn(t);
+  try {
+    fn(t);
+  } catch (e) { // e.g. a record without a key: abort so nothing already put in this transaction commits
+    t.abort();
+    return done.then(() => { throw e; }, () => { throw e; });
+  }
   return done;
 }
 
@@ -207,6 +212,29 @@ async function writeEntries(recs: Entry[]) {
 }
 
 export const putEntry = (rec: Entry) => writeEntries([stamp(rec)]);
+
+// M6 cascades (M6-LLD §5.2, §6): meta records and entries stamped and queued in one transaction, one change event.
+export async function putMany(recs: { [L in MetaList]?: Meta[L][number][] }, es: Entry[] = []): Promise<void> {
+  const m = meta ?? emptyMeta();
+  let next: Meta | null = null;
+  for (const k of LISTS) {
+    const add = (recs[k] ?? []).map((r) => stamp(r as Rec));
+    if (!add.length) continue;
+    const ids = new Set(add.map((r) => r.id));
+    next = { ...(next ?? m), [k]: [...((next ?? m)[k] as Rec[]).filter((r) => !ids.has(r.id)), ...add] };
+  }
+  const ents = es.map(stamp);
+  await tx(['meta', 'entries', 'device', 'outbox'], (t) => {
+    for (const r of ents) t.objectStore('entries').put(r);
+    if (next) t.objectStore('meta').put(next, 'meta');
+    t.objectStore('device').put(device, 'device');
+    if (next) queueIn(t, META_FILE);
+    for (const f of new Set(ents.map(fileOf))) queueIn(t, f);
+  });
+  if (next) meta = next;
+  for (const r of ents) entries.set(r.id, r);
+  emit('change');
+}
 
 export async function deleteEntry(id: string): Promise<void> {
   const cur = entries.get(id);
