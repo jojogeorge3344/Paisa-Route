@@ -28,7 +28,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 7. i18n (plan Task 7)
 
-- [ ] 7.1 Create `src/i18n/dict.ts` (mockup `R` array plus the ten §7.1 keys in English) and `src/i18n/translate.ts` (`LANGS`, `getLang`, `setLangLocal`, `setLang`, `t`, `translateDOM`, `names`, `ymLabel`, `dLabel`, `money`, `relTime`); add `jsdom` to `package.json`; record the ten keys in the `Decisions.md` Translation backlog (D-01). Test: `src/i18n/translate.test.ts` green. Covers i18n all requirements; TC-M7-018, 030–033; OP-M7-7, OP-M7-10; QA TC-M7-N10, P07, P08 (unit).
+- [x] 7.1 Create `src/i18n/dict.ts` (mockup `R` array plus the ten §7.1 keys in English) and `src/i18n/translate.ts` (`LANGS`, `getLang`, `setLangLocal`, `setLang`, `t`, `translateDOM`, `names`, `ymLabel`, `dLabel`, `money`, `relTime`); add `jsdom` to `package.json`; record the ten keys in the `Decisions.md` Translation backlog (D-01). Test: `src/i18n/translate.test.ts` green. Covers i18n all requirements; TC-M7-018, 030–033; OP-M7-7, OP-M7-10; QA TC-M7-N10, P07, P08 (unit).
 
 ## 8. M1 bridge (plan Task 8)
 

@@ -98,6 +98,16 @@ Each module's final task appends its untranslated keys here (key · module · la
 
 | Key | Module | Missing |
 |---|---|---|
+| Saved to Google Drive | M7 | ml, hi, kn, ta, de |
+| Saving… | M7 | ml, hi, kn, ta, de |
+| Offline: changes saved on this phone | M7 | ml, hi, kn, ta, de |
+| Tap to back up to Google Drive | M7 | ml, hi, kn, ta, de |
+| Backup failed, retrying | M7 | ml, hi, kn, ta, de |
+| Your Google Drive is full; backup paused | M7 | ml, hi, kn, ta, de |
+| just now | M7 | ml, hi, kn, ta, de |
+| {n} min ago | M7 | ml, hi, kn, ta, de |
+| {n} h ago | M7 | ml, hi, kn, ta, de |
+| Menu | M7 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 
