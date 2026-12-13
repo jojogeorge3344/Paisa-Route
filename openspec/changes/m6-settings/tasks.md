@@ -28,7 +28,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 5. Backup file: build, name, parse (plan Task 5)
 
-- [ ] 5.1 Create `src/domain/backup.ts` with `BackupData`, `buildBackup`, `backupFileName`, `parseBackup` (non-array lists → `[]`, `isRealDate`, dateless tombstone skipped per D-29).
+- [x] 5.1 Create `src/domain/backup.ts` with `BackupData`, `buildBackup`, `backupFileName`, `parseBackup` (non-array lists → `[]`, `isRealDate`, dateless tombstone skipped per D-29).
   - Test: `src/domain/backup.test.ts`. Verify: `npx vitest run src/domain/backup.test.ts` passes.
   - Covers "Download backup" (round trip), "Restore file checks"; TC-M6-015, 016, 017, 018; QA TC-M6-N09, N10; ADR-016; OP-M6-12; Review Focus 3.
 
