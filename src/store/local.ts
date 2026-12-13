@@ -1,0 +1,148 @@
+// M7 local store (M7-LLD §4): the only writer (L4). IndexedDB `paisaflow-<sub>` + memory copies.
+// Every write: stamp → one readwrite transaction (data, device, outbox) → memory → emit 'change'.
+
+export interface Rec { id: string; updatedAt: number; deviceId: string; deleted: boolean }
+export type Entry = Rec & {
+  date: string; typeId?: string; kind?: string; catId?: string | null; amount: number; note?: string;
+  fixedId?: string | null; person?: string | null; due?: string | null; status?: string | null; settledOn?: string | null;
+};
+type Stamped = { updatedAt?: number; deviceId?: string; deleted?: boolean };
+export type Profile = Stamped & {
+  sub?: string; email?: string; name?: string; picture?: string; job?: string; phoneCc?: string; phone?: string;
+  monthlyIncome?: number; onboardedAt?: string;
+};
+export type Theme = 'light' | 'dark' | 'auto';
+export type Prefs = Stamped & { lang?: string; theme?: Theme; currency?: string; miniSidebar?: boolean };
+export type TypeRec = Rec & { name: string; kind: string; color?: string };
+export type Category = Rec & { name: string; typeId: string; kind?: string; grp?: string; pct?: number; color?: string };
+export type Fixed = Rec & { name: string; catId: string; amount: number; day: number; from: string; until: string | null; active: boolean };
+export type Budget = Rec & { ym: string; salary: number; w: Record<string, number> };
+export interface Meta {
+  profile?: Profile; prefs?: Prefs; types: TypeRec[]; categories: Category[]; fixed: Fixed[]; budgets: Budget[];
+  sync?: { lastWriter: string; writtenAt: number };
+}
+export type MetaList = 'types' | 'categories' | 'fixed' | 'budgets';
+export interface Boot { sub: string | null; lang: string; theme: Theme }
+export interface Device {
+  deviceId: string; sub: string; fileIds: Record<string, string>; lastSync: Record<string, number>; lastPull: number; lastSeen: number;
+}
+
+const BOOT = 'paisaflow-boot';
+const THEMES: Theme[] = ['light', 'dark', 'auto'];
+
+// ---------- boot pointer (OP-M7-1): { sub, lang, theme } only, never a token ----------
+export function getBoot(): Boot {
+  try {
+    const v = JSON.parse(localStorage.getItem(BOOT) ?? 'null');
+    if (v && typeof v === 'object') {
+      return { sub: typeof v.sub === 'string' ? v.sub : null, lang: typeof v.lang === 'string' ? v.lang : 'en',
+        theme: THEMES.includes(v.theme) ? v.theme : 'auto' };
+    }
+  } catch { /* corrupt or unavailable → defaults (§10) */ }
+  return { sub: null, lang: 'en', theme: 'auto' };
+}
+
+export function setBoot(p: Partial<Boot>): void {
+  const b = { ...getBoot(), ...p };
+  try { localStorage.setItem(BOOT, JSON.stringify({ sub: b.sub, lang: b.lang, theme: b.theme })); } catch { /* private mode */ }
+}
+
+export const clearBootSub = () => setBoot({ sub: null });
+
+// ---------- database and memory copies ----------
+let db: IDBDatabase | null = null;
+let meta: Meta | null = null;
+let device: Device | null = null;
+const entries = new Map<string, Entry>();
+const outbox = new Map<string, number>();
+let counter = 0;
+let version = 0;
+
+type Ev = 'change' | 'versionchange';
+const listeners: Record<Ev, Set<(src?: 'sync') => void>> = { change: new Set(), versionchange: new Set() };
+
+export function on(ev: Ev, fn: (src?: 'sync') => void): () => void {
+  listeners[ev].add(fn);
+  return () => listeners[ev].delete(fn);
+}
+
+function emit(ev: Ev, src?: 'sync') {
+  if (ev === 'change') version++;
+  for (const fn of [...listeners[ev]]) fn(src);
+}
+
+const req = <T>(r: IDBRequest<T>) => new Promise<T>((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+
+function tx(stores: string[], fn: (t: IDBTransaction) => void): Promise<void> {
+  if (!db) return Promise.reject(new Error('Database not open'));
+  const t = db.transaction(stores, 'readwrite');
+  const done = new Promise<void>((res, rej) => {
+    t.oncomplete = () => res();
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error ?? new Error('Transaction aborted'));
+  });
+  fn(t);
+  return done;
+}
+
+export async function open(sub: string): Promise<void> {
+  if (db && device?.sub === sub) return;
+  close();
+  const r = indexedDB.open('paisaflow-' + sub, 1);
+  r.onupgradeneeded = () => {
+    const d = r.result;
+    d.createObjectStore('meta');
+    d.createObjectStore('entries', { keyPath: 'id' }).createIndex('date', 'date');
+    d.createObjectStore('outbox', { keyPath: 'file' }); // one row per file (LLD §4.3 queue)
+    d.createObjectStore('device');
+  };
+  const conn = await req(r);
+  const t = conn.transaction(['meta', 'entries', 'outbox', 'device'], 'readonly');
+  const [m, es, ob, dev] = await Promise.all([
+    req(t.objectStore('meta').get('meta')), req(t.objectStore('entries').getAll()),
+    req(t.objectStore('outbox').getAll()), req(t.objectStore('device').get('device')),
+  ]);
+  db = conn;
+  db.onversionchange = () => { close(); emit('versionchange'); };
+  meta = (m as Meta | undefined) ?? null;
+  for (const e of es as Entry[]) entries.set(e.id, e);
+  for (const o of ob as { file: string; seq: number }[]) outbox.set(o.file, o.seq);
+  counter = Math.max(0, ...outbox.values());
+  device = (dev as Device | undefined) ?? null;
+  if (!device) {
+    device = { deviceId: 'd-' + crypto.randomUUID().slice(0, 8), sub, fileIds: {}, lastSync: {}, lastPull: 0, lastSeen: 0 };
+    await tx(['device'], (t2) => t2.objectStore('device').put(device, 'device'));
+  }
+}
+
+export function close(): void {
+  db?.close();
+  db = null;
+  meta = null;
+  device = null;
+  entries.clear();
+  outbox.clear();
+}
+
+export function destroy(sub: string): Promise<void> {
+  if (device?.sub === sub) close();
+  return new Promise((res, rej) => {
+    const r = indexedDB.deleteDatabase('paisaflow-' + sub);
+    r.onsuccess = () => res();
+    r.onerror = () => rej(r.error);
+    r.onblocked = () => setTimeout(res, 3000); // other tabs: delete completes when they close
+  });
+}
+
+export const getMeta = (): Meta | null => meta;
+
+export function getDevice(): Device {
+  if (!device) throw new Error('Database not open');
+  return device;
+}
+
+export async function saveDevice(p: Partial<Device>): Promise<void> {
+  const d = { ...getDevice(), ...p };
+  await tx(['device'], (t) => t.objectStore('device').put(d, 'device'));
+  if (device) device = d;
+}

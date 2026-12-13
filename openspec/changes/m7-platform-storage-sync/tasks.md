@@ -8,7 +8,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 2. Boot pointer and per-account database (plan Task 2)
 
-- [ ] 2.1 Create `src/store/local.ts` (boot pointer, `open`, `close`, `destroy`, `getMeta`, `getDevice`, `saveDevice`, `on`); add `fake-indexeddb` to `package.json`. Test: `src/store/local.test.ts` green. Covers local-store "Boot pointer", "One database per account", "Database deletion and versionchange"; TC-M7-035, 039 (local), 040; QA TC-M7-N07; Review Focus 5.
+- [x] 2.1 Create `src/store/local.ts` (boot pointer, `open`, `close`, `destroy`, `getMeta`, `getDevice`, `saveDevice`, `on`); add `fake-indexeddb` to `package.json`. Test: `src/store/local.test.ts` green. Covers local-store "Boot pointer", "One database per account", "Database deletion and versionchange"; TC-M7-035, 039 (local), 040; QA TC-M7-N07; Review Focus 5.
 
 ## 3. Stamping and writes (plan Task 3)
 
