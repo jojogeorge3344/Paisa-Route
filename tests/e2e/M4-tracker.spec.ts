@@ -218,6 +218,17 @@ test('Edit then Cancel leaves the entry unchanged', async ({ page }) => {
   expect(await getStored(page, 'e-1')).toMatchObject({ amount: 450 });
 });
 
+test('month arrows while editing keep the entry date', async ({ page }) => {
+  await openTracker(page, [ent({ id: 'e-mv', date: '2026-12-10', amount: 70 })]);
+  await row(page, 'e-mv').getByRole('button', { name: 'Edit entry' }).click();
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.getByRole('heading', { name: 'January 2027', exact: true })).toBeVisible();
+  await expect(form(page).getByLabel('Date', { exact: true })).toHaveValue('2026-12-10');
+  await form(page).getByRole('button', { name: 'Save changes' }).click();
+  await expect(toastText(page, 'Entry updated')).toBeVisible();
+  expect(await getStored(page, 'e-mv')).toMatchObject({ date: '2026-12-10', deleted: false });
+});
+
 test('TC-M4-104 TC-M4-P06 edit into next year moves the entry', async ({ page }) => {
   await openTracker(page, [ent({ id: 'e-dec30', date: '2026-12-30', amount: 800 })]);
   await row(page, 'e-dec30').getByRole('button', { name: 'Edit entry' }).click();
@@ -344,6 +355,15 @@ test('TC-M4-N10 / D-23 not before its day; posted on visibilitychange when the d
   await page.clock.setFixedTime(new Date(2026, 11, 5, 9));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(row(page, 'e-fix-f-1-2026-12')).toBeVisible();
+});
+
+test('a new day on visibilitychange moves today even when nothing posts', async ({ page }) => {
+  await openTracker(page);
+  const cal = page.locator('.cal');
+  await expect(cal.getByRole('button', { name: '13', exact: true })).toHaveAttribute('aria-current', 'date');
+  await page.clock.setFixedTime(new Date(2026, 11, 14, 9));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(cal.getByRole('button', { name: '14', exact: true })).toHaveAttribute('aria-current', 'date');
 });
 
 test('TC-M4-206 TC-M4-P14 offline add, edit, delete and settle reach Drive after reconnect', async ({ page, context }) => {

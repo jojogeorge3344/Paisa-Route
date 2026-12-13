@@ -99,7 +99,7 @@ export async function boot(): Promise<void> {
   addEventListener('hashchange', render);
   local.on('change', onChange);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && localToday() !== postedDay) runPostDue();
+    if (document.visibilityState === 'visible' && localToday() !== postedDay) { runPostDue(); render(); } // new day: refresh `today` even if nothing posts
   });
   if (!b.sub) return render();
   await local.open(b.sub);

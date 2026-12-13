@@ -40,8 +40,8 @@
   function onType(id: string) { form.typeId = id; form.catId = categoriesForType(meta, id)[0]?.id ?? ''; }
 
   // Every read is normalised first, so a restored 'pending' loan still counts as open (OP-M4-1).
-  const monthAll = $derived.by(() => { void v; return entriesBetween(ym + '-01', ym + '-31').map(normaliseStatus); });
   const allLive = $derived.by(() => { void v; return entriesBetween('0000-01-01', '9999-12-31').map(normaliseStatus); });
+  const monthAll = $derived(allLive.filter((e) => ymOf(e.date) === ym));
   const totals = $derived(monthTotals(monthAll, allLive, today));
   const shown = $derived(filterEntries(monthAll, filter, cats));
   const groups = $derived(groupByDay(shown));
@@ -58,7 +58,9 @@
   function setMonth(step: number) {
     const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + step, 1);
     ym = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-    pick(ym === ymOf(today) ? today : ym + '-01');
+    const d2 = ym === ymOf(today) ? today : ym + '-01';
+    if (editId) day = d2; // browsing months must not move the entry being edited
+    else pick(d2);
   }
   function pick(d: string) { day = d; form.date = d; }
 
