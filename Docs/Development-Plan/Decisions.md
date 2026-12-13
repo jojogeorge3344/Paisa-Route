@@ -110,6 +110,13 @@ Each module's final task appends its untranslated keys here (key · module · la
 | Menu | M7 | ml, hi, kn, ta, de |
 | Type {word} to confirm | M7 | ml, hi, kn, ta, de |
 | Couldn't save. Try again. | M3 | ml, hi, kn, ta, de |
+| Uncategorised | M4 | ml, hi, kn, ta, de |
+| Entry added | M4 | ml, hi, kn, ta, de |
+| Pick a date | M4 | ml, hi, kn, ta, de |
+| Enter a name | M4 | ml, hi, kn, ta, de |
+| Note can be up to 120 characters | M4 | ml, hi, kn, ta, de |
+| Mark settled | M4 | ml, hi, kn, ta, de |
+| Search | M4 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 
@@ -122,3 +129,7 @@ Each module's final task appends its untranslated keys here (key · module · la
 | "Couldn't save. Try again." | M3, M6 | D-30 |
 | "Could not delete your Google Drive copy. Check your connection and try again." | M6 | M6-LLD (proposed) |
 | OP-M5-6 missing-years note and idle note | M5 | M5-LLD (proposed) |
+| "Pick a date", "Enter a name", "Note can be up to 120 characters" | M4 | M4-LLD §3.3 (OP-M4-5) |
+| "Pending", "Entry added" | M4 | M4-LLD §5, HLD §5.1 (D-02) |
+| "Mark settled" (mockup has "Mark received" / "Mark paid") | M4 | M4-LLD §5, HLD §4.3, FRD |
+| "Search" (filter-row search box label; no doc gives one) | M4 | M4-LLD §5 Filter row |

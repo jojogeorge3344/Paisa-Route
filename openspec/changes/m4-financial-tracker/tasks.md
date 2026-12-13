@@ -94,7 +94,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 12. Full-module verification and traceability (plan Task 12)
 
-- [ ] 12.1 Run the checks:
+- [x] 12.1 Run the checks:
   - `npm run check` reports 0 errors.
   - `npm test` passes.
   - `npm run e2e` passes, with `M4-tracker.spec.ts`, `M3-budget.spec.ts`, `M7-shell.spec.ts` and `login.spec.ts` green.

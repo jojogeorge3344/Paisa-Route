@@ -9,8 +9,8 @@
 | File | Exports |
 |---|---|
 | `src/domain/entries.ts` | `newEntryId`, `yearOf`, `ymOf`, `categoriesForType`, `validateEntry`, `buildEntry`, `applyEdit`, `normaliseStatus`, `loanState`, `monthTotals`, `loanTotals`, `loanLists`, `groupByDay`, `filterEntries` |
-| `src/domain/fixed.ts` | `fixedEntryId`, `postDate`, `monthsToCheck`, `dueFixed`, `postDue`, `upcomingFixed` |
-| `src/views/Tracker.svelte` | `renderTracker(root, state)`, event handlers |
+| `src/domain/fixed.ts` | `localToday` (D-20), `fixedEntryId`, `postDate`, `monthsToCheck`, `dueFixed`, `postDue`, `upcomingFixed` |
+| `src/views/Tracker.svelte` | Svelte 5 component, props `{ route, meta }` (ADR-024, D-06) |
 
 ## 2. Data shapes
 
@@ -108,8 +108,8 @@ Per kind: open loans sorted by `due` ascending (no due date last), then settled 
 ### 3.11 `groupByDay(monthEntries) → [{ date, entries, spent }]`
 Days newest first; inside a day by `updatedAt` descending. `spent` = Σ expense of that day.
 
-### 3.12 `filterEntries(list, { typeId, catId, q }) → Entry[]`
-`typeId` / `catId` empty = all. `q` (trimmed, case-insensitive) matches note, person or category name. Filters change only the list, not the totals strip (TRK-07).
+### 3.12 `filterEntries(list, { typeId, catId, q }, categories) → Entry[]`
+`categories` supplies the names for the search (D-22). `typeId` / `catId` empty = all. `q` (trimmed, case-insensitive) matches note, person or category name. Filters change only the list, not the totals strip (TRK-07).
 
 ## 4. Functions — `domain/fixed.ts`
 
