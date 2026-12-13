@@ -22,7 +22,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 4. Cascades and seed merge behaviour (plan Task 4)
 
-- [ ] 4.1 Add `cascadeType` and `cascadeCategory` to `src/domain/settings.ts` (changed records only, new objects, loan kinds with no status → `'open'` via `normaliseStatus`); pin seed merge behaviour against the real `mergeOne` / `mergeFile`.
+- [x] 4.1 Add `cascadeType` and `cascadeCategory` to `src/domain/settings.ts` (changed records only, new objects, loan kinds with no status → `'open'` via `normaliseStatus`); pin seed merge behaviour against the real `mergeOne` / `mergeFile`.
   - Test: `src/domain/settings.test.ts`. Verify: `npx vitest run src/domain/settings.test.ts` passes.
   - Covers "Add and save category" (cascade), "Add and save type" (cascade), "Seed merge behaviour"; TC-M6-012, 013, 014, 108, 109; ADR-015, ADR-018.
 

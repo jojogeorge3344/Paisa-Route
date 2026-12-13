@@ -1,8 +1,10 @@
 // M6 settings rules (M6-LLD §2–§3). Pure: no DOM, no IndexedDB, no network.
 import { describe, it, expect } from 'vitest';
+import { mergeOne, mergeFile, type MetaFile } from '../store/sync.ts';
+import type { Entry } from '../store/local.ts';
 import { SEED_IDS } from '../config.ts';
 import { SEED_TYPES, SEED_CATEGORIES, seedMeta, BEHAV, CURRENCIES, splitTotal, catLabel, validateFixed, type FixedForm,
-  validateCategory, validateType, canDeleteType, type CategoryForm } from './settings.ts';
+  validateCategory, validateType, canDeleteType, type CategoryForm, cascadeType, cascadeCategory } from './settings.ts';
 
 const seed = seedMeta();
 
@@ -102,5 +104,39 @@ describe('validateCategory / validateType / canDeleteType', () => {
   it('TC-M6-010 TC-M6-N08 type in use', () => {
     expect(canDeleteType('t-exp', types, cats)).toEqual({ ok: false, msg: '“{name}” · categories: {n} · change their type first', vars: { name: 'Expense', n: 10 } });
     expect(canDeleteType('t-exp', types, cats.map((c) => ({ ...c, deleted: true })))).toEqual({ ok: true });
+  });
+});
+
+describe('cascades and seed merge (ADR-015, ADR-018)', () => {
+  const live = { updatedAt: 3, deviceId: 'd-a', deleted: false };
+  const t9c1d = { id: 't-9c1d', name: 'Rent out', kind: 'expense', color: '#123456', ...live };
+  const cat2b9e = { id: 'c-2b9e', name: 'Flat', typeId: 't-9c1d', kind: 'expense', grp: 'need', pct: 0, color: '#123456', ...live };
+  const ent = (p: Partial<Entry>): Entry => ({ id: 'e', date: '2026-12-01', typeId: 't-9c1d', kind: 'expense', catId: 'c-2b9e', amount: 100, status: null, ...live, ...p });
+  const e1 = ent({ id: 'e1' }), e2 = ent({ id: 'e2', catId: 'c-other' }), unrelated = ent({ id: 'e3', typeId: 't-exp', catId: 'c-food' });
+  it('TC-M6-012 cascadeType expense → payable', () => {
+    const r = cascadeType({ ...t9c1d, kind: 'payable' }, [cat2b9e, ...seed.categories], [e1, e2, unrelated, ent({ id: 'e4', deleted: true })]);
+    expect(r.cats).toEqual([{ ...cat2b9e, kind: 'payable' }]);
+    expect(r.entries).toEqual([{ ...e1, kind: 'payable', status: 'open' }, { ...e2, kind: 'payable', status: 'open' }]);
+    expect(e1.kind).toBe('expense'); // no mutation
+    expect(cascadeType(t9c1d, [cat2b9e], [e1])).toEqual({ cats: [], entries: [] });
+  });
+  it('TC-M6-013 cascadeCategory t-exp → t-inc', () => {
+    const food = { ...seed.categories.find((c) => c.id === 'c-food')!, typeId: 't-inc', kind: 'income' };
+    const a = ent({ id: 'a', typeId: 't-exp', catId: 'c-food' }), tomb = ent({ id: 'b', typeId: 't-exp', catId: 'c-food', deleted: true });
+    expect(cascadeCategory(food, [a, tomb, ent({ id: 'c', catId: 'c-rent' })])).toEqual([{ ...a, typeId: 't-inc', kind: 'income', status: null }]);
+    expect(cascadeCategory(food, [{ ...a, typeId: 't-inc', kind: 'income' }])).toEqual([]);
+  });
+  const food = seed.categories.find((c) => c.id === 'c-food')!;
+  it('TC-M6-014 seed tombstone beats re-seed', () =>
+    expect(mergeOne({ ...food, deleted: true, updatedAt: 5, deviceId: 'd-a' }, food)).toMatchObject({ deleted: true }));
+  const metaOf = (p: Partial<MetaFile> = {}): MetaFile => ({ schema: 1, ...seedMeta(), fixed: [], budgets: [], ...p });
+  it('TC-M6-108 rename beats seed', () => {
+    const a = metaOf({ categories: seedMeta().categories.map((c) => (c.id === 'c-food' ? { ...c, name: 'Groceries', updatedAt: 7, deviceId: 'd-a' } : c)) });
+    const m = mergeFile(metaOf(), a);
+    expect(m.categories.filter((c) => c.id === 'c-food')).toEqual([expect.objectContaining({ name: 'Groceries' })]);
+  });
+  it('TC-M6-109 two offline onboardings → 5 types, 16 categories', () => {
+    const m = mergeFile(metaOf(), metaOf());
+    expect([m.types.length, m.categories.length]).toEqual([5, 16]);
   });
 });

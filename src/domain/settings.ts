@@ -1,6 +1,6 @@
 // M6 settings rules (M6-LLD §2–§3, ADR-015). Pure (L2): data in, data out.
-import type { Category, Fixed, TypeRec } from '../store/local.ts';
-import type { Kind } from './entries.ts';
+import type { Category, Entry, Fixed, TypeRec } from '../store/local.ts';
+import { normaliseStatus, type Kind } from './entries.ts';
 import { isLive } from './budget.ts';
 import { t } from '../i18n/translate.ts';
 
@@ -104,3 +104,17 @@ export function canDeleteType(typeId: string, types: TypeRec[], categories: Cate
   if (live.length < 2) return { ok: false, msg: 'Keep at least one type' };
   return { ok: true };
 }
+
+// §3.8 (ADR-015 point 6): only changed records, as new objects; loan kinds get status 'open' (normaliseStatus).
+export function cascadeType(type: TypeRec, categories: Category[], entries: Entry[]): { cats: Category[]; entries: Entry[] } {
+  const mine = categories.filter((c) => isLive(c) && c.typeId === type.id), ids = new Set(mine.map((c) => c.id));
+  const cats = mine.filter((c) => c.kind !== type.kind).map((c) => ({ ...c, kind: type.kind }));
+  const es = entries.filter((e) => isLive(e) && e.kind !== type.kind && (e.typeId === type.id || ids.has(e.catId ?? '')))
+    .map((e) => normaliseStatus({ ...e, kind: type.kind }));
+  return { cats, entries: es };
+}
+
+// §3.9
+export const cascadeCategory = (cat: Category, entries: Entry[]): Entry[] =>
+  entries.filter((e) => isLive(e) && e.catId === cat.id && (e.typeId !== cat.typeId || e.kind !== cat.kind))
+    .map((e) => normaliseStatus({ ...e, typeId: cat.typeId, kind: cat.kind }));
