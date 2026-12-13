@@ -10,8 +10,8 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | M7 Platform, Storage & Sync | done | done (`m7-platform-storage-sync`) | done | done | done | done (Vitest 118/118) | done (Playwright 26 passed, 2 skipped by viewport) | done (GREEN, r1) | merged (#10) | — | — | done |
 | M3 Budget Planner | done | done (`m3-budget-planner`) | done | done | done | done (Vitest 160/160) | done (Playwright 64 passed, 2 skipped by viewport; M3 specs 38/38) | done (GREEN, r1) | merged (#11) | — | — | done |
-| M4 Financial Tracker | done | done (`m4-financial-tracker`) | done | done | done | done (Vitest 212/212) | done (Playwright 130 passed, 2 skipped by viewport; M4 specs 64/64) | done (GREEN, r1) | open | — | — | — |
-| M6 Settings | — | — | — | — | — | — | — | — | — | — | — | — |
+| M4 Financial Tracker | done | done (`m4-financial-tracker`) | done | done | done | done (Vitest 212/212) | done (Playwright 130 passed, 2 skipped by viewport; M4 specs 64/64) | done (GREEN, r1) | merged (#12) | — | — | done |
+| M6 Settings | done | done (`m6-settings`) | done | done | done | done (Vitest 359/359) | done (Playwright 214 passed, 2 skipped by viewport; M6 specs 80/80) | done (GREEN, r1) | open | — | — | — |
 | M1 Auth & Onboarding | — | — | — | — | — | — | — | — | — | — | — | — |
 | M2 Dashboard | — | — | — | — | — | — | — | — | — | — | — | — |
 | M5 Reports | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -19,6 +19,11 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 ## Notes
 
 Blockers, review findings and verification results per module, newest first.
+
+### M6 Settings
+
+- QA r1 GREEN: check 0 errors; Vitest 359/359; Playwright 214 passed, 2 skipped (M7 viewport), 0 failed; M6 e2e 80/80; all 50 TC-M6 IDs covered. pytest not run (backend/ unchanged).
+- Coverage gaps, non-blocking: "Not backed up yet" UI, S12 note text on screen, Type table 10-category count, hostile name typed directly in S9. Manual TC-M6-201..207 still need a manual pass.
 
 ### M4 Financial Tracker
 
