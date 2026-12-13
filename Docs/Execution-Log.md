@@ -8,7 +8,7 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 
 | Module | Requirements | Spec (OpenSpec change) | Arch review | Tasks | Code | Unit tests | E2E tests | QA | PR | Review fixes / replies | Final verify | Merge |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| M7 Platform, Storage & Sync | — | — | — | — | — | — | — | — | — | — | — | — |
+| M7 Platform, Storage & Sync | done | done (`m7-platform-storage-sync`) | done | done | done | done (Vitest 118/118) | done (Playwright 26 passed, 2 skipped by viewport) | done (GREEN, r1) | open | — | — | — |
 | M3 Budget Planner | — | — | — | — | — | — | — | — | — | — | — | — |
 | M4 Financial Tracker | — | — | — | — | — | — | — | — | — | — | — | — |
 | M6 Settings | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -19,3 +19,9 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 ## Notes
 
 Blockers, review findings and verification results per module, newest first.
+
+### M7 Platform, Storage & Sync
+
+- QA r1 GREEN: check 0 errors; Vitest 118/118; Playwright 26 passed, 2 skipped by viewport, 0 failed. pytest not run (backend/ unchanged).
+- Manual/device cases TC-M7-201..208, P09, P10 still need a person to run them.
+- pwa scenarios "Google calls never cached" and "Build has no CDN" checked by code reading and grepping dist/, not by an automated test.
