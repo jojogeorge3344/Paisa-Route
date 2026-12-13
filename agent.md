@@ -21,8 +21,9 @@ Start at the index files — they list every document in the folder, its module 
 - `Docs/Test-Spec/index.md`
 - `Docs/TDD/index.md`
 - `Docs/ADR/index.md`
+- `Docs/Testcase/README.md` (QA test cases; use the `MD/` files)
 
-Use them to find the right file; don't guess file names. Then read, in order: `Docs/LLD/M<n>-LLD.md`, `Docs/Test-Spec/M<n>-Test-Spec.md`, the module's open points in `Docs/TDD/PaisaFlow-Overall-TDD.md` §9, and the ADRs it cites. Cross-module function contracts are in `Docs/LLD/PaisaFlow-Overall-LLD.md` §7.
+Use them to find the right file; don't guess file names. Then read, in order: `Docs/LLD/M<n>-LLD.md`, `Docs/Test-Spec/M<n>-Test-Spec.md`, the module's QA cases `Docs/Testcase/MD/M<n>-*-Testcases.md`, the module's open points in `Docs/TDD/PaisaFlow-Overall-TDD.md` §9, and the ADRs it cites. Cross-module function contracts are in `Docs/LLD/PaisaFlow-Overall-LLD.md` §7.
 
 ## Source layout and ownership
 
@@ -75,6 +76,9 @@ src/views/login.js, onboarding.js (M1) · dashboard.js (M2) · budget.js (M3)
 - Integration tests: `fake-indexeddb`, mock Drive (the five Drive REST calls, can inject 401/403/404/429/500/network errors), fake `auth/google.js`.
 - No test calls real Google APIs.
 - IDs: `TC-M<n>-0xx` unit, `1xx` integration, `2xx` manual, `TC-SYS-nnn` system. Use the IDs from the Test Spec.
+- QA test cases (positive/negative, end to end) are in `Docs/Testcase/MD/` — one file per module, IDs `TC-M<n>-Pnn` / `TC-M<n>-Nnn` (never clash with Test-Spec ids).
+- Traceability: each QA case's **Spec Ref** column links it to Test-Spec ids (`TC-M<n>-nnn`), FRD/BRD ids (e.g. `AUTH-02`, `ONB-03`, `FRD §4.2`), open points (`OP-M*-*`) and ADRs. Chain: BRD/FRD id → Test-Spec `TC-M<n>-nnn` → QA `TC-M<n>-Pnn/Nnn`.
+- When a change alters behaviour, a message or a rule covered by a QA case, update that case's Expected Result and Spec Ref in the module's MD file in the same change. A new FRD rule needs at least one positive and one negative QA case.
 - Test runner is not chosen yet (OP-T-1). Ask before picking one.
 
 ## Working conventions
