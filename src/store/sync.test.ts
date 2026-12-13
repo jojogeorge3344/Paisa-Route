@@ -42,7 +42,8 @@ describe('merge', () => {
   });
 
   it('TC-M7-008 missing deviceId = "" no error', () => {
-    const a = { name: 'A', updatedAt: 5 }, b = { name: 'B', updatedAt: 5 };
+    const a: { name: string; updatedAt: number; deviceId?: string } = { name: 'A', updatedAt: 5 };
+    const b: typeof a = { name: 'B', updatedAt: 5 };
     expect(mergeOne(a, b)).toBe(a);
     expect(mergeOne(b, a)).toBe(b);
     expect(mergeOne({ ...a, deviceId: 'd' }, b)!.name).toBe('A');

@@ -5,6 +5,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 type Local = typeof import('./local.ts');
 let local: Local;
+// fake-indexeddb schedules events with setImmediate, which the fake timers leave real
+const tick = () => new Promise<void>((r) => (globalThis as unknown as { setImmediate: (f: () => void) => void }).setImmediate(r));
 const NOW = new Date(2026, 11, 13, 12, 0, 0).getTime();
 
 function memStorage() {
@@ -81,7 +83,7 @@ describe('per-account database', () => {
   it('TC-M7-040 destroy with a blocking connection resolves ≤ 3 s', async () => {
     await new Promise<void>((res) => { const r = indexedDB.open('paisaflow-Z', 1); r.onsuccess = () => res(); }); // other tab, no onversionchange
     const p = local.destroy('Z');
-    for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r)); // let onblocked fire
+    for (let i = 0; i < 10; i++) await tick(); // let onblocked fire
     await vi.advanceTimersByTimeAsync(3000);
     await expect(p).resolves.toBeUndefined();
   });
