@@ -8,12 +8,12 @@
 
 ```mermaid
 flowchart LR
-  U(["User"]) --> V["views/dashboard.js<br/>S4 Dashboard"]
-  V --> D["domain/dashboard.js<br/>filters, KPIs, series, insights"]
-  D --> B["domain/budget.js (M3)<br/>budgetFor, fixedFor"]
-  V --> L["store/local.js (M7)"]
+  U(["User"]) --> V["views/Dashboard.svelte<br/>S4 Dashboard"]
+  V --> D["domain/dashboard.ts<br/>filters, KPIs, series, insights"]
+  D --> B["domain/budget.ts (M3)<br/>budgetFor, fixedFor"]
+  V --> L["store/local.ts (M7)"]
   V --> CH["Chart.js"]
-  V --> SY["store/sync.js (M7)<br/>ensureYears"]
+  V --> SY["store/sync.ts (M7)<br/>ensureYears"]
   L --> IDB[("IndexedDB meta + entries")]
   L --> OB[("outbox")]
   SY --> L
@@ -22,17 +22,17 @@ flowchart LR
   M6["M6 Settings meta"] --> L
 ```
 
-The view never calls Drive. The only write is **Load sample data** on the empty state (FR-10, DP Q1), which goes through `store/local.js` and the outbox like any other change.
+The view never calls Drive. The only write is **Load sample data** on the empty state (FR-10, DP Q1), which goes through `store/local.ts` and the outbox like any other change.
 
 ## 2. Components
 
 | Component | Responsibility |
 |---|---|
-| `views/dashboard.js` | Hold filter state; load `meta` and all local entries; call domain functions; render filter bar, KPI tiles, cards and charts; create / destroy Chart.js instances; ask sync for missing years; handle "Load sample data". No add/edit/delete controls. |
-| `domain/dashboard.js` | Pure functions, no DOM, no storage: `normFilter`, `periodOf`, `yearOptions`, `yearsOf`, `isLive`, `select`, `kpis`, `loanState`, `loans`, `byCategory`, `trend`, `budgetUsage`, `fixedComingUp`, `insights`, `hasData`, `sampleData`. |
-| `domain/budget.js` (M3) | `budgetFor(meta, entries, ym)`, `fixedFor(meta, ym)` — reused unchanged. |
-| `store/local.js` (M7) | `getMeta()`, `entriesBetween('0000-01-01', '9999-12-31')` (all live local entries), `knownYears()` (years with a local entry or a Drive entries file, from the `device` store), `putEntry()`, `putRecord('fixed', …)`; emits `on('change')` after local writes and sync merges. |
-| `store/sync.js` (M7) | `ensureYears(years)` downloads the listed `paisaflow-entries-YYYY.json` files into IndexedDB on demand and resolves `{ ok, missing, reason }` (DP §6.4). |
+| `views/Dashboard.svelte` | Hold filter state; load `meta` and all local entries; call domain functions; render filter bar, KPI tiles, cards and charts; create / destroy Chart.js instances; ask sync for missing years; handle "Load sample data". No add/edit/delete controls. |
+| `domain/dashboard.ts` | Pure functions, no DOM, no storage: `normFilter`, `periodOf`, `yearOptions`, `yearsOf`, `isLive`, `select`, `kpis`, `loanState`, `loans`, `byCategory`, `trend`, `budgetUsage`, `fixedComingUp`, `insights`, `hasData`, `sampleData`. |
+| `domain/budget.ts` (M3) | `budgetFor(meta, entries, ym)`, `fixedFor(meta, ym)` — reused unchanged. |
+| `store/local.ts` (M7) | `getMeta()`, `entriesBetween('0000-01-01', '9999-12-31')` (all live local entries), `knownYears()` (years with a local entry or a Drive entries file, from the `device` store), `putEntry()`, `putRecord('fixed', …)`; emits `on('change')` after local writes and sync merges. |
+| `store/sync.ts` (M7) | `ensureYears(years)` downloads the listed `paisaflow-entries-YYYY.json` files into IndexedDB on demand and resolves `{ ok, missing, reason }` (DP §6.4). |
 | Chart.js | Doughnut (`cCat`) and bar + line (`cTrend`) charts. |
 
 ## 3. Data used
@@ -55,9 +55,9 @@ Tombstones (`deleted: true`) are ignored by every function.
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/dashboard.js
-  participant L as store/local.js
-  participant D as domain/dashboard.js
+  participant V as views/Dashboard.svelte
+  participant L as store/local.ts
+  participant D as domain/dashboard.ts
   participant C as Chart.js
   U->>V: open the dashboard route
   V->>L: getMeta(), entriesBetween(all dates)
@@ -78,10 +78,10 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/dashboard.js
-  participant D as domain/dashboard.js
-  participant S as store/sync.js
-  participant L as store/local.js
+  participant V as views/Dashboard.svelte
+  participant D as domain/dashboard.ts
+  participant S as store/sync.ts
+  participant L as store/local.ts
   U->>V: View by Year, select 2024
   V->>D: yearsOf(period)
   D-->>V: [2024], known in Drive and not yet ensured
@@ -101,9 +101,9 @@ On the first open per session the view also calls `ensureYears` with every older
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/dashboard.js
-  participant D as domain/dashboard.js
-  participant L as store/local.js
+  participant V as views/Dashboard.svelte
+  participant D as domain/dashboard.ts
+  participant L as store/local.ts
   U->>V: tap Load sample data
   V->>V: disable button
   V->>L: entriesBetween(all dates)
@@ -140,4 +140,4 @@ sequenceDiagram
 | NFR-07 motion | Chart animation disabled when `prefers-reduced-motion: reduce` |
 | LNG-02 | Labels via `t()`; dates via `Intl.DateTimeFormat(lang)`; charts recreated on language change (ADR-009) |
 | Theme | Chart colours read from CSS tokens (`--mute`, `--line`, `--card`, `--green`, `--pri`) at creation; charts recreated on theme change (ADR-009) |
-| FR-10 | Code review check: `views/dashboard.js` imports no write function except `putEntry` / `putRecord`, used only in the sample handler |
+| FR-10 | Code review check: `views/Dashboard.svelte` imports no write function except `putEntry` / `putRecord`, used only in the sample handler |

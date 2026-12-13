@@ -8,21 +8,21 @@
 
 | File | Exports |
 |---|---|
-| `src/config.js` | `GOOGLE_CLIENT_ID`, `SCOPES`, `DRIVE_SCOPE`, `META_FILE`, `entriesFile`, `yearOfFile`, `SCHEMA`, `DEBOUNCE_MS`, `PULL_MS`, `BACKOFF_MS`, `TOMBSTONE_TTL_MS`, `SEED_IDS` |
-| `src/main.js` | `boot()`, `go(route)`, `render()`, `currentRoute()`, `guard(route, meta)` |
-| `src/store/local.js` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `close`, `destroy`, `getMeta`, `getDevice`, `getEntry(id)`, `entriesBetween(from, to)`, `entriesInYear(y)`, `knownYears()`, `dataVersion()`, `stamp`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `insertIfAbsent(rec)`, `deleteEntry`, `moveEntry`, `queue`, `outboxFiles`, `clearOutbox`, `fileSnapshot`, `applyMerged`, `on('change')`, `on('versionchange')` |
-| `src/store/drive.js` | `list`, `download`, `create`, `update`, `remove`, `DriveError` |
-| `src/store/sync.js` | `merge`, `mergeOne`, `purge`, `mergeFile`, `canon`, `syncFile`, `start`, `stop`, `schedule`, `now`, `restore`, `ensureYears`, `removeAll`, `status`, `chipText`, `on('status')` |
-| `src/i18n/dict.js` | `DICT` |
-| `src/i18n/translate.js` | `LANGS`, `getLang`, `setLang`, `t`, `translateDOM`, `names`, `ymLabel`, `dLabel`, `money`, `relTime` |
-| `src/ui/components.js` | `esc`, `ic`, `toast`, `confirmDialog`, `syncChip`, `pill`, `emptyState`, `stepIndicator`, `setTheme`, `applyTheme` |
+| `src/config.ts` | `GOOGLE_CLIENT_ID`, `SCOPES`, `DRIVE_SCOPE`, `META_FILE`, `entriesFile`, `yearOfFile`, `SCHEMA`, `DEBOUNCE_MS`, `PULL_MS`, `BACKOFF_MS`, `TOMBSTONE_TTL_MS`, `SEED_IDS` |
+| `src/main.ts` | `boot()`, `go(route)`, `render()`, `currentRoute()`, `guard(route, meta)` |
+| `src/store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `close`, `destroy`, `getMeta`, `getDevice`, `getEntry(id)`, `entriesBetween(from, to)`, `entriesInYear(y)`, `knownYears()`, `dataVersion()`, `stamp`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `insertIfAbsent(rec)`, `deleteEntry`, `moveEntry`, `queue`, `outboxFiles`, `clearOutbox`, `fileSnapshot`, `applyMerged`, `on('change')`, `on('versionchange')` |
+| `src/store/drive.ts` | `list`, `download`, `create`, `update`, `remove`, `DriveError` |
+| `src/store/sync.ts` | `merge`, `mergeOne`, `purge`, `mergeFile`, `canon`, `syncFile`, `start`, `stop`, `schedule`, `now`, `restore`, `ensureYears`, `removeAll`, `status`, `chipText`, `on('status')` |
+| `src/i18n/dict.ts` | `DICT` |
+| `src/i18n/translate.ts` | `LANGS`, `getLang`, `setLang`, `t`, `translateDOM`, `names`, `ymLabel`, `dLabel`, `money`, `relTime` |
+| `src/ui/*.svelte` | `esc`, `ic`, `toast`, `confirmDialog`, `syncChip`, `pill`, `emptyState`, `stepIndicator`, `setTheme`, `applyTheme` |
 | `src/ui/theme.css` | Tokens and component styles |
 | `sw.js`, `manifest.webmanifest`, `_headers` / `vercel.json`, `.well-known/assetlinks.json`, `.nojekyll` | PWA, CSP, TWA |
 
 ## 2. Data shapes
 
 ```js
-// config.js
+// config.ts
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';   // M1 hasGrantedAllScopes check
 export const SCOPES = 'openid email profile ' + DRIVE_SCOPE;
 export const META_FILE = 'paisaflow-meta.json';
@@ -59,7 +59,7 @@ export const SEED_IDS = new Set(['t-exp','t-inc','t-rcv','t-pay','t-sav', 'c-ren
   | "userRateLimitExceeded" | "rateLimitExceeded" | "insufficientPermissions" | "network" | string }
 ```
 
-## 3. `config.js` and `main.js`
+## 3. `config.ts` and `main.ts`
 
 ### 3.1 Routes
 
@@ -93,7 +93,7 @@ sync.start()                               // pull meta + current year (+ previo
 ```text
 signedIn  = local.getBoot().sub != null or auth.authState().user != null   // M1 writes boot sub only once meta exists (ADR-007)
 if !signedIn: return '#login'
-step = onboardingStep(meta)                 // M1 domain/onboarding.js (ADR-008): 'details' | 'income' | 'done'
+step = onboardingStep(meta)                 // M1 domain/onboarding.ts (ADR-008): 'details' | 'income' | 'done'
 if step == 'details': return '#welcome'
 if step == 'income':  return '#welcome/income'
 if route in {'#login','#welcome','#welcome/income'} or route unknown or empty: return '#dashboard'
@@ -106,8 +106,9 @@ The onboarding rule is M1's (`onboardingStep`); `guard` only adds the signed-in 
 ```text
 route = guard(currentRoute(), local.getMeta())
 if route != currentRoute(): location.replace(route); return
-destroy existing Chart.js instances
-root.innerHTML = shell(route) + VIEWS[route.base](state)        // shell only when onboarded
+route is a $state in App.svelte; Svelte re-renders only what depends on it (ADR-024)
+Chart.js instances are destroyed in each view's teardown ($effect cleanup)
+App.svelte: {#if onboarded}<Shell/>{/if} <View />    // View = $derived(VIEWS[route.base]), Svelte 5 dynamic component
 translateDOM(root)                                             // ADR-019 fallback pass
 AFTER[route.base]?.()                                          // charts, focus
 if route changed since last render: focus page h1 (tabindex -1)
@@ -124,7 +125,7 @@ if route changed since last render: focus page h1 (tabindex -1)
 | Settings group | `aria-expanded`; expanded automatically on any `#settings/*` route; active item highlighted. |
 | Sync chip | `<div id="sync" role="status">`; in the sidebar foot (desktop) and the top bar (mobile). Text from `sync.chipText()`. When state is `token` it is a `<button>` that calls `sync.now({interactive:true})`. |
 
-## 4. `store/local.js`
+## 4. `store/local.ts`
 
 ### 4.1 Boot pointer and database
 - `getBoot()` parses `localStorage['paisaflow-boot']`, returns defaults on missing or invalid JSON.
@@ -172,7 +173,7 @@ Every write: stamp → IndexedDB `readwrite` transaction over the data store, `d
 | `knownYears() → number[]` | Union of years with any local entry and years of `paisaflow-entries-YYYY.json` names in `device.fileIds` (filled by every `drive.list()`), plus the current year; ascending. |
 | `dataVersion() → number` | In-memory counter, +1 on every local write (`put*`, `insertIfAbsent` when inserted, `deleteEntry`, `moveEntry`) and on every `applyMerged` that wrote at least one record; i.e. whenever `change` is emitted. Starts at 0 per page load (only used as a cache key). |
 
-## 5. `store/drive.js` (DP §6.5)
+## 5. `store/drive.ts` (DP §6.5)
 
 All calls: `fetch(url, { headers: { Authorization: 'Bearer ' + token } })`. Non-2xx → throw `DriveError(status, body.error.errors[0].reason)`. `fetch` rejection (`TypeError`) → `DriveError(0, 'network')`.
 
@@ -184,7 +185,7 @@ All calls: `fetch(url, { headers: { Authorization: 'Bearer ' + token } })`. Non-
 | `update(token, id, json)` | `PATCH https://www.googleapis.com/upload/drive/v3/files/{id}?uploadType=media`, `Content-Type: application/json` |
 | `remove(token, id)` | `DELETE https://www.googleapis.com/drive/v3/files/{id}` |
 
-## 6. `store/sync.js`
+## 6. `store/sync.ts`
 
 ### 6.1 `mergeOne(a, b) → record` (DP §6.3, ADR-018)
 ```text
@@ -293,7 +294,7 @@ Back-off: `attempt` 0..n → delay `BACKOFF_MS[min(attempt, 3)]`; reset `attempt
 ## 7. `i18n` (ADR-019)
 
 ### 7.1 Dictionary
-`dict.js` holds rows `[en, ml, hi, kn, ta, de]` exactly like the mockup (`R` array → `D[lang][en]`). New keys needed for M7: "Saved to Google Drive", "Saving…", "Offline: changes saved on this phone", "Tap to back up to Google Drive", "Backup failed, retrying", "Your Google Drive is full; backup paused", "just now", "{n} min ago", "{n} h ago", "Menu". The mockup key "Saved to your account" is retired (FRD §10.3 text superseded by DP §6.6).
+`dict.ts` holds rows `[en, ml, hi, kn, ta, de]` exactly like the mockup (`R` array → `D[lang][en]`). New keys needed for M7: "Saved to Google Drive", "Saving…", "Offline: changes saved on this phone", "Tap to back up to Google Drive", "Backup failed, retrying", "Your Google Drive is full; backup paused", "just now", "{n} min ago", "{n} h ago", "Menu". The mockup key "Saved to your account" is retired (FRD §10.3 text superseded by DP §6.6).
 
 ### 7.2 Functions
 ```text
@@ -382,7 +383,7 @@ style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style;
 font-src 'self';
 object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
 ```
-`frame-ancestors` only works as an HTTP header. No inline `<script>`; all JavaScript in files. Chart.js 4.4.1, jsPDF 2.5.1, jspdf-autotable 3.8.2 and ExcelJS 4.4.0 are copied to `assets/vendor/` (no CDN). The Google client id is public; there is no client secret or API key in the repo (DP §11).
+`frame-ancestors` only works as an HTTP header. No inline `<script>`; all JavaScript in files. Chart.js 4.4.1, jsPDF 2.5.1, jspdf-autotable 3.8.2 and ExcelJS 4.4.0 are npm dependencies bundled same-origin by Vite (no CDN, ADR-024). The Google client id is public; there is no client secret or API key in the repo (DP §11).
 
 ### 9.3 Android
 `manifest.webmanifest` per HLD §7; `.well-known/assetlinks.json`:

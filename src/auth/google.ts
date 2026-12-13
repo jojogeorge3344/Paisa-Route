@@ -1,28 +1,32 @@
-// M1 auth — Google Identity Services token client (M1-LLD §3.1, ADR-006).
+// M1 auth: Google Identity Services token client (M1-LLD §3.1, ADR-006).
 // The access token lives in this module's memory only: never localStorage, cookies or IndexedDB.
 // shortcut: phase 1 has initAuth/signIn/signOut only; ensureToken, renewInteractive, invalidateToken
 // and revoke arrive with Drive sync in phase 3.
-import { GOOGLE_CLIENT_ID, SCOPES, DRIVE_SCOPE } from '../config.js';
+import { GOOGLE_CLIENT_ID, SCOPES, DRIVE_SCOPE } from '../config.ts';
+import type { TokenResponse } from './gis.d.ts';
+
+export type AuthErrorCode = 'CANCELLED' | 'POPUP_BLOCKED' | 'OFFLINE' | 'NO_DRIVE_SCOPE' | 'NETWORK' | 'GIS_LOAD';
+export interface User { sub: string; email: string; name: string; picture?: string }
 
 const USERINFO = 'https://www.googleapis.com/oauth2/v3/userinfo';
-const GIS_ERRORS = { popup_closed: 'CANCELLED', access_denied: 'CANCELLED', popup_failed_to_open: 'POPUP_BLOCKED' };
+const GIS_ERRORS: Record<string, AuthErrorCode> = { popup_closed: 'CANCELLED', access_denied: 'CANCELLED', popup_failed_to_open: 'POPUP_BLOCKED' };
 
-let client = null;
-let pending = null;
-let token = null;
+let client: ReturnType<typeof google.accounts.oauth2.initTokenClient> | null = null;
+let pending: ((resp: TokenResponse) => void) | null = null;
+let token: string | null = null;
 let expiresAt = 0;
-let user = null;
+let user: User | null = null;
 
-const fail = (code) => Object.assign(new Error(code), { code });
+const fail = (code: AuthErrorCode) => Object.assign(new Error(code), { code });
 
-function settle(resp) {
+function settle(resp: TokenResponse) {
   const done = pending;
   pending = null;
   done?.(resp);
 }
 
 function waitForGis(timeoutMs = 10000) {
-  return new Promise((resolve, reject) => {
+  return new Promise<void>((resolve, reject) => {
     const start = Date.now();
     (function poll() {
       if (window.google?.accounts?.oauth2) return resolve();
@@ -43,15 +47,15 @@ export async function initAuth() {
   });
 }
 
-function request(opts) {
-  return new Promise((resolve) => {
+function request(opts: { prompt?: string }) {
+  return new Promise<TokenResponse>((resolve) => {
     pending = resolve;
-    client.requestAccessToken(opts);
+    client!.requestAccessToken(opts);
   });
 }
 
 // Call only from the button's click handler, so the pop-up is allowed.
-export async function signIn() {
+export async function signIn(): Promise<User> {
   if (!navigator.onLine) throw fail('OFFLINE');
   const resp = await request({ prompt: 'select_account' });
   if (resp.error) throw fail(GIS_ERRORS[resp.error] || 'CANCELLED');
@@ -60,13 +64,13 @@ export async function signIn() {
   let info;
   try {
     const res = await fetch(USERINFO, { headers: { Authorization: `Bearer ${resp.access_token}` } });
-    if (!res.ok) throw new Error(res.status);
+    if (!res.ok) throw new Error(String(res.status));
     info = await res.json();
   } catch {
     throw fail('NETWORK');
   }
-  token = resp.access_token;
-  expiresAt = Date.now() + resp.expires_in * 1000;
+  token = resp.access_token!;
+  expiresAt = Date.now() + resp.expires_in! * 1000;
   user = { sub: info.sub, email: info.email, name: info.name, picture: info.picture };
   return user;
 }

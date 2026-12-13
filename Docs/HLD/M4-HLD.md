@@ -8,15 +8,15 @@
 
 ```mermaid
 flowchart LR
-  U(["User"]) --> V["views/tracker.js<br/>S6 Financial Tracker"]
-  V --> E["domain/entries.js<br/>validate, loans, totals"]
-  V --> F["domain/fixed.js<br/>postDue, upcomingFixed"]
-  F --> L["store/local.js"]
+  U(["User"]) --> V["views/Tracker.svelte<br/>S6 Financial Tracker"]
+  V --> E["domain/entries.ts<br/>validate, loans, totals"]
+  V --> F["domain/fixed.ts<br/>postDue, upcomingFixed"]
+  F --> L["store/local.ts"]
   V --> L
   L --> IDB[("IndexedDB meta + entries")]
   L --> OB[("outbox")]
-  OB -.-> SY["store/sync.js (M7)"] -.-> DRV[("Drive paisaflow-entries-YYYY.json")]
-  MAIN["main.js boot / day change"] --> F
+  OB -.-> SY["store/sync.ts (M7)"] -.-> DRV[("Drive paisaflow-entries-YYYY.json")]
+  MAIN["main.ts boot / day change"] --> F
   M6["M6 S8 save fixed"] --> F
   M2["M2 dashboard"] --> E
   M3["M3 budget"] --> L
@@ -26,10 +26,10 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| `views/tracker.js` | Render S6: calendar, totals strip, filter row, day-grouped list, entry form (add / edit), loan cards, "Fixed, coming up" card. Holds view state `{ ym, day, typeId, editId, filter }`. Shows toasts and the confirm box. |
-| `domain/entries.js` | Pure functions: `newEntryId`, `validateEntry`, `buildEntry`, `applyEdit`, `loanState`, `monthTotals`, `loanTotals`, `loanLists`, `groupByDay`, `filterEntries`, `categoriesForType`, `normaliseStatus`. No DOM, no storage. |
-| `domain/fixed.js` | `fixedEntryId`, `postDate`, `monthsToCheck`, `dueFixed` (pure), `postDue` (reads store, writes with `insertIfAbsent`), `upcomingFixed` (pure). |
-| `store/local.js` (M7) | IndexedDB access; stamps `updatedAt` / `deviceId` on user writes; `insertIfAbsent` writes unstamped; queues `paisaflow-entries-<year of date>.json` (ADR-011). |
+| `views/Tracker.svelte` | Render S6: calendar, totals strip, filter row, day-grouped list, entry form (add / edit), loan cards, "Fixed, coming up" card. Holds view state `{ ym, day, typeId, editId, filter }`. Shows toasts and the confirm box. |
+| `domain/entries.ts` | Pure functions: `newEntryId`, `validateEntry`, `buildEntry`, `applyEdit`, `loanState`, `monthTotals`, `loanTotals`, `loanLists`, `groupByDay`, `filterEntries`, `categoriesForType`, `normaliseStatus`. No DOM, no storage. |
+| `domain/fixed.ts` | `fixedEntryId`, `postDate`, `monthsToCheck`, `dueFixed` (pure), `postDue` (reads store, writes with `insertIfAbsent`), `upcomingFixed` (pure). |
+| `store/local.ts` (M7) | IndexedDB access; stamps `updatedAt` / `deviceId` on user writes; `insertIfAbsent` writes unstamped; queues `paisaflow-entries-<year of date>.json` (ADR-011). |
 
 ## 3. Data used
 
@@ -47,11 +47,11 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant M as main.js
-  participant F as domain/fixed.js
-  participant V as views/tracker.js
-  participant E as domain/entries.js
-  participant L as store/local.js
+  participant M as main.ts
+  participant F as domain/fixed.ts
+  participant V as views/Tracker.svelte
+  participant E as domain/entries.ts
+  participant L as store/local.ts
   M->>F: postDue(today) on boot, after first pull, on day change
   F->>L: getMeta(), getEntry(e-fix-id) incl. tombstones
   F->>L: insertIfAbsent(record) for each due fixed
@@ -67,9 +67,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/tracker.js
-  participant E as domain/entries.js
-  participant L as store/local.js
+  participant V as views/Tracker.svelte
+  participant E as domain/entries.ts
+  participant L as store/local.ts
   U->>V: fill form, Add entry
   V->>E: validateEntry(form, meta)
   E-->>V: error key or ok

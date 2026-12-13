@@ -16,25 +16,29 @@ App URL: `https://jojogeorge3344.github.io/Paisa-Route/`
 4. **Credentials › Create credentials › OAuth client ID** → **Web application**:
    - Authorised JavaScript origins: `https://jojogeorge3344.github.io` and `http://localhost:5173`.
    - No redirect URI (the GIS pop-up token flow does not use one).
-5. Copy the **Client ID** into `src/config.js` → `GOOGLE_CLIENT_ID`. It is public by design; commit it. There is no client secret.
+5. Copy the **Client ID** into `src/config.ts` → `GOOGLE_CLIENT_ID`. It is public by design; commit it. There is no client secret.
 6. Risk R1: check whether `drive.appdata` needs **verification** for production, and start it early.
 
 ## 2. GitHub Pages
 
-1. Repo **Settings › Pages** → Source **Deploy from a branch**, branch `main`, folder `/ (root)`.
-   (or: `gh api -X POST repos/jojogeorge3344/Paisa-Route/pages -f "source[branch]=main" -f "source[path]=/"`)
-2. Wait for the deployment (Actions tab › *pages build and deployment*), then open the app URL.
+1. Repo **Settings › Pages** → Source **GitHub Actions** (ADR-024).
+   (or: `gh api -X PUT repos/jojogeorge3344/Paisa-Route/pages -f build_type=workflow`)
+2. Push to `main`. The *Deploy to GitHub Pages* workflow type-checks, tests, builds `dist/` and publishes it. Then open the app URL.
 
 ## 3. Run locally
 
-Any static server on port **5173** (that origin is registered in step 1.4):
+Needs Node 24. Vite serves on port **5173** (that origin is registered in step 1.4):
 
 ```sh
-python -m http.server 5173
-# then open http://localhost:5173/
+npm install
+npm run dev          # http://localhost:5173/
+npm run check        # TypeScript + Svelte type check
+npm test             # Vitest unit tests
+npm run e2e          # Playwright (first time: npx playwright install chromium)
+npm run build        # production build in dist/
 ```
 
-Opening `index.html` as a `file://` URL does not work: ES modules and Google sign-in need an `http(s)` origin.
+Backend (optional, ADR-023): `cd backend; python -m venv .venv; .venv\Scripts\pip install -r requirements-dev.txt; .venv\Scripts\python -m pytest`.
 
 ## 4. Done when
 

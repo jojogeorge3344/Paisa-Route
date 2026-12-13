@@ -8,9 +8,9 @@
 
 | File | Exports |
 |---|---|
-| `src/domain/entries.js` | `newEntryId`, `yearOf`, `ymOf`, `categoriesForType`, `validateEntry`, `buildEntry`, `applyEdit`, `normaliseStatus`, `loanState`, `monthTotals`, `loanTotals`, `loanLists`, `groupByDay`, `filterEntries` |
-| `src/domain/fixed.js` | `fixedEntryId`, `postDate`, `monthsToCheck`, `dueFixed`, `postDue`, `upcomingFixed` |
-| `src/views/tracker.js` | `renderTracker(root, state)`, event handlers |
+| `src/domain/entries.ts` | `newEntryId`, `yearOf`, `ymOf`, `categoriesForType`, `validateEntry`, `buildEntry`, `applyEdit`, `normaliseStatus`, `loanState`, `monthTotals`, `loanTotals`, `loanLists`, `groupByDay`, `filterEntries` |
+| `src/domain/fixed.ts` | `fixedEntryId`, `postDate`, `monthsToCheck`, `dueFixed`, `postDue`, `upcomingFixed` |
+| `src/views/Tracker.svelte` | `renderTracker(root, state)`, event handlers |
 
 ## 2. Data shapes
 
@@ -40,7 +40,7 @@
 { typeId, date, catId, person, due, note, amount }   // all strings from the DOM
 ```
 
-## 3. Functions — `domain/entries.js`
+## 3. Functions — `domain/entries.ts`
 
 ### 3.1 `newEntryId() → string`
 `"e-" + crypto.randomUUID()`. Never reused (DP §5.2).
@@ -68,7 +68,7 @@ return { id: newEntryId(), date, typeId, kind: type.kind, catId,
          amount: +amount, note: note.trim(), fixedId: null,
          person: loan ? person.trim() : null, due: loan ? (due || null) : null,
          status: loan ? 'open' : null, settledOn: null, deleted: false }
-// updatedAt, deviceId stamped by store/local.js putEntry
+// updatedAt, deviceId stamped by store/local.ts putEntry
 ```
 
 ### 3.5 `applyEdit(old, form, meta) → { put: Entry, deleteId: string | null }`
@@ -111,7 +111,7 @@ Days newest first; inside a day by `updatedAt` descending. `spent` = Σ expense 
 ### 3.12 `filterEntries(list, { typeId, catId, q }) → Entry[]`
 `typeId` / `catId` empty = all. `q` (trimmed, case-insensitive) matches note, person or category name. Filters change only the list, not the totals strip (TRK-07).
 
-## 4. Functions — `domain/fixed.js`
+## 4. Functions — `domain/fixed.ts`
 
 ### 4.1 `fixedEntryId(fixedId, ym) → string`
 `"e-fix-" + fixedId + "-" + ym`, e.g. `e-fix-f-1-2026-12` (DP §5.4).
@@ -141,12 +141,12 @@ return out
 ```
 
 ### 4.5 `postDue(today = localToday()) → Promise<number>`
-Reads `getMeta()`, `getEntry` and `entriesBetween(ym + '-01', ym + '-31')` for the two months, calls `dueFixed`, then `insertIfAbsent(rec)` for each (one IndexedDB transaction per record: get, and put only if absent, no restamp — ADR-012). Returns the number inserted; if > 0 the current view re-renders. No toast. Called by `main.js` on boot (after local load), again after the first sync pull, on `visibilitychange` when the local date has changed, and by M6 after a fixed expense is saved or resumed. Safe to run any number of times.
+Reads `getMeta()`, `getEntry` and `entriesBetween(ym + '-01', ym + '-31')` for the two months, calls `dueFixed`, then `insertIfAbsent(rec)` for each (one IndexedDB transaction per record: get, and put only if absent, no restamp — ADR-012). Returns the number inserted; if > 0 the current view re-renders. No toast. Called by `main.ts` on boot (after local load), again after the first sync pull, on `visibilitychange` when the local date has changed, and by M6 after a fixed expense is saved or resumed. Safe to run any number of times.
 
 ### 4.6 `upcomingFixed(meta, monthEntries, ym, today) → [{ fixed, date }]`
 Fixed valid in `ym` (same filter as 4.4), with no record (live or tombstone) for `fixedEntryId(f.id, ym)` and no live entry with its `fixedId` in `ym`. Sorted by day. Shown in "Fixed, coming up" with "auto-adds on <d Mon>". M2 reuses it.
 
-## 5. View behaviour (`views/tracker.js`)
+## 5. View behaviour (`views/Tracker.svelte`)
 
 | Element | Rule | Message |
 |---|---|---|

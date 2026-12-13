@@ -8,12 +8,12 @@
 
 | File | Exports |
 |---|---|
-| `src/auth/google.js` | `initAuth()`, `signIn()`, `ensureToken()`, `renewInteractive()`, `invalidateToken()`, `authState()`, `onAuthState(fn)`, `signOut()`, `revoke()` |
-| `src/domain/validation.js` | `JOBS`, `COUNTRY_CODES`, `normaliseName`, `normalisePhone`, `validateDetails`, `parseIncome`, `INCOME_CHIPS` |
-| `src/domain/onboarding.js` | `onboardingStep(meta)` (rule called by M7 `main.js` `guard(route, meta)`), `newMeta(user, details, prefs, seeds, now, deviceId)`, `currentYm(now)` |
-| `src/views/login.js` | `renderLogin(root)`, `startSession(user)` |
-| `src/views/onboarding.js` | `renderDetails(root, { edit })`, `renderIncome(root)` |
-| `src/config.js` (M7, values used) | `GOOGLE_CLIENT_ID`, `SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata"`, `DRIVE_SCOPE` (M7-LLD §2), `META_FILE = "paisaflow-meta.json"` |
+| `src/auth/google.ts` | `initAuth()`, `signIn()`, `ensureToken()`, `renewInteractive()`, `invalidateToken()`, `authState()`, `onAuthState(fn)`, `signOut()`, `revoke()` |
+| `src/domain/validation.ts` | `JOBS`, `COUNTRY_CODES`, `normaliseName`, `normalisePhone`, `validateDetails`, `parseIncome`, `INCOME_CHIPS` |
+| `src/domain/onboarding.ts` | `onboardingStep(meta)` (rule called by M7 `main.ts` `guard(route, meta)`), `newMeta(user, details, prefs, seeds, now, deviceId)`, `currentYm(now)` |
+| `src/views/Login.svelte` | `renderLogin(root)`, `startSession(user)` |
+| `src/views/Onboarding.svelte` | `renderDetails(root, { edit })`, `renderIncome(root)` |
+| `src/config.ts` (M7, values used) | `GOOGLE_CLIENT_ID`, `SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata"`, `DRIVE_SCOPE` (M7-LLD §2), `META_FILE = "paisaflow-meta.json"` |
 
 ## 2. Data shapes
 
@@ -24,7 +24,7 @@
   lang:  "ml",                           // login page language, mirrors meta.prefs.lang
   theme: "light" }                       // login page theme, mirrors meta.prefs.theme
 
-// auth/google.js module state (memory only, ADR-006)
+// auth/google.ts module state (memory only, ADR-006)
 { token: "ya29…", expiresAt: 1797181200000, user: { sub, email, name, picture },
   state: "signedOut" | "ready" | "needsTap" }
 
@@ -39,8 +39,8 @@
 { schema: 1,
   profile: { sub, email, name, picture, job, phoneCc, phone, updatedAt },
   prefs:   { lang: boot.lang || "en", theme: boot.theme || deviceTheme(), currency: "₹", miniSidebar: false, updatedAt },
-  types:      SEED_TYPES,         // M6 domain/settings.js via seedMeta(): t-exp, t-inc, t-rcv, t-pay, t-sav; deviceId "seed", updatedAt 0
-  categories: SEED_CATEGORIES,    // M6 domain/settings.js via seedMeta(): c-rent, c-food, c-salary, c-sip … (M6-LLD §2.2)
+  types:      SEED_TYPES,         // M6 domain/settings.ts via seedMeta(): t-exp, t-inc, t-rcv, t-pay, t-sav; deviceId "seed", updatedAt 0
+  categories: SEED_CATEGORIES,    // M6 domain/settings.ts via seedMeta(): c-rent, c-food, c-salary, c-sip … (M6-LLD §2.2)
   fixed: [], budgets: [],
   sync: { lastWriter: deviceId, writtenAt: now } }
 
@@ -51,7 +51,7 @@
 
 ## 3. Functions
 
-### 3.1 `auth/google.js`
+### 3.1 `auth/google.ts`
 
 #### `initAuth() → Promise<void>`
 Wait for the GIS script (`google.accounts.oauth2`). Create one token client:
@@ -106,7 +106,7 @@ No `revoke` here (ADR-006).
 #### `revoke() → Promise<void>`
 `google.accounts.oauth2.revoke(token)` if a token exists. Used only by M6 *Delete my data* (DP §13.3 step 4).
 
-### 3.2 `domain/validation.js` (FRD §4.2, §4.3, ONB-03)
+### 3.2 `domain/validation.ts` (FRD §4.2, §4.3, ONB-03)
 
 ```js
 export const JOBS = ["Salaried employee", "Government employee", "Business owner",
@@ -144,7 +144,7 @@ if !Number.isFinite(v) or v ≤ 0 → { ok: false, message: "Enter your monthly 
 return { ok: true, value: v }
 ```
 
-### 3.3 `domain/onboarding.js` (ADR-008)
+### 3.3 `domain/onboarding.ts` (ADR-008)
 
 #### `onboardingStep(meta) → "details" | "income" | "done"`
 ```text
@@ -154,16 +154,16 @@ if !(p.monthlyIncome > 0) or !p.onboardedAt       → "income"
 return "done"
 ```
 
-#### Route guard (M7 `main.js` `guard(route, meta)`)
+#### Route guard (M7 `main.ts` `guard(route, meta)`)
 M1 has no router of its own. M7 `guard` (M7-LLD §3.3) calls `onboardingStep(meta)`: `details` → `#welcome`, `income` → `#welcome/income`; when `done`, `#login`, `#welcome`, `#welcome/income`, empty or unknown → `#dashboard` (ONB-08); any other route in the M7 route table (incl. `#budget?ready=1`, `#settings/details`) is kept.
 
 #### `newMeta(user, details, prefs, seeds, now, deviceId) → Meta`
-Builds the shape in §2. `profile = { sub, email, name: details.name, picture, job, phoneCc, phone, updatedAt: now }`. `seeds` = M6 `seedMeta()` (`domain/settings.js`). Seeds are copied as given (fixed ids, `deviceId: "seed"`, `updatedAt: 0`) so two devices create identical seed records; they are written with `local.applyMerged`, which does not restamp.
+Builds the shape in §2. `profile = { sub, email, name: details.name, picture, job, phoneCc, phone, updatedAt: now }`. `seeds` = M6 `seedMeta()` (`domain/settings.ts`). Seeds are copied as given (fixed ids, `deviceId: "seed"`, `updatedAt: 0`) so two devices create identical seed records; they are written with `local.applyMerged`, which does not restamp.
 
 #### `currentYm(now) → "YYYY-MM"`
 Local time zone (FRD §1.2).
 
-### 3.4 `views/login.js`
+### 3.4 `views/Login.svelte`
 
 #### `startSession(user)` — after `signIn()` resolves
 ```text
@@ -171,7 +171,7 @@ await local.open(user.sub)
 meta = local.getMeta()
 if meta:                                                    // same device, or account used here before
   update profile.email / picture if changed via putProfile (name is never overwritten)
-  local.setBoot({ sub: user.sub }); applyPrefs(meta.prefs); go("#dashboard")   // main.js guard redirects to S2/S3 if needed
+  local.setBoot({ sub: user.sub }); applyPrefs(meta.prefs); go("#dashboard")   // main.ts guard redirects to S2/S3 if needed
   sync.start()                                              // background pull: meta + current year (+ previous in January)
   return
 show "Restoring your data…"
@@ -189,7 +189,7 @@ else:
 #### After a merge — M7 `local.on('change')`
 No M1 handler. A sync merge that writes `meta` emits `local.on('change')`; M7 `render()` re-runs `guard(route, meta)` → `onboardingStep`. A device waiting on S2/S3 therefore moves on when another device finishes onboarding, instead of submitting a second, newer income (ONB-07).
 
-### 3.5 `views/onboarding.js`
+### 3.5 `views/Onboarding.svelte`
 
 #### S2 Continue (onboarding mode)
 ```text
@@ -197,7 +197,7 @@ r = validateDetails(form)
 if !r.ok: keep draft = all typed values; show r.message in banner; focus r.field; return    // ONB-04
 meta = local.getMeta(); boot = local.getBoot()
 if !meta:
-  m = newMeta(user, r.value, {lang: boot.lang, theme: boot.theme}, seedMeta(), now, deviceId)   // seedMeta: M6 domain/settings.js
+  m = newMeta(user, r.value, {lang: boot.lang, theme: boot.theme}, seedMeta(), now, deviceId)   // seedMeta: M6 domain/settings.ts
   await local.applyMerged(META_FILE, { schema: 1, types: m.types, categories: m.categories, fixed: [], budgets: [] })  // seeds kept as given, no restamp
   await local.putProfile(m.profile); await local.putPrefs(m.prefs)   // stamped; queues paisaflow-meta.json
 else:     await local.putProfile({ ...meta.profile, ...r.value })

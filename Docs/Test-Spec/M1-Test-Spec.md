@@ -4,7 +4,7 @@
 |---|---|---|---|
 | M1 Test Spec | 1.0 | 13 December 2026 | Draft for development |
 
-Write each unit test before the function it covers. Unit tests call `domain/validation.js`, `domain/onboarding.js` and `auth/google.js` with a fake `google.accounts.oauth2` and a fake `fetch` (no network). Integration tests use a fake `store/local.js` (in-memory IndexedDB) and mock Drive (DP §15.2). Manual tests run on a real Android phone (TWA) and desktop Chrome (DP §15.3).
+Write each unit test before the function it covers. Unit tests call `domain/validation.ts`, `domain/onboarding.ts` and `auth/google.ts` with a fake `google.accounts.oauth2` and a fake `fetch` (no network). Integration tests use a fake `store/local.ts` (in-memory IndexedDB) and mock Drive (DP §15.2). Manual tests run on a real Android phone (TWA) and desktop Chrome (DP §15.3).
 
 ## 1. Unit tests
 

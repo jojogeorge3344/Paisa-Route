@@ -17,7 +17,7 @@
 ## Decision
 
 1. Entries are stored in Drive as `paisaflow-entries-YYYY.json` = `{ schema: 1, year, entries[] }`; an entry belongs to the file of the year of its `date`. Tombstones keep their `date`, so they stay in the file of the year they were in.
-2. Every `putEntry` / `deleteEntry` / `insertIfAbsent` in `store/local.js` queues the file of the record's year in the outbox; sync pushes only queued files.
+2. Every `putEntry` / `deleteEntry` / `insertIfAbsent` in `store/local.ts` queues the file of the record's year in the outbox; sync pushes only queued files.
 3. Sync pulls `meta` + the current year on open, plus the previous year in January; older years are fetched on demand (DP §6.4).
 4. **Moving an entry to another year:** write it as a **new record with a new id** in the new year's file, and tombstone the old id (`deleted: true`, old date) in the old year's file (DP §5.4). The new record is written first, then the tombstone, so a crash leaves a duplicate instead of a lost entry. Moving within the same year keeps the id.
 

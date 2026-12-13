@@ -16,7 +16,7 @@
 
 ## Decision
 
-1. Generate the PDF with **jsPDF 2.5.1 + jspdf-autotable 3.8.2** (versions pinned as in the mockup), bundled under `assets/vendor/` and loaded lazily on the first PDF tap (CSP `script-src 'self'`, DP §13.2).
+1. Generate the PDF with **jsPDF 2.5.1 + jspdf-autotable 3.8.2** (versions pinned as in the mockup), installed from npm, bundled by Vite and loaded lazily with `import()` on the first PDF tap (ADR-024) (CSP `script-src 'self'`, DP §13.2).
 2. Use only the standard **Helvetica** font. PDF text is **English**, or **German** when German is the selected language (REP-07); the screen keeps the chosen language. Amounts print as `Rs. 1,20,000` (no ₹ glyph); characters outside Latin-1 (except €) become `?` (`pdfText`).
 3. Charts are **rasterised from the on-screen Chart.js canvases**: `chart.stop()`, `chart.update('none')`, then `canvas.toDataURL('image/png')`, so the final frame is always captured.
 4. Layout: A4 portrait in points, 40 pt margins, blue header band, KPI tile row, charts two per row (wide charts full width), AutoTable sections with a Total foot row, footer "PaisaFlow report" and "Page i of n" on every page.

@@ -8,37 +8,37 @@
 
 ```mermaid
 flowchart LR
-  U(["User"]) --> MAIN["main.js<br/>router, guard, render, shell"]
+  U(["User"]) --> MAIN["main.ts<br/>router, guard, render, shell"]
   MAIN --> V["views/* (M1–M6)"]
   V --> DOM["domain/*"]
-  V --> L["store/local.js"]
+  V --> L["store/local.ts"]
   DOM --> L
   L --> IDB[("IndexedDB paisaflow-sub<br/>meta, entries, outbox, device")]
-  L -- "change event" --> S["store/sync.js"]
+  L -- "change event" --> S["store/sync.ts"]
   S --> L
-  S --> DR["store/drive.js"]
-  S --> A["auth/google.js (M1)<br/>ensureToken"]
+  S --> DR["store/drive.ts"]
+  S --> A["auth/google.ts (M1)<br/>ensureToken"]
   DR --> GD[("Drive appDataFolder<br/>JSON files")]
-  MAIN --> I["i18n/translate.js<br/>t, translateDOM, Intl"]
-  MAIN --> UI["ui/components.js<br/>ui/theme.css"]
+  MAIN --> I["i18n/translate.ts<br/>t, translateDOM, Intl"]
+  MAIN --> UI["ui/*.svelte<br/>ui/theme.css"]
   SW["sw.js<br/>app-file cache"] -.-> MAIN
 ```
 
-**Dependency rule (DP §10):** views never call Drive. Views → domain → `store/local.js`. Only `store/sync.js` calls `store/drive.js`.
+**Dependency rule (DP §10):** views never call Drive. Views → domain → `store/local.ts`. Only `store/sync.ts` calls `store/drive.ts`.
 
 ## 2. Components
 
 | Component | Responsibility |
 |---|---|
-| `main.js` | Boot sequence; hash router (`hashchange`); auth guard; `render()` of the shell + current view; sidebar (desktop, collapsible to icons via `prefs.miniSidebar`) and drawer (< 900 px, scrim, Esc); sync chip in sidebar foot / top bar; global `keydown` (Esc); focus management after navigation. |
-| `config.js` | `GOOGLE_CLIENT_ID`, `SCOPES`, `META_FILE`, `entriesFile(y)`, `SCHEMA = 1`, `DEBOUNCE_MS = 3000`, `PULL_MS = 300000`, `BACKOFF_MS = [5000, 30000, 120000, 600000]`, `TOMBSTONE_TTL_MS = 90 days`. |
-| `store/local.js` | Boot pointer; open `paisaflow-<sub>`; read API for views; write API that stamps records and queues the changed file in `outbox`; `applyMerged()` that writes sync results without overwriting newer local edits; emits `change`; closes and emits `versionchange` when another tab deletes the database. |
-| `store/drive.js` | `list()`, `download(id)`, `create(name, json)`, `update(id, json)`, `remove(id)` with `Authorization: Bearer`; maps HTTP errors to `DriveError{status, reason}`. |
-| `store/sync.js` | `merge()` (pure), `syncFile(name)`, scheduling (debounce, background, online, 5-min pull, visible again), single-flight queue, back-off, status model and chip text, `restore()`, `ensureYears(years)`, `now()`, `removeAll()` (Delete my data). |
-| `i18n/dict.js` | Rows `[en, ml, hi, kn, ta, de]` (mockup format) built into `DICT[lang][english]`. |
-| `i18n/translate.js` | `LANGS`, `getLang`, `setLang`, `t(text, vars)`, `translateDOM(root)`, `names()`, `ymLabel`, `dLabel`, `money`. |
+| `main.ts` | Boot sequence; hash router (`hashchange`); auth guard; `render()` of the shell + current view; sidebar (desktop, collapsible to icons via `prefs.miniSidebar`) and drawer (< 900 px, scrim, Esc); sync chip in sidebar foot / top bar; global `keydown` (Esc); focus management after navigation. |
+| `config.ts` | `GOOGLE_CLIENT_ID`, `SCOPES`, `META_FILE`, `entriesFile(y)`, `SCHEMA = 1`, `DEBOUNCE_MS = 3000`, `PULL_MS = 300000`, `BACKOFF_MS = [5000, 30000, 120000, 600000]`, `TOMBSTONE_TTL_MS = 90 days`. |
+| `store/local.ts` | Boot pointer; open `paisaflow-<sub>`; read API for views; write API that stamps records and queues the changed file in `outbox`; `applyMerged()` that writes sync results without overwriting newer local edits; emits `change`; closes and emits `versionchange` when another tab deletes the database. |
+| `store/drive.ts` | `list()`, `download(id)`, `create(name, json)`, `update(id, json)`, `remove(id)` with `Authorization: Bearer`; maps HTTP errors to `DriveError{status, reason}`. |
+| `store/sync.ts` | `merge()` (pure), `syncFile(name)`, scheduling (debounce, background, online, 5-min pull, visible again), single-flight queue, back-off, status model and chip text, `restore()`, `ensureYears(years)`, `now()`, `removeAll()` (Delete my data). |
+| `i18n/dict.ts` | Rows `[en, ml, hi, kn, ta, de]` (mockup format) built into `DICT[lang][english]`. |
+| `i18n/translate.ts` | `LANGS`, `getLang`, `setLang`, `t(text, vars)`, `translateDOM(root)`, `names()`, `ymLabel`, `dLabel`, `money`. |
 | `ui/theme.css` | Tokens (light and dark) from the mockup / DP §9.1; type, radius, spacing, motion; `prefers-reduced-motion`. |
-| `ui/components.js` | `esc`, `ic`, `toast`, `confirmDialog`, `chip`, `pill`, `emptyState`, `stepIndicator`, `syncChip`. |
+| `ui/*.svelte` | `esc`, `ic`, `toast`, `confirmDialog`, `chip`, `pill`, `emptyState`, `stepIndicator`, `syncChip`. |
 | `sw.js` | Precache app files; cache-first for app files; never caches Google API calls. |
 | `manifest.webmanifest` | PWA install metadata (DP §12.1). |
 
@@ -51,7 +51,7 @@ flowchart LR
 | Entries | IDB `entries` key `id`, index `date`; Drive `paisaflow-entries-YYYY.json` | R/W |
 | Outbox | IDB `outbox` auto key: `{ file, seq }` | R/W |
 | Device | IDB `device` key `'device'`: `{ deviceId, sub, fileIds, lastSync, lastPull, lastSeen }` | R/W |
-| Access token | Memory only, inside `auth/google.js` (ADR-020) | R |
+| Access token | Memory only, inside `auth/google.ts` (ADR-020) | R |
 
 ## 4. Main flows
 
@@ -60,9 +60,9 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant M as main.js
-  participant L as store/local.js
-  participant S as store/sync.js
+  participant M as main.ts
+  participant L as store/local.ts
+  participant S as store/sync.ts
   participant V as View
   U->>M: open app
   M->>L: getBoot()
@@ -86,9 +86,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant V as View
-  participant L as store/local.js
-  participant S as store/sync.js
-  participant A as auth/google.js
+  participant L as store/local.ts
+  participant S as store/sync.ts
+  participant A as auth/google.ts
   participant D as Drive
   V->>L: putEntry(rec)
   L->>L: stamp updatedAt and deviceId, write IDB, outbox add entries-2026
@@ -110,9 +110,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant M1 as M1 sign-in
-  participant S as store/sync.js
+  participant S as store/sync.ts
   participant D as Drive
-  participant L as store/local.js
+  participant L as store/local.ts
   M1->>L: open(sub)
   M1->>S: restore()
   S->>D: list appDataFolder
@@ -131,8 +131,8 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant S as store/sync.js
-  participant A as auth/google.js
+  participant S as store/sync.ts
+  participant A as auth/google.ts
   participant D as Drive
   S->>A: ensureToken(interactive false)
   A-->>S: null (popup blocked or no gesture)

@@ -8,8 +8,8 @@
 
 | File | Exports |
 |---|---|
-| `src/domain/budget.js` | `salaryFor`, `fixedFor`, `weightsFor`, `calcBudget`, `budgetFor`, `spentByCat`, `fixedStatus`, `createInitialBudget`, `budgetId` |
-| `src/views/budget.js` | `renderBudget(root, state)`, event handlers |
+| `src/domain/budget.ts` | `salaryFor`, `fixedFor`, `weightsFor`, `calcBudget`, `budgetFor`, `spentByCat`, `fixedStatus`, `createInitialBudget`, `budgetId` |
+| `src/views/Budget.svelte` | `renderBudget(root, state)`, event handlers |
 
 ## 2. Data shapes
 
@@ -74,7 +74,7 @@ spendLimit  = Σ limits[c] where cat.kind = expense
 ### 3.9 `createInitialBudget(ym, income, categories) → Budget`
 Returns `{ id: budgetId(ym), ym, salary: income, w: {c.id: c.pct for expense/saving with pct > 0} }`; caller saves through M7 `local.putRecord('budgets', rec)`.
 
-## 4. View behaviour (`views/budget.js`)
+## 4. View behaviour (`views/Budget.svelte`)
 
 | Element | Rule | Message |
 |---|---|---|

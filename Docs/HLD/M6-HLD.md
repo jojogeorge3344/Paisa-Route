@@ -10,13 +10,13 @@
 flowchart LR
   U(["User"]) --> NAV["Sidebar group Settings<br/>(collapsible)"]
   NAV --> V["views/settings/*.js<br/>S8 S9 S10 S11 S12"]
-  V --> DS["domain/settings.js<br/>seeds, validators, cascades"]
-  V --> DB["domain/backup.js<br/>backup file, restore, delete runner"]
-  V --> L["store/local.js (M7)"]
+  V --> DS["domain/settings.ts<br/>seeds, validators, cascades"]
+  V --> DB["domain/backup.ts<br/>backup file, restore, delete runner"]
+  V --> L["store/local.ts (M7)"]
   DS --> L
   DB --> L
-  DB --> SY["store/sync.js (M7)"]
-  DB --> A["auth/google.js (M1)"]
+  DB --> SY["store/sync.ts (M7)"]
+  DB --> A["auth/google.ts (M1)"]
   SY --> DRV[("Drive appDataFolder")]
   L --> IDB[("IndexedDB paisaflow-sub")]
   V --> M1["M1 S2 form<br/>edit mode"]
@@ -28,15 +28,15 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| `views/settings/fixed.js` | S8: fixed list with Paused pill, % of salary, monthly total; add/edit form; delete confirm; calls M4 `postDue()` after add, save or resume |
-| `views/settings/categories.js` | S9: type filter chips, table, split total pill, add/edit form, delete confirm with "Uncategorised" warning |
-| `views/settings/types.js` | S10: table with Works as, category and entry counts; add/edit form; delete rules |
-| `views/settings/prefs.js` | S11: profile card and Edit details, theme, currency, compact sidebar, Load sample data, Backup card, Delete my data dialog |
-| `views/settings/lang.js` | S12: six language cards, active pill, PDF font note |
-| `domain/settings.js` | Pure functions: `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta`, `validateFixed`, `validateCategory`, `validateType`, `splitTotal`, `canDeleteType`, `catLabel`, `cascadeType`, `cascadeCategory`, `buildSampleData` |
-| `domain/backup.js` | `buildBackup`, `backupFileName`, `parseBackup`, `restoreBackup`, `deleteMyData(deps)` |
-| `store/local.js`, `store/sync.js` (M7) | Storage, merge, Drive access (never called from views for Drive) |
-| `auth/google.js` (M1) | Token for Back up now and Delete my data; revoke |
+| `views/settings/Fixed.svelte` | S8: fixed list with Paused pill, % of salary, monthly total; add/edit form; delete confirm; calls M4 `postDue()` after add, save or resume |
+| `views/settings/Categories.svelte` | S9: type filter chips, table, split total pill, add/edit form, delete confirm with "Uncategorised" warning |
+| `views/settings/Types.svelte` | S10: table with Works as, category and entry counts; add/edit form; delete rules |
+| `views/settings/Prefs.svelte` | S11: profile card and Edit details, theme, currency, compact sidebar, Load sample data, Backup card, Delete my data dialog |
+| `views/settings/Lang.svelte` | S12: six language cards, active pill, PDF font note |
+| `domain/settings.ts` | Pure functions: `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta`, `validateFixed`, `validateCategory`, `validateType`, `splitTotal`, `canDeleteType`, `catLabel`, `cascadeType`, `cascadeCategory`, `buildSampleData` |
+| `domain/backup.ts` | `buildBackup`, `backupFileName`, `parseBackup`, `restoreBackup`, `deleteMyData(deps)` |
+| `store/local.ts`, `store/sync.ts` (M7) | Storage, merge, Drive access (never called from views for Drive) |
+| `auth/google.ts` (M1) | Token for Back up now and Delete my data; revoke |
 
 ## 3. Data used
 
@@ -59,10 +59,10 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as fixed.js
-  participant D as domain/settings.js
-  participant L as store/local.js
-  participant F as domain/fixed.js (M4)
+  participant V as Fixed.svelte
+  participant D as domain/settings.ts
+  participant L as store/local.ts
+  participant F as domain/fixed.ts (M4)
   U->>V: submit Add fixed expense form
   V->>D: validateFixed(form)
   alt invalid
@@ -81,9 +81,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as categories.js
-  participant D as domain/settings.js
-  participant L as store/local.js
+  participant V as Categories.svelte
+  participant D as domain/settings.ts
+  participant L as store/local.ts
   U->>V: Save category (type changed)
   V->>D: validateCategory(form, categories, types, editId)
   D-->>V: ok, rec
@@ -103,10 +103,10 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as prefs.js
-  participant B as domain/backup.js
-  participant S as store/sync.js
-  participant L as store/local.js
+  participant V as Prefs.svelte
+  participant B as domain/backup.ts
+  participant S as store/sync.ts
+  participant L as store/local.ts
   U->>V: Back up now
   V->>S: now(interactive true)
   S-->>V: status chip text
@@ -129,11 +129,11 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as prefs.js
-  participant B as domain/backup.js
-  participant S as store/sync.js
-  participant A as auth/google.js
-  participant L as store/local.js
+  participant V as Prefs.svelte
+  participant B as domain/backup.ts
+  participant S as store/sync.ts
+  participant A as auth/google.ts
+  participant L as store/local.ts
   U->>V: Delete my data, types DELETE, Confirm
   V->>B: deleteMyData(deps)
   B->>A: ensureToken(interactive) in the tap

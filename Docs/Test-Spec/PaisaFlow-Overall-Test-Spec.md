@@ -13,7 +13,7 @@ This is the master test plan for PaisaFlow. It sets the test approach for the wh
 | Level | What | How | Source |
 |---|---|---|---|
 | Unit | Pure `domain/*` functions, merge, validation, formulas | Written **before** each function; in-memory data; no IndexedDB, no network | DP §15.1 |
-| Integration | A view or flow with a fake `store/local.js` and a **mock Drive** | Runs the real sync, merge and routing code against fake Google endpoints | DP §15.2 |
+| Integration | A view or flow with a fake `store/local.ts` and a **mock Drive** | Runs the real sync, merge and routing code against fake Google endpoints | DP §15.2 |
 | Manual | Real devices, real Google accounts, real downloads | Android TWA build (internal testing track) and desktop Chrome with the same account | DP §15.3 |
 | End-to-end journeys | Cross-module scenarios (§5) | Run as integration first, then repeated manually before each release | This document |
 
@@ -109,6 +109,6 @@ Every BRD requirement in scope has at least one case once §7 is included. Super
 
 | # | Item |
 |---|---|
-| OP-T-1 | The test runner and mock framework are not chosen in the source documents. Choose before phase 2 of the delivery plan. |
+| OP-T-1 | Closed by ADR-022: Vitest (unit, integration), Playwright (E2E), pytest (backend). |
 | OP-T-2 | Exact browser versions for NFR-06 ("latest") need fixing at the start of system test. |
 | OP-T-3 | Performance targets (NFR-01) and the browser list are still open in FRD §11.2. |

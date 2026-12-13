@@ -13,7 +13,7 @@ Turn the monthly salary into a plan: **fixed costs come off first**, and the rem
 | In scope | Out of scope |
 |---|---|
 | S5 Budget Planner screen: month picker, salary input, hero stats, "Where your salary goes" bar, "Fixed every month" list, "Flexible money split" cards | Editing fixed expenses (M6 S8) |
-| Salary fallback chain and split maths (FRD §6.1) as pure functions in `domain/budget.js` | Auto-posting fixed entries (M4, FR-20) |
+| Salary fallback chain and split maths (FRD §6.1) as pure functions in `domain/budget.ts` | Auto-posting fixed entries (M4, FR-20) |
 | Save plan, Reset to ₹0, Manage fixed expenses link | Editing category default % (M6 S9) |
 | "Your budget plan is ready" card after onboarding (BUD-10) | Dashboard "Budget used by category" widget rendering (M2 — reuses this module's `budgetFor`) |
 | Budget record storage in `meta.budgets` | Drive upload (M7) |
@@ -42,14 +42,14 @@ Turn the monthly salary into a plan: **fixed costs come off first**, and the rem
 |---|---|
 | One plan per month with deterministic id `b-YYYY-MM` in `meta.budgets`; salary fallback chain; whole-rupee rounding; a category's fixed costs are added to its limit | **ADR-010** |
 | Budget data lives in `paisaflow-meta.json` (not entries files) | ADR-001, ADR-002 |
-| Pure domain functions; view only renders | ADR-003 |
+| Pure domain functions; view only renders | ADR-024 |
 | Saved plans merge between devices by `updatedAt` | ADR-018 |
 
 ## 5. Dependencies
 
 | Depends on | For |
 |---|---|
-| M7 `store/local.js` | `getMeta()` (budgets, fixed, categories, profile), `entriesBetween(m-01, m-31)` for entries of month *m*; `putRecord('budgets', rec)` to write budget records |
+| M7 `store/local.ts` | `getMeta()` (budgets, fixed, categories, profile), `entriesBetween(m-01, m-31)` for entries of month *m*; `putRecord('budgets', rec)` to write budget records |
 | M7 `i18n` | Labels, toasts, month names via Intl |
 | M6 | Fixed expenses (S8) and category default % (S9) feed the plan |
 | M4 | Expense entries give "spent so far"; fixed entries give Paid / Upcoming |

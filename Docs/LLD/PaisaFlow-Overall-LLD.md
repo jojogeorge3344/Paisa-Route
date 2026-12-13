@@ -12,46 +12,50 @@ This is the code-level map of the whole app. It lists every source file and whic
 
 ```text
 paisaflow/
-├─ index.html                         M7  app shell
-├─ manifest.webmanifest  sw.js        M7  PWA (ADR-005)
-├─ privacy.html  delete-account.html  M7  Play Store pages (DP §12–§13)
-├─ .well-known/assetlinks.json        M7  TWA link (ADR-005)
-├─ _headers | vercel.json  .nojekyll  M7  CSP and hosting (ADR-004, ADR-020)
+├─ index.html                         M7  app shell, CSP meta (ADR-020, ADR-021)
+├─ vite.config.ts  tsconfig.json      M7  build, type check, Vitest (ADR-022, ADR-024)
+├─ .github/workflows/pages.yml        M7  build and publish dist/ (ADR-024)
+├─ public/                            M7  copied as-is into dist/
+│  ├─ manifest.webmanifest  sw.js        PWA (ADR-005)
+│  ├─ privacy.html  delete-account.html  Play Store pages (DP §12–§13)
+│  └─ .well-known/assetlinks.json        TWA link (ADR-005)
+├─ tests/e2e/                         all Playwright journeys (ADR-022)
+├─ backend/                           —   Python FastAPI extras API (ADR-023)
 └─ src/
-   ├─ main.js  config.js              M7  boot, routes, guard, constants
-   ├─ auth/google.js                  M1  GIS token client (ADR-006)
-   ├─ store/local.js                  M7  IndexedDB (ADR-002, ADR-007)
-   ├─ store/drive.js                  M7  Drive REST v3
-   ├─ store/sync.js                   M7  merge, schedule, status (ADR-018)
-   ├─ domain/validation.js            M1  name, phone, income rules
-   ├─ domain/onboarding.js            M1  onboardingStep, newMeta
-   ├─ domain/dashboard.js             M2  KPIs, charts data, insights (ADR-009)
-   ├─ domain/budget.js                M3  salary split maths (ADR-010)
-   ├─ domain/entries.js               M4  entry rules, loans, totals
-   ├─ domain/fixed.js                 M4  fixed-cost auto-posting (ADR-012)
-   ├─ domain/reports.js               M5  report data sets
-   ├─ export/pdf.js  export/excel.js  M5  file generation (ADR-013, ADR-014)
-   ├─ domain/settings.js              M6  seeds, settings validation (ADR-015)
-   ├─ domain/backup.js                M6  backup, restore, delete my data (ADR-016, ADR-017)
-   ├─ i18n/dict.js  i18n/translate.js M7  6 languages (ADR-019)
-   ├─ ui/components.js  ui/theme.css  M7  design system (DP §9)
+   ├─ main.ts  App.svelte  config.ts  M7  boot, routes, guard, constants
+   ├─ auth/google.ts                  M1  GIS token client (ADR-006)
+   ├─ store/local.ts                  M7  IndexedDB (ADR-002, ADR-007)
+   ├─ store/drive.ts                  M7  Drive REST v3
+   ├─ store/sync.ts                   M7  merge, schedule, status (ADR-018)
+   ├─ domain/validation.ts            M1  name, phone, income rules
+   ├─ domain/onboarding.ts            M1  onboardingStep, newMeta
+   ├─ domain/dashboard.ts             M2  KPIs, charts data, insights (ADR-009)
+   ├─ domain/budget.ts                M3  salary split maths (ADR-010)
+   ├─ domain/entries.ts               M4  entry rules, loans, totals
+   ├─ domain/fixed.ts                 M4  fixed-cost auto-posting (ADR-012)
+   ├─ domain/reports.ts               M5  report data sets
+   ├─ export/pdf.ts  export/excel.ts  M5  file generation (ADR-013, ADR-014)
+   ├─ domain/settings.ts              M6  seeds, settings validation (ADR-015)
+   ├─ domain/backup.ts                M6  backup, restore, delete my data (ADR-016, ADR-017)
+   ├─ i18n/dict.ts  i18n/translate.ts M7  6 languages (ADR-019)
+   ├─ ui/*.svelte  ui/theme.css  M7  design system (DP §9)
    └─ views/
-      ├─ login.js  onboarding.js      M1  S1, S2, S3
-      ├─ dashboard.js                 M2  S4
-      ├─ budget.js                    M3  S5
-      ├─ tracker.js                   M4  S6
-      ├─ reports.js                   M5  S7
-      └─ settings/fixed.js categories.js types.js prefs.js lang.js   M6  S8–S12
+      ├─ Login.svelte  Onboarding.svelte  M1  S1, S2, S3
+      ├─ Dashboard.svelte             M2  S4
+      ├─ Budget.svelte                M3  S5
+      ├─ Tracker.svelte               M4  S6
+      ├─ Reports.svelte               M5  S7
+      └─ settings/Fixed.svelte Categories.svelte Types.svelte Prefs.svelte Lang.svelte   M6  S8–S12
 ```
 
 ## 3. Layer rules
 
 | Rule | Detail |
 |---|---|
-| L1 | `views/*` render and read input only. They call `domain/*` and `store/local.js`. They never call `store/drive.js` or `fetch`. |
+| L1 | `views/*` render and read input only. They call `domain/*` and `store/local.ts`. They never call `store/drive.ts` or `fetch`. |
 | L2 | `domain/*` functions are pure: data in, data out. No DOM, no IndexedDB, no network. All unit tests target this layer. |
-| L3 | Only `store/sync.js` talks to Drive, through `store/drive.js`, using a token from `auth/google.js` `ensureToken()`. |
-| L4 | Every write goes through `store/local.js`, which stamps `updatedAt` and `deviceId` and queues the file in the outbox. `applyMerged` and `insertIfAbsent` are the only writes that do not restamp. |
+| L3 | Only `store/sync.ts` talks to Drive, through `store/drive.ts`, using a token from `auth/google.ts` `ensureToken()`. |
+| L4 | Every write goes through `store/local.ts`, which stamps `updatedAt` and `deviceId` and queues the file in the outbox. `applyMerged` and `insertIfAbsent` are the only writes that do not restamp. |
 | L5 | All user-visible text goes through `t()`; all user text inserted into HTML goes through `esc()`. |
 | L6 | Money is whole rupees (integers). Months are `YYYY-MM`, dates `YYYY-MM-DD` in local time. |
 
@@ -105,59 +109,59 @@ Loan status is stored as `open` or `settled`. Screens show **Pending**, **Overdu
 
 | Hash | Screen | View (owner) |
 |---|---|---|
-| `#login` | S1 Login | `views/login.js` (M1) |
-| `#welcome` | S2 Your details | `views/onboarding.js` (M1) |
-| `#welcome/income` | S3 Monthly income | `views/onboarding.js` (M1) |
-| `#dashboard` | S4 Dashboard | `views/dashboard.js` (M2) |
-| `#budget` (`?ready=1`) | S5 Budget Planner | `views/budget.js` (M3) |
-| `#tracker` | S6 Financial Tracker | `views/tracker.js` (M4) |
-| `#reports` | S7 Reports | `views/reports.js` (M5) |
+| `#login` | S1 Login | `views/Login.svelte` (M1) |
+| `#welcome` | S2 Your details | `views/Onboarding.svelte` (M1) |
+| `#welcome/income` | S3 Monthly income | `views/Onboarding.svelte` (M1) |
+| `#dashboard` | S4 Dashboard | `views/Dashboard.svelte` (M2) |
+| `#budget` (`?ready=1`) | S5 Budget Planner | `views/Budget.svelte` (M3) |
+| `#tracker` | S6 Financial Tracker | `views/Tracker.svelte` (M4) |
+| `#reports` | S7 Reports | `views/Reports.svelte` (M5) |
 | `#settings/fixed`, `/categories`, `/types`, `/prefs`, `/lang` | S8–S12 | `views/settings/*.js` (M6) |
-| `#settings/details` | S2 in edit mode | `views/onboarding.js` (M1) |
+| `#settings/details` | S2 in edit mode | `views/Onboarding.svelte` (M1) |
 
-`main.js` `guard(route, meta)` sends signed-out users to `#login`, then uses M1 `onboardingStep(meta)` to send unfinished users to S2 or S3, and everyone else to the requested route (default `#dashboard`).
+`main.ts` `guard(route, meta)` sends signed-out users to `#login`, then uses M1 `onboardingStep(meta)` to send unfinished users to S2 or S3, and everyone else to the requested route (default `#dashboard`).
 
 ## 7. Cross-module contracts
 
 ```mermaid
 flowchart LR
-  V1["M1 views"] --> A["M1 auth/google.js"]
-  V1 --> B["M3 domain/budget.js"]
-  V1 --> S6["M6 domain/settings.js"]
-  V2["M2 domain/dashboard.js"] --> B
-  V5["M5 domain/reports.js"] --> B
-  V6["M6 views/settings"] --> F["M4 domain/fixed.js"]
+  V1["M1 views"] --> A["M1 auth/google.ts"]
+  V1 --> B["M3 domain/budget.ts"]
+  V1 --> S6["M6 domain/settings.ts"]
+  V2["M2 domain/dashboard.ts"] --> B
+  V5["M5 domain/reports.ts"] --> B
+  V6["M6 views/settings"] --> F["M4 domain/fixed.ts"]
   V6 --> A
-  SY["M7 store/sync.js"] --> A
-  ALL["all views"] --> L["M7 store/local.js"]
+  SY["M7 store/sync.ts"] --> A
+  ALL["all views"] --> L["M7 store/local.ts"]
   SY --> L
-  SY --> DR["M7 store/drive.js"]
+  SY --> DR["M7 store/drive.ts"]
 ```
 
 | Provider (module · file) | Function | Used by | Contract |
 |---|---|---|---|
-| M1 `auth/google.js` | `ensureToken({interactive})` | M7 sync, M6 backup | Resolves an access token or rejects; token kept in memory only |
-| M1 `auth/google.js` | `signIn()`, `signOut()`, `revoke()`, `authState()` | M7 `main.js`, M6 delete my data | ADR-006 |
-| M1 `domain/onboarding.js` | `onboardingStep(meta)` | M7 `guard` | Returns `details`, `income` or `done` |
-| M3 `domain/budget.js` | `budgetFor(meta, entries, ym)`, `fixedFor(meta, ym)` | M2, M5, M6 | Pure; plan with `limits`, `salary`, `flexible` |
-| M3 `domain/budget.js` | `createInitialBudget(ym, income, categories)` | M1 S3 | Returns a `b-YYYY-MM` record; caller saves it |
-| M4 `domain/fixed.js` | `postDue(today) → Promise<number>` | M4 view, M6 S8 after add / save / resume | Inserts due fixed entries with `insertIfAbsent`; returns count added |
-| M4 `domain/entries.js` | `loanState(entry, today)` | M2, M5 | `pending`, `overdue` or `settled` |
-| M6 `domain/settings.js` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta()` | M1 (new account), M7 `SEED_IDS` test | Fixed seed ids (§5) |
-| M6 `domain/backup.js` | `deleteMyData()` | M6 view | Order fixed by ADR-017 |
-| M7 `store/local.js` | `getMeta`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `deleteEntry`, `moveEntry` | all modules | Stamp, write, queue (L4) |
-| M7 `store/local.js` | `entriesBetween(from, to)`, `entriesInYear(y)`, `getEntry(id)` | M2–M6 | Live records only, except `getEntry` which also returns tombstones |
-| M7 `store/local.js` | `insertIfAbsent(rec)` | M4 | One transaction; tombstone counts as present; no restamp |
-| M7 `store/local.js` | `knownYears()`, `dataVersion()` | M2, M5 | Years on device or in Drive; change counter for caches |
-| M7 `store/local.js` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `destroy` | M1, M6 | ADR-007 |
-| M7 `store/sync.js` | `restore()`, `start()`, `stop()`, `now({interactive})` | M1, M6 | `restore` rejects on any Drive error; `{found:false}` only after a successful list |
-| M7 `store/sync.js` | `ensureYears(years)` | M2, M5, M6 | Resolves `{ ok, missing, reason }`; never throws |
-| M7 `store/sync.js` | `removeAll()` | M6 delete my data | Deletes every file in `appDataFolder` |
-| M7 `store/sync.js` | `mergeFile`, `applyMerged` (local) | M6 restore from file | Merge without restamping (ADR-016, ADR-018) |
-| M7 `i18n/translate.js` | `t`, `money`, `ymLabel`, `dLabel`, `LANGS` | all views, M5 export | ADR-019 |
-| M7 `ui/components.js` | `esc`, `toast`, `confirmDialog`, `emptyState`, `pill`, `syncChip` | all views | L5 |
+| M1 `auth/google.ts` | `ensureToken({interactive})` | M7 sync, M6 backup | Resolves an access token or rejects; token kept in memory only |
+| M1 `auth/google.ts` | `signIn()`, `signOut()`, `revoke()`, `authState()` | M7 `main.ts`, M6 delete my data | ADR-006 |
+| M1 `domain/onboarding.ts` | `onboardingStep(meta)` | M7 `guard` | Returns `details`, `income` or `done` |
+| M3 `domain/budget.ts` | `budgetFor(meta, entries, ym)`, `fixedFor(meta, ym)` | M2, M5, M6 | Pure; plan with `limits`, `salary`, `flexible` |
+| M3 `domain/budget.ts` | `createInitialBudget(ym, income, categories)` | M1 S3 | Returns a `b-YYYY-MM` record; caller saves it |
+| M4 `domain/fixed.ts` | `postDue(today) → Promise<number>` | M4 view, M6 S8 after add / save / resume | Inserts due fixed entries with `insertIfAbsent`; returns count added |
+| M4 `domain/entries.ts` | `loanState(entry, today)` | M2, M5 | `pending`, `overdue` or `settled` |
+| M6 `domain/settings.ts` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta()` | M1 (new account), M7 `SEED_IDS` test | Fixed seed ids (§5) |
+| M6 `domain/backup.ts` | `deleteMyData()` | M6 view | Order fixed by ADR-017 |
+| M7 `store/local.ts` | `getMeta`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `deleteEntry`, `moveEntry` | all modules | Stamp, write, queue (L4) |
+| M7 `store/local.ts` | `entriesBetween(from, to)`, `entriesInYear(y)`, `getEntry(id)` | M2–M6 | Live records only, except `getEntry` which also returns tombstones |
+| M7 `store/local.ts` | `insertIfAbsent(rec)` | M4 | One transaction; tombstone counts as present; no restamp |
+| M7 `store/local.ts` | `knownYears()`, `dataVersion()` | M2, M5 | Years on device or in Drive; change counter for caches |
+| M7 `store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `destroy` | M1, M6 | ADR-007 |
+| M7 `store/sync.ts` | `restore()`, `start()`, `stop()`, `now({interactive})` | M1, M6 | `restore` rejects on any Drive error; `{found:false}` only after a successful list |
+| M7 `store/sync.ts` | `ensureYears(years)` | M2, M5, M6 | Resolves `{ ok, missing, reason }`; never throws |
+| M7 `store/sync.ts` | `removeAll()` | M6 delete my data | Deletes every file in `appDataFolder` |
+| M7 `store/sync.ts` | `mergeFile`, `applyMerged` (local) | M6 restore from file | Merge without restamping (ADR-016, ADR-018) |
+| M7 `i18n/translate.ts` | `t`, `money`, `ymLabel`, `dLabel`, `LANGS` | all views, M5 export | ADR-019 |
+| M7 `ui/*.svelte` | `esc`, `toast`, `confirmDialog`, `emptyState`, `pill`, `syncChip` | all views | L5 |
 
-## 8. Shared constants (`src/config.js`)
+## 8. Shared constants (`src/config.ts`)
 
 | Constant | Value | Source |
 |---|---|---|
@@ -184,12 +188,12 @@ flowchart LR
 
 | Module | Files | LLD |
 |---|---|---|
-| M1 Authentication & Onboarding | `auth/google.js`, `domain/validation.js`, `domain/onboarding.js`, `views/login.js`, `views/onboarding.js` | [M1-LLD.md](M1-LLD.md) |
-| M2 Dashboard | `domain/dashboard.js`, `views/dashboard.js` | [M2-LLD.md](M2-LLD.md) |
-| M3 Budget Planner | `domain/budget.js`, `views/budget.js` | [M3-LLD.md](M3-LLD.md) |
-| M4 Financial Tracker | `domain/entries.js`, `domain/fixed.js`, `views/tracker.js` | [M4-LLD.md](M4-LLD.md) |
-| M5 Reports | `domain/reports.js`, `export/pdf.js`, `export/excel.js`, `views/reports.js` | [M5-LLD.md](M5-LLD.md) |
-| M6 Settings | `domain/settings.js`, `domain/backup.js`, `views/settings/*.js` | [M6-LLD.md](M6-LLD.md) |
-| M7 Platform, Storage & Sync | `main.js`, `config.js`, `store/*`, `i18n/*`, `ui/*`, `sw.js`, PWA and hosting files | [M7-LLD.md](M7-LLD.md) |
+| M1 Authentication & Onboarding | `auth/google.ts`, `domain/validation.ts`, `domain/onboarding.ts`, `views/Login.svelte`, `views/Onboarding.svelte` | [M1-LLD.md](M1-LLD.md) |
+| M2 Dashboard | `domain/dashboard.ts`, `views/Dashboard.svelte` | [M2-LLD.md](M2-LLD.md) |
+| M3 Budget Planner | `domain/budget.ts`, `views/Budget.svelte` | [M3-LLD.md](M3-LLD.md) |
+| M4 Financial Tracker | `domain/entries.ts`, `domain/fixed.ts`, `views/Tracker.svelte` | [M4-LLD.md](M4-LLD.md) |
+| M5 Reports | `domain/reports.ts`, `export/pdf.ts`, `export/excel.ts`, `views/Reports.svelte` | [M5-LLD.md](M5-LLD.md) |
+| M6 Settings | `domain/settings.ts`, `domain/backup.ts`, `views/settings/*.js` | [M6-LLD.md](M6-LLD.md) |
+| M7 Platform, Storage & Sync | `main.ts`, `config.ts`, `store/*`, `i18n/*`, `ui/*`, `sw.js`, PWA and hosting files | [M7-LLD.md](M7-LLD.md) |
 
 Related: [Overall HLD](../HLD/PaisaFlow-Overall-HLD.md) · [ADR index](../ADR/index.md) · [Test Spec index](../Test-Spec/index.md).

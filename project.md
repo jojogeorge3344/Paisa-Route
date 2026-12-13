@@ -23,7 +23,7 @@ Status: phase 1 (setup) in progress — app shell with Google sign-in. Checklist
 
 ```text
 Browser / Android TWA
-  PaisaFlow SPA (vanilla JS, PWA) ⇄ IndexedDB (paisaflow-<sub>)   ← source of truth
+  PaisaFlow SPA (Svelte 5 + TS, PWA) ⇄ IndexedDB (paisaflow-<sub>)   ← source of truth
           │ sign-in (GIS token client)          │ sync (Drive REST v3)
           ▼                                      ▼
   Google Identity Services            Google Drive appDataFolder (user's own)
@@ -32,7 +32,7 @@ Static hosting: GitHub Pages (public repo, ADR-021)
 
 | Area | Choice | ADR |
 |---|---|---|
-| App | HTML, CSS, vanilla JS (ES modules), optional Vite, hash routing | 003 |
+| App | Svelte 5 + TypeScript (strict), Vite build to `dist/`, hash routing | 024 |
 | Local data | IndexedDB, one DB per Google account | 002, 007 |
 | Cloud backup | Drive REST v3, `appDataFolder`, scope `drive.appdata` | 001 |
 | Sign-in | GIS token client, token in memory only, no refresh token | 006 |
@@ -41,6 +41,8 @@ Static hosting: GitHub Pages (public repo, ADR-021)
 | i18n | In-app dictionary keyed by English text + `Intl` | 019 |
 | Security | CSP, no secrets, HTML-escape all user text | 020 |
 | Hosting / Android | GitHub Pages; PWA packaged as Trusted Web Activity | 021, 005 |
+| Extras backend | Python FastAPI in `backend/`, extras only, never stores finance data | 023 |
+| Tests | Vitest, Playwright, pytest | 022 |
 
 ## Modules and screens
 
@@ -84,7 +86,7 @@ Menu order: Dashboard → Budget Planner → Financial Tracker → Reports → S
 |---|---|---|
 | 1 Setup | Repo, GitHub Pages, Google Cloud project, OAuth client | Empty app online with Google sign-in |
 | 2 Local store | IndexedDB per account replaces mockup storage | Fully offline on one device |
-| 3 Drive sync | `drive.js`, `sync.js`, merge, status chip, token handling | Restore on a second device |
+| 3 Drive sync | `drive.ts`, `sync.ts`, merge, status chip, token handling | Restore on a second device |
 | 4 Onboarding + backup UI | First-login steps, Backup card, Delete my data | Complete user journeys |
 | 5 PWA | Manifest, icons, service worker, CSP | Installable, offline-capable |
 | 6 Legal pages | `privacy.html`, `delete-account.html` | Public URLs for Play Console |
@@ -94,7 +96,7 @@ Menu order: Dashboard → Budget Planner → Financial Tracker → Reports → S
 
 ## Testing
 
-356 planned cases (207 unit, 98 integration, 42 manual, 9 system). Test-first: unit tests target pure `domain/*` and sync merge functions; integration tests use `fake-indexeddb`, a mock Drive and a fake clock (today = 2026-12-13). Test runner not chosen yet (OP-T-1, decide before phase 2).
+356 planned cases (207 unit, 98 integration, 42 manual, 9 system). Test-first: unit tests target pure `domain/*` and sync merge functions; integration tests use `fake-indexeddb`, a mock Drive and a fake clock (today = 2026-12-13). Runners: Vitest (unit, integration), Playwright (E2E), pytest (backend) — ADR-022.
 
 QA test cases: 166 (89 positive, 77 negative) in `Docs/Testcase/MD/`, one file per module, IDs `TC-M<n>-Pnn` / `TC-M<n>-Nnn`. Each case's **Spec Ref** traces it to Test-Spec `TC-M<n>-nnn`, FRD/BRD ids, open points and ADRs.
 

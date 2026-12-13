@@ -8,17 +8,17 @@
 
 | File | Exports |
 |---|---|
-| `src/domain/settings.js` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta`, `BEHAV`, `CURRENCIES`, `validateFixed`, `validateCategory`, `validateType`, `splitTotal`, `canDeleteType`, `catLabel`, `cascadeType`, `cascadeCategory`, `buildSampleData` |
-| `src/domain/backup.js` | `buildBackup`, `backupFileName`, `parseBackup`, `restoreBackup`, `deleteMyData` |
-| `src/views/settings/fixed.js` | `renderFixed(root, state)` + handlers |
-| `src/views/settings/categories.js` | `renderCategories(root, state)` + handlers |
-| `src/views/settings/types.js` | `renderTypes(root, state)` + handlers |
-| `src/views/settings/prefs.js` | `renderPrefs(root, state)` + handlers (Backup card, Delete dialog) |
-| `src/views/settings/lang.js` | `renderLang(root, state)` + handlers |
+| `src/domain/settings.ts` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta`, `BEHAV`, `CURRENCIES`, `validateFixed`, `validateCategory`, `validateType`, `splitTotal`, `canDeleteType`, `catLabel`, `cascadeType`, `cascadeCategory`, `buildSampleData` |
+| `src/domain/backup.ts` | `buildBackup`, `backupFileName`, `parseBackup`, `restoreBackup`, `deleteMyData` |
+| `src/views/settings/Fixed.svelte` | `renderFixed(root, state)` + handlers |
+| `src/views/settings/Categories.svelte` | `renderCategories(root, state)` + handlers |
+| `src/views/settings/Types.svelte` | `renderTypes(root, state)` + handlers |
+| `src/views/settings/Prefs.svelte` | `renderPrefs(root, state)` + handlers (Backup card, Delete dialog) |
+| `src/views/settings/Lang.svelte` | `renderLang(root, state)` + handlers |
 
-Routes (registered in `main.js`, M7): `#settings/details` → S2 edit mode (owner M1), `#settings/fixed` → S8, `#settings/categories` → S9, `#settings/types` → S10, `#settings/prefs` → S11, `#settings/lang` → S12. The sidebar group "Settings" expands when the hash starts with `#settings/` and highlights the matching item. There is no `#settings/users` route (FRD S11 Users & roles is superseded by ADR-001).
+Routes (registered in `main.ts`, M7): `#settings/details` → S2 edit mode (owner M1), `#settings/fixed` → S8, `#settings/categories` → S9, `#settings/types` → S10, `#settings/prefs` → S11, `#settings/lang` → S12. The sidebar group "Settings" expands when the hash starts with `#settings/` and highlights the matching item. There is no `#settings/users` route (FRD S11 Users & roles is superseded by ADR-001).
 
-**Writes.** Every write goes through `store/local.js`: `putRecord(listName, rec)` and `putEntry(rec)` (one call per changed entry). Both stamp `updatedAt = max(Date.now(), lastSeenUpdatedAt + 1)` and `deviceId` (DP §6.7), and queue the affected files in the outbox. "Delete" always means `putRecord(list, { ...rec, deleted: true })` (tombstone, DP §5.2). "Live" means `deleted !== true`.
+**Writes.** Every write goes through `store/local.ts`: `putRecord(listName, rec)` and `putEntry(rec)` (one call per changed entry). Both stamp `updatedAt = max(Date.now(), lastSeenUpdatedAt + 1)` and `deviceId` (DP §6.7), and queue the affected files in the outbox. "Delete" always means `putRecord(list, { ...rec, deleted: true })` (tombstone, DP §5.2). "Live" means `deleted !== true`.
 
 ## 2. Data shapes
 
@@ -91,10 +91,10 @@ BEHAV = { expense: "Expense — money out", income: "Income — money in",
   receivable: "To receive — money you lent", payable: "To pay — money you borrowed",
   saving: "Saving — money set aside" }                 // FRD §9.3, order kept
 CURRENCIES = ["₹", "$", "€", "AED", "£"]                // mockup; default "₹"
-// LANGS is imported from i18n/translate.js (M7-LLD); S12 shows the cards in FRD §9.6 order: ml, en, hi, kn, ta, de
+// LANGS is imported from i18n/translate.ts (M7-LLD); S12 shows the cards in FRD §9.6 order: ml, en, hi, kn, ta, de
 ```
 
-## 3. Functions — `domain/settings.js`
+## 3. Functions — `domain/settings.ts`
 
 All functions are pure: no DOM, no storage.
 
@@ -161,7 +161,7 @@ For each live entry with `catId = cat.id` whose `typeId` or `kind` differs: set 
 ### 3.10 `buildSampleData(today, categories) → { entries, fixed }` (PRF-03)
 Port of the mockup `sampleFor()` for one user: entries for the current and previous months in the seed categories (food, petrol, shopping, salary, one hand loan), plus two fixed expenses: "House rent" (`c-rent`) and "Car loan EMI" (`c-loan-emi`). Ids are random. The caller adds them and **never replaces** existing data. It only skips categories that are not live.
 
-## 4. Functions — `domain/backup.js`
+## 4. Functions — `domain/backup.ts`
 
 ### 4.1 `buildBackup(meta, entries, account, now) → string`
 `JSON.stringify({ app: "PaisaFlow", kind: "backup", schema: 1, exportedAt: now.toISOString(), sub: account.sub, email: account.email, meta: omit(meta, "sync"), entries })`. Tombstones are included so that a restore also carries the deletions.
@@ -221,7 +221,7 @@ On `{ ok: true }` the view clears in-memory state, shows "Your data was deleted"
 
 Text in "quotes" is the exact English UI text from the FRD, DP or mockup. Text marked *(proposed)* is new and needs sign-off (OP-M6-9). All text is translated through `t()`.
 
-### 5.1 S8 Fixed monthly — `views/settings/fixed.js`
+### 5.1 S8 Fixed monthly — `views/settings/Fixed.svelte`
 
 | Element | Rule | Message |
 |---|---|---|
@@ -249,12 +249,12 @@ Text in "quotes" is the exact English UI text from the FRD, DP or mockup. Text m
 **Call to M4 after a save.** The add, save and resume handlers each run:
 ```text
 await local.putRecord('fixed', rec)
-n = await postDue(today)                   // M4 domain/fixed.js §4.5 → Promise<number>; ids e-fix-<fixedId>-<YYYY-MM>
+n = await postDue(today)                   // M4 domain/fixed.ts §4.5 → Promise<number>; ids e-fix-<fixedId>-<YYYY-MM>
 toast(base message); if n > 0: toast("Saved · added to the tracker: " + n)
 ```
 `postDue` is deterministic: it posts only if an entry with that id does not already exist, so calling it again never creates a duplicate. Pausing (Active unticked) still calls it, and it posts nothing for inactive definitions.
 
-### 5.2 S9 Categories — `views/settings/categories.js`
+### 5.2 S9 Categories — `views/settings/Categories.svelte`
 
 | Element | Rule | Message |
 |---|---|---|
@@ -271,7 +271,7 @@ toast(base message); if n > 0: toast("Saved · added to the tracker: " + n)
 | Save | `putRecord` + `cascadeCategory` entries in one transaction | "Category saved" |
 | Delete | Confirm "Delete category “<name>”?" + if used by entries or fixed: " Entries using it will show as “Uncategorised”." → tombstone. Budget weights for it are ignored by M3. | "Category deleted" |
 
-### 5.3 S10 Types — `views/settings/types.js`
+### 5.3 S10 Types — `views/settings/Types.svelte`
 
 | Element | Rule | Message |
 |---|---|---|
@@ -288,7 +288,7 @@ toast(base message); if n > 0: toast("Saved · added to the tracker: " + n)
 | Delete | Confirm "Delete type “<name>”?" → tombstone | "Type deleted" |
 | Note | "A type that still has categories can't be deleted. Move those categories to another type first." | — |
 
-### 5.4 S11 Preferences — `views/settings/prefs.js`
+### 5.4 S11 Preferences — `views/settings/Prefs.svelte`
 
 | Element | Rule | Message |
 |---|---|---|
@@ -318,7 +318,7 @@ toast(base message); if n > 0: toast("Saved · added to the tracker: " + n)
 | Local delete failure | Sync stays stopped; **Try again** repeats only the IndexedDB delete | M7 error toast |
 | Drive or token failure | Local data kept, sync restarted | *(proposed)* "Could not delete your Google Drive copy. Check your connection and try again." |
 
-### 5.6 S12 Language — `views/settings/lang.js`
+### 5.6 S12 Language — `views/settings/Lang.svelte`
 
 | Element | Rule | Message |
 |---|---|---|

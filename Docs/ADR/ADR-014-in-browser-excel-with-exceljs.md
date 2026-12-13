@@ -16,7 +16,7 @@
 
 ## Decision
 
-1. Generate the workbook with **ExcelJS 4.4.0**, bundled under `assets/vendor/` and loaded lazily on the first Excel tap.
+1. Generate the workbook with **ExcelJS 4.4.0**, installed from npm, bundled by Vite and loaded lazily with `import()` on the first Excel tap (ADR-024).
 2. Sheets: **Summary**, **Statement** (when the report covers more than one month), **Categories**, **Entries**, **Loans** (FRD §8.2). Loans & dues writes Summary and Loans only.
 3. Dates are written as **UTC midnight** `new Date(Date.UTC(y, m − 1, d))` with format `dd mmm yyyy`, so the serial is the same in every time zone.
 4. Money is written as integers with format `"₹"#,##0;[Red]-"₹"#,##0` (symbol from `prefs.cur`); percentages as fractions with `0%`.

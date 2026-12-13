@@ -13,7 +13,7 @@ With Drive as the only cloud store (ADR-001) and an access token that expires af
 
 ## Decision
 
-Every change is written to **IndexedDB first** and the UI updates at once. Drive is a backup and a way to move data between devices. The database name is `paisaflow-<sub>` so two Google accounts on one device never mix data. Stores: `meta`, `entries` (index `date`), `outbox`, `device`. Changed file names are added to `outbox`; `store/sync.js` uploads them later.
+Every change is written to **IndexedDB first** and the UI updates at once. Drive is a backup and a way to move data between devices. The database name is `paisaflow-<sub>` so two Google accounts on one device never mix data. Stores: `meta`, `entries` (index `date`), `outbox`, `device`. Changed file names are added to `outbox`; `store/sync.ts` uploads them later.
 
 ## Consequences
 

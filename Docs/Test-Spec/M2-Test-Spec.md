@@ -4,7 +4,7 @@
 |---|---|---|---|
 | M2 Test Spec | 1.0 | 13 December 2026 | Draft for development |
 
-Write each unit test before the function it covers. Unit tests call `domain/dashboard.js` with in-memory data (no IndexedDB, no network, no Chart.js). `today` is fixed at `2026-12-13` unless stated. Integration tests use a fake `store/local.js`, a fake `store/sync.js` and mock Drive (DP §15.2), with a Chart.js stub that records `new Chart` and `destroy` calls. Manual tests run on a real phone and desktop (DP §15.3).
+Write each unit test before the function it covers. Unit tests call `domain/dashboard.ts` with in-memory data (no IndexedDB, no network, no Chart.js). `today` is fixed at `2026-12-13` unless stated. Integration tests use a fake `store/local.ts`, a fake `store/sync.ts` and mock Drive (DP §15.2), with a Chart.js stub that records `new Chart` and `destroy` calls. Manual tests run on a real phone and desktop (DP §15.3).
 
 ## 1. Unit tests
 

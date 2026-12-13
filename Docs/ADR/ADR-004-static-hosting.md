@@ -13,7 +13,7 @@ The app is static files only (ADR-001, ADR-003). The Android build (ADR-005) nee
 
 ## Decision
 
-Keep the code in a **private GitHub repository** and deploy with **Vercel or Netlify** (free tier, import from GitHub, deploy on every push). A custom domain is optional (≈ ₹500–1,000/year). The Google OAuth **Client ID is public by design** and lives in `src/config.js`; there is no client secret.
+Keep the code in a **private GitHub repository** and deploy with **Vercel or Netlify** (free tier, import from GitHub, deploy on every push). A custom domain is optional (≈ ₹500–1,000/year). The Google OAuth **Client ID is public by design** and lives in `src/config.ts`; there is no client secret.
 
 ## Consequences
 

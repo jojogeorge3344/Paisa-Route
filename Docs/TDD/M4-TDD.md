@@ -15,7 +15,7 @@ The Financial Tracker is **the only place to add, edit and delete money entries*
 | S6 screen: calendar month picker, month totals strip, entries of the month grouped by day, add / edit entry form, delete with confirmation | Editing fixed expense definitions (M6 S8) |
 | Loans: To receive / To pay lists, Pending / Overdue / Settled state, **Mark settled** (FRD WF-04) | Loan reports and "Settled on" in PDF / Excel (M5) |
 | Search / filter the month list by type or category (TRK-07) | Dashboard widgets "To receive / To pay", "Fixed, coming up" rendering (M2 — reuses this module's functions) |
-| Fixed-expense auto-posting (FR-20) in `domain/fixed.js`, deterministic ids, tombstone-aware | Merge, Drive upload, tombstone purge (M7 `store/sync.js`) |
+| Fixed-expense auto-posting (FR-20) in `domain/fixed.ts`, deterministic ids, tombstone-aware | Merge, Drive upload, tombstone purge (M7 `store/sync.ts`) |
 | Entry records in the year files `paisaflow-entries-YYYY.json` (DP §5.4), including moving an entry to another year | Types and categories management (M6 S9, S10) |
 | "Fixed, coming up" card on S6 | Admin view of another user's tracker — TRK-08 and FRD §7.1 last bullet are **superseded by ADR-001** (single user, no roles) |
 
@@ -45,19 +45,19 @@ The Financial Tracker is **the only place to add, edit and delete money entries*
 | Entries are stored in one file per calendar year, `paisaflow-entries-YYYY.json`, chosen by the entry's `date`. Moving an entry to another year = tombstone in the old year file + new record with a new id in the new year file | **ADR-011** |
 | Auto-posted fixed entries use the id `e-fix-<fixedId>-<YYYY-MM>`; posting checks that id **including tombstones**, so an edited or deleted auto-post is never recreated; auto-posts are written with `updatedAt: 0` so any user edit or delete beats them in the merge, and two devices can never double-post | **ADR-012** |
 | Loan status stored as DP values `open` / `settled`; FRD "pending" is a display state derived from `open` | — (data shape DP §5.4), OP-M4-1 |
-| All entry data goes through `store/local.js`; views never call Drive | ADR-001, ADR-002 |
-| Pure domain functions (`domain/entries.js`, `domain/fixed.js`); view only renders | ADR-003 |
+| All entry data goes through `store/local.ts`; views never call Drive | ADR-001, ADR-002 |
+| Pure domain functions (`domain/entries.ts`, `domain/fixed.ts`); view only renders | ADR-024 |
 | Record-level last-write-wins merge with tombstones | ADR-018 |
 
-`domain/entries.js` is a new file in the DP §10 `domain/*.js` folder. It holds the pure entry rules (validation, loan state, totals, filters) so they are unit-testable without the DOM.
+`domain/entries.ts` is a new file in the DP §10 `domain/*.js` folder. It holds the pure entry rules (validation, loan state, totals, filters) so they are unit-testable without the DOM.
 
 ## 5. Dependencies
 
 | Depends on | For |
 |---|---|
-| M7 `store/local.js` | `getMeta()`, `entriesBetween(from, to)` (live entries; month list and all-time loans), `getEntry(id)` (returns tombstones too), `putEntry(rec)`, `moveEntry(old, newRec)` (year change), `deleteEntry(id)`, `insertIfAbsent(rec)` (M7-LLD §4.3, see OP-M4-6); each write queues the year file of the record's `date` in the outbox |
-| M7 `store/sync.js` | Pulls `meta` + current year (+ previous year in January) on open (DP §6.4); `postDue()` is re-run after that pull |
-| M7 `i18n`, `ui/components.js` | Labels, toasts, confirm box, date formatting via Intl |
+| M7 `store/local.ts` | `getMeta()`, `entriesBetween(from, to)` (live entries; month list and all-time loans), `getEntry(id)` (returns tombstones too), `putEntry(rec)`, `moveEntry(old, newRec)` (year change), `deleteEntry(id)`, `insertIfAbsent(rec)` (M7-LLD §4.3, see OP-M4-6); each write queues the year file of the record's `date` in the outbox |
+| M7 `store/sync.ts` | Pulls `meta` + current year (+ previous year in January) on open (DP §6.4); `postDue()` is re-run after that pull |
+| M7 `i18n`, `ui/*.svelte` | Labels, toasts, confirm box, date formatting via Intl |
 | M6 | Fixed expenses (S8), categories (S9), types with "Works as" behaviour (S10). S8 save calls `postDue()` so a new fixed cost whose day has passed appears at once |
 | M3 | Reads expense entries (spent) and fixed entries (Paid / Upcoming, `fixedStatus`) |
 | M2 | Reuses `loanTotals`, `loanState`, `upcomingFixed` for its widgets |

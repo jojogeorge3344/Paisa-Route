@@ -43,7 +43,7 @@ PaisaFlow is a personal finance web app, also installable as an Android app, wit
 
 | Area | Choice | Decision |
 |---|---|---|
-| App | HTML, CSS, vanilla JavaScript (ES modules), optional Vite build, hash routing | ADR-003 |
+| App | Svelte 5 components + TypeScript (strict), Vite build, hash routing | ADR-024 |
 | Local data | IndexedDB, one database per Google account | ADR-002, ADR-007 |
 | Cloud backup | Google Drive REST v3, `appDataFolder`, scope `drive.appdata` | ADR-001 |
 | Sign-in | Google Identity Services token client | ADR-006 |
@@ -75,7 +75,7 @@ Row-by-row status (active, adapted, superseded) is in the [Traceability Matrix](
 |---|---|---|---|
 | 1. Setup | GitHub repo, Vercel/Netlify, Google Cloud project, OAuth client, consent screen (testing) | Empty app online with Google sign-in | M1, M7 |
 | 2. Local store | Replace the mockup's storage with IndexedDB, one database per account | App works fully offline on one device | M7, M2–M6 |
-| 3. Drive sync | `drive.js`, `sync.js`, merge, status chip, token handling | Data restores on a second device | M7, M1 |
+| 3. Drive sync | `drive.ts`, `sync.ts`, merge, status chip, token handling | Data restores on a second device | M7, M1 |
 | 4. Onboarding + backup UI | First-login steps, Backup card, Delete my data | Complete user journeys | M1, M3, M6 |
 | 5. PWA | Manifest, icons, service worker, CSP | Installable, offline-capable web app | M7 |
 | 6. Legal pages | `privacy.html`, `delete-account.html` | Public URLs for Play Console | M7 |
@@ -89,7 +89,7 @@ Row-by-row status (active, adapted, superseded) is in the [Traceability Matrix](
 |---|---|---|
 | [ADR-001](../ADR/ADR-001-google-drive-appdata-instead-of-supabase.md) | Store user data in Google Drive appDataFolder instead of Supabase | Overall |
 | [ADR-002](../ADR/ADR-002-local-first-indexeddb.md) | Local-first — IndexedDB is the source of truth on the device | Overall |
-| [ADR-003](../ADR/ADR-003-vanilla-js-spa.md) | Vanilla JavaScript SPA with hash routing, reusing the mockup UI | Overall |
+| [ADR-003](../ADR/ADR-003-vanilla-js-spa.md) | Vanilla JavaScript SPA with hash routing, reusing the mockup UI. Superseded by ADR-024 | Overall |
 | [ADR-004](../ADR/ADR-004-static-hosting.md) | Static hosting on Vercel or Netlify from a private GitHub repository | Overall |
 | [ADR-005](../ADR/ADR-005-pwa-and-twa.md) | Ship as a PWA, packaged for Google Play as a Trusted Web Activity | Overall |
 | [ADR-006](../ADR/ADR-006-gis-token-client-in-memory-token.md) | Google Identity Services token client, access token in memory only, no refresh token, silent renewal with a "Tap to back up" fallback | M1 |
@@ -132,12 +132,12 @@ Every risk (`R-…`) and open point (`OP-…`) from the module TDDs, in one plac
 | OP-M2-3 | Loan status: FRD "pending", DP §5.4 `open`. | Store and test `open`; show FRD wording. Same point as TRK-05 in M4. |
 | OP-M2-4 | Mockup shows a Balance hero, budget ring, "Safe to spend / day" and "Recent entries"; FRD §5 does not list them. | Not built in this release. Confirm with the business owner. |
 | OP-M2-5 | Insight texts: FRD gives examples only. Over budget, near limit, fixed %, savings change, owes you and biggest one-off texts come from the mockup; the "Top category" text is new. | Use the texts in M2-LLD §4.3; confirm and translate. |
-| OP-M2-6 | Amber "near limit" colour uses `prefs.alert` (80) in the mockup; DP §5.3 prefs has no `alert`. | Constant `ALERT_PCT = 80` in `config.js`; red only above the limit (FRD). |
+| OP-M2-6 | Amber "near limit" colour uses `prefs.alert` (80) in the mockup; DP §5.3 prefs has no `alert`. | Constant `ALERT_PCT = 80` in `config.ts`; red only above the limit (FRD). |
 | OP-M2-7 | Category chips: the mockup lists expense categories only; FRD says "Category multi-select". | Show all live categories (any kind), so Income can be filtered too. |
 | OP-M2-8 | "Change vs last month": the mockup compares the last two completed months, whatever the filter. | Follow the mockup (one rule, not filter dependent). |
 | OP-M2-9 | Messages for loading an older year and for failure offline are not in the sources. | "Loading <year>…" and "Couldn't load <year> — showing data on this device". Confirm. |
 | OP-M2-10 | Toast after sample load: the mockup has "Sample data loaded" (local) and "Sample data loaded into your account" (cloud). | Use "Sample data loaded": data is saved on the device first and uploaded later. |
-| OP-M2-11 | `src/domain/dashboard.js` is not in the DP §10 layout. | Added (ADR-009); Overall HLD module table to list it. |
+| OP-M2-11 | `src/domain/dashboard.ts` is not in the DP §10 layout. | Added (ADR-009); Overall HLD module table to list it. |
 | OP-M2-12 | "Fixed, coming up" exists only in the mockup Tracker, which also uses a `skip` list not in DP §5.3. | Show it on S4 for the current month, without `skip`. |
 | OP-M2-13 | Empty state from local data only would offer "Load sample data" on a new device whose real entries are all in older Drive year files. | Not empty while a known year file is not yet loaded (`hasData` with `knownYears`). |
 | R-M2-1 | 12 months of a heavy user ≈ 3,000 entries; recompute must stay ≤ 300 ms on a mid-range phone. | One pass per widget over in-memory arrays; date-keyed buckets; no per-day filtering. |
@@ -166,7 +166,7 @@ Every risk (`R-…`) and open point (`OP-…`) from the module TDDs, in one plac
 | OP-M5-5 | Chart images in the PDF are taken from the on-screen canvases, so their axis labels are in the screen language (e.g. Malayalam) while PDF text is English/German, and resolution depends on screen size. | Accept for v1 (FRD says "captured"). Later option: redraw charts off-screen in the PDF language. |
 | OP-M5-6 | The FRD has no message for "an older year could not be downloaded (offline)", for a library that failed to load, or for the idle note under the buttons. | Use the mockup texts for libraries ("PDF library did not load. Check your connection and reload." / "Excel library did not load. Check your connection and reload."); propose "Some older entries are not on this device yet. Connect to the internet to include them." and the idle note "Excel has separate sheets for summary, statement, categories, entries and loans." — needs translation and sign-off. |
 | OP-M5-7 | Mockup Loans & dues report shows the Custom From–To as its period. | Period text is "All time" (FRD §8.1). |
-| OP-M5-8 | Function names `ensureYears`, `knownYears`, `entriesBetween`, `dataVersion` are assumed from M7. | Aligned with M7-LLD §1, §4.5, §6.9: `knownYears` and `dataVersion` are on `store/local.js`, `ensureYears` on `store/sync.js`. |
+| OP-M5-8 | Function names `ensureYears`, `knownYears`, `entriesBetween`, `dataVersion` are assumed from M7. | Aligned with M7-LLD §1, §4.5, §6.9: `knownYears` and `dataVersion` are on `store/local.ts`, `ensureYears` on `store/sync.ts`. |
 | OP-M5-10 | FRD §8.1 says Custom days is "As Monthly", which includes budget vs actual, but a custom range can span parts of several months and a plan is per month. | Budget vs actual (chart and Budget / Used columns) only in the Monthly report, as in the mockup. |
 | OP-M5-9 | Excel text language is not specified. | Excel follows the selected language (Unicode works in .xlsx); only the PDF is limited to English/German (REP-07). File names are always built from the English title and period. |
 | **M6** | | |
@@ -183,7 +183,7 @@ Every risk (`R-…`) and open point (`OP-…`) from the module TDDs, in one plac
 | OP-M6-11 | Deleting a category used by an active fixed expense: the FRD is silent. | Allow it with a warning in the confirm text. The fixed expense keeps posting with the old `catId`, shown as "Uncategorised". |
 | OP-M6-12 | Restoring a backup from another Google account | Rejected (ADR-016). |
 | OP-M6-13 | FIX-03 "total per month": the mockup sums every active fixed expense, ignoring the start and end months. | Use M3 `fixedFor(meta, current month)` so S8 and S5 always show the same total. |
-| OP-M6-14 | `domain/settings.js` and `domain/backup.js` are not named in DP §10. | Add them under `domain/*`, which keeps views free of logic. |
+| OP-M6-14 | `domain/settings.ts` and `domain/backup.ts` are not named in DP §10. | Add them under `domain/*`, which keeps views free of logic. |
 | OP-M6-15 | S8 calls M4 `postDue()` after add, save or resume (coordinator decision). The mockup shows `Saved · added to the tracker: <n>` when that posts entries; the FRD has no message. | Keep the mockup toast as proposed text. |
 | OP-M6-16 | During Delete my data, a second open tab keeps its own sync timers and can re-upload to the emptied Drive. | Confirmed: M7-LLD §4.1 `open()` sets `onversionchange` → `close()` and emits `versionchange`; `sync` calls `stop()` (TC-M7-039). |
 | R-M6-1 | Delete my data cannot be undone and needs a network connection | Typed confirmation; Drive deleted before local (ADR-017) |

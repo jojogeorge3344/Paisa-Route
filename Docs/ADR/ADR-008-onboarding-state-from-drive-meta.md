@@ -4,7 +4,7 @@
 |---|---|
 | Status | Accepted |
 | Date | 13 December 2026 |
-| Scope | M1 Authentication & Onboarding (`views/onboarding.js`, routing guard in `main.js`) |
+| Scope | M1 Authentication & Onboarding (`views/Onboarding.svelte`, routing guard in `main.ts`) |
 | Sources | DP §4.4, §5.3, §7.1–§7.3; BRD ONB-01, ONB-05, ONB-07, ONB-08; FRD WF-01, WF-02 step 3; Design/PaisaFlow-mockup.html (`onboardView`, `obForm`, `incForm`) |
 
 ## Context

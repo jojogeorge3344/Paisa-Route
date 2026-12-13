@@ -16,7 +16,7 @@
 
 ## Decision
 
-1. Keep the mockup's dictionary format in `i18n/dict.js`; the English text is the key.
+1. Keep the mockup's dictionary format in `i18n/dict.ts`; the English text is the key.
 2. `t(text, vars)` looks up the exact text; a missing key returns English; `{name}` placeholders are filled after lookup and never translated.
 3. `translateDOM(root)` runs after each render as a fallback for static markup, matching **whole trimmed text only** (the mockup's substring regex is dropped so user text is never partly translated). Elements with `data-nt` are skipped; user text, brand, emails and phone codes are always in `data-nt`.
 4. Month and weekday names and long month labels come from `Intl.DateTimeFormat` with the locale from `LANGS` (en-IN, ml-IN, hi-IN, kn-IN, ta-IN, de-DE). Money keeps the mockup's `en-IN` grouping (OP-M7-10).

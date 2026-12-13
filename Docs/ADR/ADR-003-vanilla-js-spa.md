@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Superseded by ADR-024 (14 December 2026) |
 | Date | 13 December 2026 |
 | Scope | System (all modules) |
 | Sources | Design Plan §3, §9, §10; FRD §1.3, §1.4; Design/PaisaFlow-mockup.html |

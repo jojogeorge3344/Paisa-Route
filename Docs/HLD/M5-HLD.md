@@ -8,17 +8,17 @@
 
 ```mermaid
 flowchart LR
-  U(["User"]) --> V["views/reports.js<br/>S7 Reports"]
-  V --> R["domain/reports.js<br/>periodFor, buildReport, fileName"]
-  R --> B["domain/budget.js (M3)<br/>budgetFor"]
-  V --> L["store/local.js (M7)"]
-  V --> SY["store/sync.js (M7)<br/>ensureYears"]
+  U(["User"]) --> V["views/Reports.svelte<br/>S7 Reports"]
+  V --> R["domain/reports.ts<br/>periodFor, buildReport, fileName"]
+  R --> B["domain/budget.ts (M3)<br/>budgetFor"]
+  V --> L["store/local.ts (M7)"]
+  V --> SY["store/sync.ts (M7)<br/>ensureYears"]
   SY -.-> DRV[("Drive entries-YYYY.json")]
   SY --> L
   L --> IDB[("IndexedDB meta + entries")]
-  V --> CH["ui/components.js<br/>Chart.js charts"]
-  V --> P["export/pdf.js<br/>jsPDF + AutoTable"]
-  V --> X["export/excel.js<br/>ExcelJS"]
+  V --> CH["ui/*.svelte<br/>Chart.js charts"]
+  V --> P["export/pdf.ts<br/>jsPDF + AutoTable"]
+  V --> X["export/excel.ts<br/>ExcelJS"]
   P --> CH
   P --> R
   X --> R
@@ -29,12 +29,12 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| `views/reports.js` | Render S7: settings card and preview paper; keep report parameters in view state; make sure the needed years are local; draw charts; on PDF / Excel tap, call the exporter, then `saveFile` and show the message in the note under the buttons (`aria-live`). |
-| `domain/reports.js` | Pure functions, no DOM, no storage: `periodFor`, `yearsFor`, `buildReport`, `highlights`, `chartSpecs`, `loanStatus`, `fileName`. One model feeds preview, PDF and Excel. |
-| `export/pdf.js` | `makePdf(model, ctx) → Blob`: A4 portrait, branded header, KPI tiles, chart images, AutoTable tables with totals, page numbers; text in `en` or `de`. Lazy-loads jsPDF + AutoTable. |
-| `export/excel.js` | `makeXlsx(model, ctx) → Blob`: workbook with Summary, Statement, Categories, Entries, Loans sheets. Lazy-loads ExcelJS. |
-| `store/local.js` (M7) | `getMeta()`, `entriesBetween(from, to)`, `knownYears()` (local years ∪ Drive year files ∪ current year; for "All time"), `dataVersion()`. |
-| `store/sync.js` (M7) | `ensureYears(years)` downloads missing year files, writes them to IndexedDB (DP §6.4) and resolves `{ ok, missing, reason }`. |
+| `views/Reports.svelte` | Render S7: settings card and preview paper; keep report parameters in view state; make sure the needed years are local; draw charts; on PDF / Excel tap, call the exporter, then `saveFile` and show the message in the note under the buttons (`aria-live`). |
+| `domain/reports.ts` | Pure functions, no DOM, no storage: `periodFor`, `yearsFor`, `buildReport`, `highlights`, `chartSpecs`, `loanStatus`, `fileName`. One model feeds preview, PDF and Excel. |
+| `export/pdf.ts` | `makePdf(model, ctx) → Blob`: A4 portrait, branded header, KPI tiles, chart images, AutoTable tables with totals, page numbers; text in `en` or `de`. Lazy-loads jsPDF + AutoTable. |
+| `export/excel.ts` | `makeXlsx(model, ctx) → Blob`: workbook with Summary, Statement, Categories, Entries, Loans sheets. Lazy-loads ExcelJS. |
+| `store/local.ts` (M7) | `getMeta()`, `entriesBetween(from, to)`, `knownYears()` (local years ∪ Drive year files ∪ current year; for "All time"), `dataVersion()`. |
+| `store/sync.ts` (M7) | `ensureYears(years)` downloads missing year files, writes them to IndexedDB (DP §6.4) and resolves `{ ok, missing, reason }`. |
 
 ## 3. Data used
 
@@ -55,10 +55,10 @@ M5 writes nothing to IndexedDB or Drive itself. Downloaded older year files are 
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/reports.js
-  participant R as domain/reports.js
-  participant S as store/sync.js
-  participant L as store/local.js
+  participant V as views/Reports.svelte
+  participant R as domain/reports.ts
+  participant S as store/sync.ts
+  participant L as store/local.ts
   U->>V: open #reports, pick type and period
   V->>R: periodFor(params, today), yearsFor(period)
   R-->>V: from, to, years
@@ -77,8 +77,8 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant V as views/reports.js
-  participant P as export/pdf.js
+  participant V as views/Reports.svelte
+  participant P as export/pdf.ts
   participant C as Chart.js charts
   participant B as Browser
   U->>V: tap PDF
@@ -107,7 +107,7 @@ Same as 4.2 with `makeXlsx` and the message "Excel file saved.". No chart images
 
 ### 4.4 Older years (DP §6.4, R5)
 
-Current year (and the previous year in January) are already local after sign-in. A report reaching into an older year asks `store/sync.js` for that year once; the file is cached in IndexedDB, so the next report is local. Loans & dues ("All time") asks for every year in `knownYears()`. If the device is offline, the report is built from the years that are local and the note under the buttons says so (OP-M5-6).
+Current year (and the previous year in January) are already local after sign-in. A report reaching into an older year asks `store/sync.ts` for that year once; the file is cached in IndexedDB, so the next report is local. Loans & dues ("All time") asks for every year in `knownYears()`. If the device is offline, the report is built from the years that are local and the note under the buttons says so (OP-M5-6).
 
 ## 5. States
 

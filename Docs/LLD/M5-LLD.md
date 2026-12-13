@@ -8,10 +8,10 @@
 
 | File | Exports |
 |---|---|
-| `src/domain/reports.js` | `REPORT_TYPES`, `periodFor`, `yearsFor`, `buildReport`, `highlights`, `chartSpecs`, `loanStatus`, `fileName` |
-| `src/export/pdf.js` | `makePdf(model, ctx) → Promise<Blob>`, `pdfText`, `pdfMoney` |
-| `src/export/excel.js` | `makeXlsx(model, ctx) → Promise<Blob>`, `excelDate`, `sheetName` |
-| `src/views/reports.js` | `renderReports(root, state)`, `saveFile(name, blob, kind)`, event handlers |
+| `src/domain/reports.ts` | `REPORT_TYPES`, `periodFor`, `yearsFor`, `buildReport`, `highlights`, `chartSpecs`, `loanStatus`, `fileName` |
+| `src/export/pdf.ts` | `makePdf(model, ctx) → Promise<Blob>`, `pdfText`, `pdfMoney` |
+| `src/export/excel.ts` | `makeXlsx(model, ctx) → Promise<Blob>`, `excelDate`, `sheetName` |
+| `src/views/Reports.svelte` | `renderReports(root, state)`, `saveFile(name, blob, kind)`, event handlers |
 
 ## 2. Data shapes
 
@@ -50,7 +50,7 @@
   charts: { pTrend: Chart, ... } }   // PDF only
 ```
 
-## 3. Functions — `domain/reports.js`
+## 3. Functions — `domain/reports.ts`
 
 ### 3.1 `REPORT_TYPES`
 `[['monthly','Monthly'], ['weekly','Week-wise'], ['range','Custom days'], ['multi','Multi-month comparison'], ['yearly','Yearly'], ['category','Category'], ['loans','Loans & dues']]` — order of the "Report type" select.
@@ -149,11 +149,11 @@ return base + "." + ext                                     // ext = pdf | xlsx
 ```
 `PaisaFlow Monthly report Dec 2026.pdf`; `PaisaFlow Loans dues report All time.xlsx`. The 90-character limit applies to the name without the extension.
 
-## 4. Functions — `export/pdf.js` (ADR-013)
+## 4. Functions — `export/pdf.ts` (ADR-013)
 
 ### 4.1 `makePdf(model, ctx) → Promise<Blob>`
 ```text
-await loadScript('assets/vendor/jspdf.umd.min.js', 'assets/vendor/jspdf.plugin.autotable.min.js')   // once
+{ jsPDF } = await import('jspdf'); await import('jspdf-autotable')   // lazy chunk, once (ADR-024)
 L   = ctx.lang === 'de' ? 'de' : 'en';  T = key => pdfText(t(key, L))
 doc = new jsPDF({ unit: 'pt', format: 'a4' })            // 595 × 842 pt, margins 40 pt
 header: blue band (18,64,224) 92 pt high; title 20 pt bold white; line 2 = "<sub> · <profileName> · generated <today>";
@@ -184,11 +184,11 @@ Replace `→` with `to`, `−` `–` `—` with `-`, then every character above 
 ### 4.4 `pdfMoney(n, cur) → string`
 `(n < 0 ? '-' : '') + (cur === '₹' ? 'Rs. ' : cur + ' ') + Math.round(|n|).toLocaleString('en-IN')` → `Rs. 1,20,000`.
 
-## 5. Functions — `export/excel.js` (ADR-014)
+## 5. Functions — `export/excel.ts` (ADR-014)
 
 ### 5.1 `makeXlsx(model, ctx) → Promise<Blob>`
 ```text
-await loadScript('assets/vendor/exceljs.min.js')                       // once
+ExcelJS = (await import('exceljs')).default                // lazy chunk, once (ADR-024)
 wb = new ExcelJS.Workbook(); wb.creator = 'PaisaFlow'
 CUR = '"<cur>"#,##0;[Red]-"<cur>"#,##0'      PCT = '0%'      DATE = 'dd mmm yyyy'
 every sheet: rows 1–2 = title + "<sub> · generated <today>" merged across the table width;
@@ -223,7 +223,7 @@ Column width = `clamp(10, longest text in header, rows or foot + 3, wrap ? 46 : 
 ### 5.3 `sheetName(name) → string`
 `t(name)` with `\ / * ? : [ ]` replaced by space, max 31 characters (Excel limits).
 
-## 6. View behaviour (`views/reports.js`)
+## 6. View behaviour (`views/Reports.svelte`)
 
 | Element | Rule | Message |
 |---|---|---|

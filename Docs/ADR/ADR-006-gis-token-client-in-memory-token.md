@@ -4,7 +4,7 @@
 |---|---|
 | Status | Accepted |
 | Date | 13 December 2026 |
-| Scope | M1 Authentication & Onboarding (`auth/google.js`); used by M7 `store/sync.js` and M6 Delete my data |
+| Scope | M1 Authentication & Onboarding (`auth/google.ts`); used by M7 `store/sync.ts` and M6 Delete my data |
 | Sources | DP §4.1–§4.3, §6.6, §13.2, R2; BRD AUTH-01, AUTH-02, AUTH-04, AUTH-05; FRD §4.1, WF-02, WF-07; NFR-04 |
 
 ## Context
