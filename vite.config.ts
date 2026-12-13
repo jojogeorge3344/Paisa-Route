@@ -5,6 +5,8 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 export default defineConfig({
   base: './',
   plugins: [svelte()],
+  // Service worker cache name: paisaflow-<build time> (D-08).
+  define: { __APP_VERSION__: JSON.stringify(String(Date.now())) },
   // Vitest runs Svelte components in jsdom: use Svelte's browser build, not the SSR one.
   resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
   // Unit + integration tests live next to the code; Playwright owns tests/e2e (ADR-022).

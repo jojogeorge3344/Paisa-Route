@@ -162,3 +162,44 @@ test('TC-M7-N07 / OP-M7-12 Sign out → #login, boot.sub null', async ({ page },
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paisaflow-boot')!))).toEqual({ sub: null, lang: 'en', theme: 'light' });
 });
+
+test.describe('PWA files and CSP', () => {
+  test('manifest: name PaisaFlow, display standalone, theme_color #1240E0, background_color #F3F5FA', async ({ page, request }) => {
+    await page.goto('/');
+    const href = await page.locator('link[rel=manifest]').getAttribute('href');
+    expect(href).toBe('./manifest.webmanifest');
+    const m = await (await request.get('/manifest.webmanifest')).json();
+    expect(m).toMatchObject({ name: 'PaisaFlow', short_name: 'PaisaFlow', display: 'standalone', theme_color: '#1240E0',
+      background_color: '#F3F5FA', start_url: './#dashboard', scope: './' });
+  });
+
+  test('D-11 manifest icons 192, 512 and maskable 512 are served as image/png', async ({ request }) => {
+    const m = await (await request.get('/manifest.webmanifest')).json();
+    expect(m.icons.map((i: { sizes: string; purpose?: string }) => `${i.sizes}${i.purpose ? ' ' + i.purpose : ''}`))
+      .toEqual(['192x192', '512x512', '512x512 maskable']);
+    for (const i of m.icons) {
+      const res = await request.get(new URL(i.src, 'http://localhost:5173/manifest.webmanifest').pathname);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['content-type']).toBe('image/png');
+      expect((await res.body()).subarray(1, 4).toString()).toBe('PNG');
+    }
+  });
+
+  test('sw.js served', async ({ request }) => {
+    const res = await request.get('/sw.js');
+    expect(res.status()).toBe(200);
+    const body = await res.text();
+    expect(body).toContain("'paisaflow-'");
+    expect(body).toContain('url.origin !== location.origin'); // cross-origin (Google) never cached
+  });
+
+  test('TC-M7-N11 CSP meta: script-src only self + https://accounts.google.com/gsi/client; object-src none', async ({ page }) => {
+    await page.goto('/');
+    const csp = (await page.locator('meta[http-equiv=Content-Security-Policy]').getAttribute('content'))!;
+    const dir = (n: string) => csp.split(';').map((s) => s.trim()).find((s) => s.startsWith(n + ' '));
+    expect(dir('script-src')).toBe("script-src 'self' https://accounts.google.com/gsi/client");
+    expect(dir('object-src')).toBe("object-src 'none'");
+    expect(dir('default-src')).toBe("default-src 'self'");
+    expect(csp).not.toMatch(/unsafe-eval|cdn\.|unpkg|jsdelivr/);
+  });
+});

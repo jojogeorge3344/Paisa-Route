@@ -52,7 +52,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 13. PWA files and CSP check (plan Task 13)
 
-- [ ] 13.1 Create `public/sw.js`, `public/manifest.webmanifest`, `public/icons/icon.svg` and PNGs via `scripts/make-icons.mjs`; modify `vite.config.ts` (`__APP_VERSION__`) and `index.html` (manifest link only, CSP unchanged). Test: `tests/e2e/M7-shell.spec.ts` manifest, icons, `sw.js` and CSP cases green. Covers pwa all requirements; OP-M7-9; QA TC-M7-P06, N11 (CSP), P09 (manual TC-M7-203).
+- [x] 13.1 Create `public/sw.js`, `public/manifest.webmanifest`, `public/icons/icon.svg` and PNGs via `scripts/make-icons.mjs`; modify `vite.config.ts` (`__APP_VERSION__`) and `index.html` (manifest link only, CSP unchanged). Test: `tests/e2e/M7-shell.spec.ts` manifest, icons, `sw.js` and CSP cases green. Covers pwa all requirements; OP-M7-9; QA TC-M7-P06, N11 (CSP), P09 (manual TC-M7-203).
 
 ## 14. Full-module verification (plan Task 14)
 
