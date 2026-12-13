@@ -101,7 +101,7 @@ All functions are pure: no DOM, no storage.
 ### 3.1 `seedMeta() → { types, categories }`
 Returns deep copies of `SEED_TYPES` and `SEED_CATEGORIES` (§2.2). M1 calls it once when it creates a new meta at onboarding. M6 never re-seeds an existing meta.
 
-### 3.2 `validateFixed(form) → { ok, rec } | { ok: false, msg }` (FRD §9.1)
+### 3.2 `validateFixed(form, categories) → { ok, rec } | { ok: false, msg }` (FRD §9.1)
 ```text
 name   = trim(form.name)
 amount = Math.round(Number(form.amount))

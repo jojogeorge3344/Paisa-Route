@@ -10,7 +10,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 2. Fixed expense validator (plan Task 2)
 
-- [ ] 2.1 Add `FixedForm`, `Result<R>` and `validateFixed(form, categories)` to `src/domain/settings.ts`; update the `Docs/LLD/M6-LLD.md` §3.2 heading to the new signature.
+- [x] 2.1 Add `FixedForm`, `Result<R>` and `validateFixed(form, categories)` to `src/domain/settings.ts`; update the `Docs/LLD/M6-LLD.md` §3.2 heading to the new signature.
   - Test: `src/domain/settings.test.ts`. Verify: `npx vitest run src/domain/settings.test.ts` passes.
   - Covers "Fixed expense validation"; TC-M6-003, 004, 005; QA TC-M6-N01, N02, P03; FIX-01; OP-M6-4.
 

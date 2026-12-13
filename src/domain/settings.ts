@@ -1,5 +1,5 @@
 // M6 settings rules (M6-LLD §2–§3, ADR-015). Pure (L2): data in, data out.
-import type { Category, TypeRec } from '../store/local.ts';
+import type { Category, Fixed, TypeRec } from '../store/local.ts';
 import type { Kind } from './entries.ts';
 import { isLive } from './budget.ts';
 import { t } from '../i18n/translate.ts';
@@ -46,4 +46,20 @@ export const splitTotal = (categories: Category[]): number =>
 // §3.7 (CAT-05): deleted or unknown category → "Uncategorised".
 export function catLabel(catId: string, categories: Category[]): string {
   return categories.find((c) => c.id === catId && isLive(c))?.name ?? t('Uncategorised');
+}
+
+export type Result<R> = { ok: true; rec: R } | { ok: false; msg?: string };
+export interface FixedForm { name: string; catId: string; amount: string | number; day: string | number; from: string; until: string; active: boolean }
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+// §3.2 (FRD §9.1). YYYY-MM strings compare correctly as strings; until = from is valid.
+export function validateFixed(form: FixedForm, categories: Category[]): Result<Pick<Fixed, 'name' | 'catId' | 'amount' | 'day' | 'from' | 'until' | 'active'>> {
+  const name = form.name.trim(), amount = Math.round(Number(form.amount));
+  const day = clamp(Math.trunc(Number(form.day)) || 1, 1, 31);
+  const from = form.from, until = form.until || null;
+  if (!name || !(amount > 0) || !from) return { ok: false, msg: 'Fill in name, amount and start month' };
+  if (until && until < from) return { ok: false, msg: 'End month is before the start month' };
+  const exp = categories.filter((c) => isLive(c) && c.kind === 'expense');
+  const catId = exp.some((c) => c.id === form.catId) ? form.catId : exp[0]?.id ?? form.catId;
+  return { ok: true, rec: { name, catId, amount, day, from, until, active: !!form.active } };
 }

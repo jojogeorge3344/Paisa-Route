@@ -1,7 +1,7 @@
 // M6 settings rules (M6-LLD §2–§3). Pure: no DOM, no IndexedDB, no network.
 import { describe, it, expect } from 'vitest';
 import { SEED_IDS } from '../config.ts';
-import { SEED_TYPES, SEED_CATEGORIES, seedMeta, BEHAV, CURRENCIES, splitTotal, catLabel } from './settings.ts';
+import { SEED_TYPES, SEED_CATEGORIES, seedMeta, BEHAV, CURRENCIES, splitTotal, catLabel, validateFixed, type FixedForm } from './settings.ts';
 
 const seed = seedMeta();
 
@@ -47,5 +47,27 @@ describe('seeds and constants', () => {
     expect(catLabel('c-food', seed.categories)).toBe('Food');
     expect(catLabel('c-food', seed.categories.map((c) => ({ ...c, deleted: true })))).toBe('Uncategorised');
     expect(catLabel('c-gone', seed.categories)).toBe('Uncategorised');
+  });
+});
+
+describe('validateFixed', () => {
+  const cats = seed.categories;
+  const ok: FixedForm = { name: 'House rent', catId: 'c-rent', amount: 12000, day: 5, from: '2026-12', until: '', active: true };
+  it.each([{ name: '' }, { name: '   ' }, { amount: 0 }, { amount: '-3' }, { from: '' }])('TC-M6-003 TC-M6-N01 %o → required message', (p) =>
+    expect(validateFixed({ ...ok, ...p }, cats)).toEqual({ ok: false, msg: 'Fill in name, amount and start month' }));
+  it('TC-M6-004 TC-M6-N02 until before from', () => {
+    expect(validateFixed({ ...ok, until: '2026-11' }, cats)).toEqual({ ok: false, msg: 'End month is before the start month' });
+    expect(validateFixed({ ...ok, until: '2026-12' }, cats)).toMatchObject({ ok: true, rec: { until: '2026-12' } });
+    expect(validateFixed({ ...ok, until: '' }, cats)).toMatchObject({ ok: true, rec: { until: null } });
+  });
+  it('TC-M6-005 TC-M6-P03 clean-up', () => {
+    expect(validateFixed({ ...ok, name: '  Car EMI  ', amount: '9500.6', day: 45 }, cats)).toEqual({ ok: true,
+      rec: { name: 'Car EMI', catId: 'c-rent', amount: 9501, day: 31, from: '2026-12', until: null, active: true } });
+    expect(validateFixed({ ...ok, day: '' }, cats)).toMatchObject({ rec: { day: 1 } });
+    expect(validateFixed({ ...ok, day: -4, active: false }, cats)).toMatchObject({ rec: { day: 1, active: false } });
+  });
+  it('TC-M6-005 catId not a live expense category → first live expense category', () => {
+    expect(validateFixed({ ...ok, catId: 'c-salary' }, cats)).toMatchObject({ rec: { catId: 'c-rent' } });
+    expect(validateFixed({ ...ok, catId: 'c-rent' }, cats.map((c) => (c.id === 'c-rent' ? { ...c, deleted: true } : c)))).toMatchObject({ rec: { catId: 'c-loan-emi' } });
   });
 });
