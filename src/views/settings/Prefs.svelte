@@ -11,7 +11,7 @@
   import { CURRENCIES, buildSampleData } from '../../domain/settings.ts';
   import { buildBackup, backupFileName, parseBackup, restoreBackup, deleteMyData } from '../../domain/backup.ts';
   import * as auth from '../../auth/google.ts';
-  import { localToday } from '../../domain/fixed.ts';
+  import { localToday, postDue } from '../../domain/fixed.ts';
 
   let { meta }: { meta: Meta | null } = $props();
 
@@ -24,7 +24,7 @@
   const prefs = $derived(meta?.prefs);
   const dark = $derived(document.documentElement.dataset.theme === 'dark');
   const showSample = $derived(!liveEntries && !(meta?.fixed ?? []).some((f) => !f.deleted)); // OP-M6-7
-  let busy = $state<'' | 'sample' | 'backup' | 'download' | 'restore'>(''); // one run per tap (C8)
+  let busy = $state({ sample: false, backup: false, download: false, restore: false }); // one run per tap, per button (C8)
 
   // Backup card (§5.4)
   let status = $state(sync.status());
@@ -32,10 +32,10 @@
   const lastBackup = $derived.by(() => { void v; void status; const ts = Object.values(local.getDevice().lastSync); return ts.length ? Math.max(...ts) : null; });
   let fileEl: HTMLInputElement;
 
-  async function guard(kind: typeof busy, fn: () => Promise<void>) {
-    if (busy) return;
-    busy = kind;
-    try { await fn(); } finally { busy = ''; }
+  async function guard(kind: keyof typeof busy, fn: () => Promise<void>) {
+    if (busy[kind]) return;
+    busy[kind] = true;
+    try { await fn(); } finally { busy[kind] = false; }
   }
   // sync.now runs inside the tap so ensureToken may open Google's pop-up (user gesture).
   const backUp = () => guard('backup', () => sync.now({ interactive: true }));
@@ -56,9 +56,12 @@
   });
 
   const NOT_BACKUP = 'This file is not a PaisaFlow backup';
-  const restore = (file: File | undefined) => guard('restore', async () => {
-    fileEl.value = '';
-    if (!file) return;
+  function pickFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = ''; // picking the same file again fires change
+    if (file) void restore(file);
+  }
+  const restore = (file: File) => guard('restore', async () => {
     let text: string;
     try {
       if (file.size > 50 * 1024 * 1024) throw new Error('too large'); // DP §8
@@ -81,11 +84,12 @@
     }
   });
 
-  // Delete my data dialog (§5.5, ADR-017). Own dialog: buttons stay disabled while it runs and it offers Try again.
+  // Delete my data dialog (§5.5, ADR-017). Own native <dialog>: buttons stay disabled while it runs and it offers Try again.
   let delOpen = $state(false), typed = $state(''), running = $state(false), retry = $state(false);
-  let box = $state<HTMLElement>();
+  let box = $state<HTMLDialogElement>();
   const canDelete = $derived(typed.trim() === 'DELETE' && !running); // case-sensitive, never translated
-  $effect(() => { if (delOpen) box?.querySelector('input')?.focus(); });
+  // Native modal: the rest of the page is inert while it is open.
+  $effect(() => { if (delOpen && box && !box.open) { box.showModal(); box.querySelector('input')?.focus(); } });
   let back: HTMLElement | null = null;
   let delSub = '';
   function openDelete() { back = document.activeElement as HTMLElement | null; typed = ''; retry = false; delOpen = true; }
@@ -126,19 +130,16 @@
 
   const pref = (patch: Parameters<typeof putPrefs>[0]) => putPrefs(patch).catch(() => toast("Couldn't save. Try again."));
 
-  async function loadSample() {
-    if (busy) return;
-    busy = 'sample';
+  const loadSample = () => guard('sample', async () => {
     const s = buildSampleData(localToday(), meta?.categories ?? []);
     try {
       await putMany({ fixed: s.fixed }, s.entries); // adds only: every id is new
-      toast('Sample data loaded into your account');
     } catch {
-      toast("Couldn't save. Try again.");
-    } finally {
-      busy = '';
+      return toast("Couldn't save. Try again.");
     }
-  }
+    toast('Sample data loaded into your account');
+    await postDue(localToday()); // mockup syncFixed(): post the sample fixed costs that are due
+  });
 </script>
 
 <div class="ph"><div><div class="eb">{t('Settings')}</div><h1 tabindex="-1">{t('Preferences')}</h1></div></div>
@@ -167,7 +168,7 @@
   <div class="li" style="border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap;gap:10px">
     <span><b>{t('Your account data')}</b></span>
     <span style="display:flex;gap:8px;flex-wrap:wrap">
-      {#if showSample}<button class="btn" type="button" disabled={busy === 'sample'} onclick={loadSample}>{t('Load sample data')}</button>{/if}
+      {#if showSample}<button class="btn" type="button" disabled={busy.sample} onclick={loadSample}>{t('Load sample data')}</button>{/if}
       <button class="btn" type="button" style="color:var(--red)" onclick={openDelete}>{t('Delete my data')}</button>
     </span>
   </div>
@@ -178,26 +179,31 @@
   <div class="li" style="padding:0"><span class="mu">{t('Last backup')}</span><b data-last>{lastBackup == null ? t('Not backed up yet') : relTime(lastBackup)}</b></div>
   <div class="li" style="padding:0"><span class="mu">{t('Entries')}</span><b class="num" data-count>{liveEntries}</b></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn pri" type="button" disabled={busy === 'backup'} onclick={backUp}>{t('Back up now')}</button>
-    <button class="btn" type="button" disabled={busy === 'download'} onclick={download}>{@html ic('down', 16)}{t('Download a copy (JSON)')}</button>
-    <button class="btn" type="button" disabled={busy === 'restore'} onclick={() => fileEl.click()}>{t('Restore from file')}</button>
+    <button class="btn pri" type="button" disabled={busy.backup} onclick={backUp}>{t('Back up now')}</button>
+    <button class="btn" type="button" disabled={busy.download} onclick={download}>{@html ic('down', 16)}{t('Download a copy (JSON)')}</button>
+    <button class="btn" type="button" disabled={busy.restore} onclick={() => fileEl.click()}>{t('Restore from file')}</button>
     <input type="file" accept=".json,application/json" hidden bind:this={fileEl} aria-label={t('Restore from file')}
-      onchange={(e) => restore(e.currentTarget.files?.[0])}>
+      onchange={(e) => pickFile(e.currentTarget)}>
   </div>
 </section>
 
 {#if delOpen}
-  <div class="modal on">
-    <div class="card" role="dialog" aria-modal="true" aria-labelledby="del-title" tabindex="-1" bind:this={box} onkeydown={keydown}>
-      <h2 id="del-title">{t('Delete my data')}</h2>
-      <p class="mu">{t('Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first.')}</p>
-      <label class="f"><span class="lbl">{t('Type {word} to confirm', { word: 'DELETE' })}</span>
-        <input class="in" autocomplete="off" bind:value={typed} disabled={running || retry}></label>
-      <div class="ch" style="justify-content:flex-end;margin:16px 0 0">
-        <button class="btn" type="button" disabled={running} onclick={closeDelete}>{t('Cancel')}</button>
-        {#if retry}<button class="btn pri" type="button" disabled={running} onclick={tryAgain}>{t('Try again')}</button>
-        {:else}<button class="btn pri" type="button" disabled={!canDelete} onclick={confirmDelete}>{t('Confirm')}</button>{/if}
-      </div>
+  <dialog class="card del" bind:this={box} aria-labelledby="del-title" onkeydown={keydown}
+    oncancel={(e) => { e.preventDefault(); closeDelete(); }}>
+    <h2 id="del-title">{t('Delete my data')}</h2>
+    <p class="mu">{t('Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first.')}</p>
+    <label class="f"><span class="lbl">{t('Type {word} to confirm', { word: 'DELETE' })}</span>
+      <input class="in" autocomplete="off" bind:value={typed} disabled={running || retry}></label>
+    <div class="ch" style="justify-content:flex-end;margin:16px 0 0">
+      <button class="btn" type="button" disabled={running} onclick={closeDelete}>{t('Cancel')}</button>
+      {#if retry}<button class="btn pri" type="button" disabled={running} onclick={tryAgain}>{t('Try again')}</button>
+      {:else}<button class="btn pri" type="button" disabled={!canDelete} onclick={confirmDelete}>{t('Confirm')}</button>{/if}
     </div>
-  </div>
+  </dialog>
 {/if}
+
+<style>
+  /* Same look as the mockup .modal .card (ConfirmDialog), on a native <dialog>. */
+  .del { width: min(440px, calc(100% - 32px)); max-width: none; margin: auto; color: inherit; animation: pop .2s ease both; }
+  .del::backdrop { background: #0B122666; backdrop-filter: blur(3px); }
+</style>

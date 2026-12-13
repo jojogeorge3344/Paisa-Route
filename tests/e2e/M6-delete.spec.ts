@@ -20,6 +20,7 @@ const lists = (calls: { method: string; url: string }[]) => calls.filter((c) => 
 
 test('TC-M6-113 TC-M6-N11 Confirm needs exact DELETE; Esc closes', async ({ page }) => {
   const drive = await open(page);
+  await expect(page.locator('dialog[open]')).toHaveCount(1); // native modal <dialog>
   const input = dialog(page).getByLabel('Type DELETE to confirm');
   await expect(input).toBeFocused();
   const confirm = dialog(page).getByRole('button', { name: 'Confirm' });
