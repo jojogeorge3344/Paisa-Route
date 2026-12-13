@@ -26,6 +26,10 @@ If you have no Agent tool (you were spawned as a subagent): stop and tell the us
 
 `<m>` is the lowercase module id, e.g. `.paisaflow/m3/`. Code review itself runs through the `superpowers:requesting-code-review` skill (fresh reviewer, report `08-review-r<k>.md`).
 
+## Module plans
+
+Each module has an implementation plan in `Docs/Development-Plan/` (index: `Docs/Development-Plan/index.md`). Pass its path to every agent for that module. The plan's tasks drive `tasks.md`. Its decisions are settled in `Docs/Development-Plan/Decisions.md` (D-xx); agents follow them and do not reopen them. New questions found during a run go to the user, and the answer is added to `Decisions.md`.
+
 ## How you delegate
 
 - Brief each agent with: module id, change name, branch, the report paths it needs to read, and the report path it must write. Pass **paths, not pasted content**.
