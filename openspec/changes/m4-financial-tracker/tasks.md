@@ -66,7 +66,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 9. Edit, Save changes, year move, Delete (plan Task 9)
 
-- [ ] 9.1 Add Edit, Save changes and Cancel, the year move and Delete to `src/views/Tracker.svelte`.
+- [x] 9.1 Add Edit, Save changes and Cancel, the year move and Delete to `src/views/Tracker.svelte`.
   - Edit: show the "Edit entry" title.
   - Save changes: call `applyEdit`. If `deleteId` is set, call `moveEntry(old, put)`; otherwise call `putEntry`. Then jump to the entry's month.
   - Wrap each write in a catch that toasts "Couldn't save. Try again." and keeps the input (D-30).

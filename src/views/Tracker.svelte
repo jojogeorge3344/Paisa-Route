@@ -1,11 +1,11 @@
 <!-- M4 S6 Financial Tracker (M4-LLD §5, §6; mockup VIEWS.tracker). Rules live in domain/entries.ts and domain/fixed.ts. -->
 <script lang="ts">
   import { t, money, ymLabel, dLabel, names } from '../i18n/translate.ts';
-  import { entriesBetween, putEntry, type Entry, type Meta } from '../store/local.ts';
-  import { toast, ic } from '../ui/ui.ts';
+  import { deleteEntry, entriesBetween, getEntry, moveEntry, putEntry, type Entry, type Meta } from '../store/local.ts';
+  import { toast, ic, confirmDialog } from '../ui/ui.ts';
   import { onRender } from '../main.ts';
   import EmptyState from '../ui/EmptyState.svelte';
-  import { buildEntry, categoriesForType, filterEntries, groupByDay, loanState, monthTotals, normaliseStatus, validateEntry, ymOf,
+  import { applyEdit, buildEntry, categoriesForType, filterEntries, groupByDay, loanState, monthTotals, normaliseStatus, validateEntry, ymOf,
     type EntryForm } from '../domain/entries.ts';
   import { localToday } from '../domain/fixed.ts';
   import { daysInMonth } from '../domain/budget.ts';
@@ -21,6 +21,7 @@
   let ym = $state(ymOf(start));
   let day = $state(start);
   let filter = $state({ typeId: '', catId: '', q: '' });
+  let editId = $state<string | null>(null);
 
   const types = $derived((meta?.types ?? []).filter((x) => !x.deleted));
   const cats = $derived((meta?.categories ?? []).filter((c) => !c.deleted));
@@ -67,12 +68,41 @@
     e.preventDefault(); // CSP form-action 'none': never a native post
     const err = validateEntry(form, meta);
     if (err) { toast(err); document.getElementById(FIELD[err])?.focus(); return; }
-    const rec = buildEntry(form, meta);
-    try { await putEntry(rec); } catch { return toast("Couldn't save. Try again."); }
-    toast('Entry added');
+    const old = editId ? getEntry(editId) : undefined;
+    let rec: Entry;
+    try {
+      if (old && !old.deleted) {
+        const r = applyEdit(normaliseStatus(old), form, meta);
+        rec = r.put;
+        await (r.deleteId ? moveEntry(old, r.put) : putEntry(r.put)); // ADR-011: a year move tombstones the old id
+      } else {
+        rec = buildEntry(form, meta);
+        await putEntry(rec);
+      }
+    } catch { return toast("Couldn't save. Try again."); }
+    toast(old ? 'Entry updated' : 'Entry added');
+    editId = null;
     ym = ymOf(rec.date);
     day = rec.date;
     form = blank(rec.date);
+  }
+
+  function edit(e: Entry) {
+    editId = e.id;
+    form = { typeId: e.typeId ?? '', date: e.date, catId: e.catId ?? '', person: e.person ?? '', due: e.due ?? '', note: e.note ?? '',
+      amount: String(e.amount) };
+    document.getElementById('f-amount')?.scrollIntoView?.({ block: 'center' });
+  }
+  function cancelEdit() { editId = null; form = blank(day); }
+
+  // OP-M4-11: a fixed entry gets the "this month only" warning; delete writes a tombstone (ADR-018).
+  async function remove(e: Entry) {
+    const ok = await confirmDialog({ title: 'Delete entry', confirmText: 'Delete',
+      body: e.fixedId ? 'Delete this fixed entry for this month only? It will not be added again for this month.' : 'Delete this entry?' });
+    if (!ok) return;
+    try { await deleteEntry(e.id); } catch { return toast("Couldn't save. Try again."); }
+    if (editId === e.id) cancelEdit();
+    toast('Entry deleted');
   }
 
   const kcls = (k?: string) => (k === 'receivable' ? 'vi' : k === 'payable' ? 'am' : k === 'income' ? 'gr' : '');
@@ -111,7 +141,7 @@
       <div class="mu" style="font-size:12px;margin-top:10px">{t('Dot = day has entries. Pick a date to add an entry for it.')}</div></div>
 
     <form class="card" id="entryForm" novalidate style="display:flex;flex-direction:column;gap:12px" onsubmit={submit}>
-      <div class="ch" style="margin:0"><h2>{t('Add entry')}</h2>{#if form.date}<span class="pill p-b">{dLabel(form.date)}</span>{/if}</div>
+      <div class="ch" style="margin:0"><h2>{t(editId ? 'Edit entry' : 'Add entry')}</h2>{#if form.date}<span class="pill p-b">{dLabel(form.date)}</span>{/if}</div>
       <label class="f"><span class="lbl">{t('Type')}</span>
         <select class="in" id="f-type" value={form.typeId} onchange={(e) => onType(e.currentTarget.value)}>
           {#each types as x (x.id)}<option value={x.id} data-nt>{x.name}</option>{/each}</select></label>
@@ -132,7 +162,8 @@
       <label class="f"><span class="lbl">{t('Amount')} ({meta?.prefs?.currency ?? '₹'})</span>
         <input class="in num" id="f-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="0" style="font-size:22px"
           value={form.amount} oninput={(e) => (form.amount = e.currentTarget.value)}></label>
-      <div style="display:flex;gap:10px"><button class="btn pri" type="submit" style="flex:1">{t('Add entry')}</button></div>
+      <div style="display:flex;gap:10px"><button class="btn pri" type="submit" style="flex:1">{t(editId ? 'Save changes' : 'Add entry')}</button>
+        {#if editId}<button class="btn" type="button" onclick={cancelEdit}>{t('Cancel')}</button>{/if}</div>
     </form>
   </div>
 
@@ -156,7 +187,9 @@
             {#if e.fixedId}<span class="pill p-b" style="font-size:10.5px;padding:1px 7px">{t('Fixed')}</span>{/if}</b>
             <span>{#if e.note}<span data-nt>{e.note}</span>{/if}{#if e.person}{e.note ? ' · ' : ''}<span data-nt>{e.person}</span>{/if}{#if lt}{e.note || e.person ? ' · ' : ''}<span class={lt.red ? 'rd' : ''}>{lt.text}</span>{/if}</span></div>
           <div class="ea num {kcls(e.kind)}">{sign(e.kind)}{money(e.amount)}<small class="mu" data-nt>{typeById.get(e.typeId ?? '')?.name ?? ''}</small></div>
-          <div class="ex"></div>
+          <div class="ex">
+            <button class="btn ib sm" type="button" aria-label={t('Edit entry')} onclick={() => edit(e)}>{@html ic('edit', 15)}</button>
+            <button class="btn ib sm" type="button" aria-label={t('Delete entry')} onclick={() => remove(e)}>{@html ic('del', 15)}</button></div>
         </div>
       {/each}
     {:else}

@@ -193,3 +193,77 @@ test('Save failure keeps the input', async ({ page }) => {
   await expect(form(page).getByLabel('Amount (₹)')).toHaveValue('77');
   await expect(form(page).getByLabel('Note')).toHaveValue('kept');
 });
+
+// ---------- Task 9: edit, year move, delete ----------
+test('TC-M4-102 TC-M4-P05 edit amount keeps the id', async ({ page }) => {
+  await openTracker(page, [ent({ id: 'e-450', amount: 450, note: 'Dinner' })]);
+  await row(page, 'e-450').getByRole('button', { name: 'Edit entry' }).click();
+  await expect(form(page).getByRole('heading', { name: 'Edit entry' })).toBeVisible();
+  await expect(form(page).getByLabel('Amount (₹)')).toHaveValue('450');
+  await expect(form(page).getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await fill(page, { amount: '500' });
+  await form(page).getByRole('button', { name: 'Save changes' }).click();
+  await expect(toastText(page, 'Entry updated')).toBeVisible();
+  expect(await getStored(page, 'e-450')).toMatchObject({ amount: 500, deleted: false });
+  expect((await stored(page)).all).toHaveLength(1);
+  await expect(form(page).getByRole('heading', { name: 'Add entry' })).toBeVisible();
+});
+
+test('Edit then Cancel leaves the entry unchanged', async ({ page }) => {
+  await openTracker(page, [ent({ id: 'e-1', amount: 450 })]);
+  await row(page, 'e-1').getByRole('button', { name: 'Edit entry' }).click();
+  await fill(page, { amount: '999' });
+  await form(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(form(page).getByRole('heading', { name: 'Add entry' })).toBeVisible();
+  expect(await getStored(page, 'e-1')).toMatchObject({ amount: 450 });
+});
+
+test('TC-M4-104 TC-M4-P06 edit into next year moves the entry', async ({ page }) => {
+  await openTracker(page, [ent({ id: 'e-dec30', date: '2026-12-30', amount: 800 })]);
+  await row(page, 'e-dec30').getByRole('button', { name: 'Edit entry' }).click();
+  await fill(page, { date: '2027-01-02' });
+  await form(page).getByRole('button', { name: 'Save changes' }).click();
+  await expect(toastText(page, 'Entry updated')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'January 2027', exact: true })).toBeVisible();
+  const old = await getStored(page, 'e-dec30');
+  expect(old).toMatchObject({ deleted: true, date: '2026-12-30' });
+  const s = await stored(page);
+  expect(s.all).toHaveLength(1);
+  expect(s.all[0]).toMatchObject({ date: '2027-01-02', amount: 800 });
+  expect(s.all[0].id).not.toBe('e-dec30');
+  expect(s.outbox).toEqual(expect.arrayContaining(['paisaflow-entries-2026.json', 'paisaflow-entries-2027.json']));
+  await expect(row(page, s.all[0].id)).toBeVisible();
+});
+
+test('TC-M4-103 TC-M4-P07 delete leaves a tombstone', async ({ page }) => {
+  await openTracker(page, [ent({ id: 'e-del', amount: 60 })]);
+  await row(page, 'e-del').getByRole('button', { name: 'Delete entry' }).click();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg).toContainText('Delete this entry?');
+  await dlg.getByRole('button', { name: 'Delete' }).click();
+  await expect(toastText(page, 'Entry deleted')).toBeVisible();
+  await expect(row(page, 'e-del')).toHaveCount(0);
+  expect(await getStored(page, 'e-del')).toMatchObject({ id: 'e-del', date: '2026-12-10', deleted: true });
+});
+
+test('TC-M4-N08 cancelling delete keeps the row', async ({ page }) => {
+  await openTracker(page, [ent({ id: 'e-keep', amount: 60 })]);
+  await row(page, 'e-keep').getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(row(page, 'e-keep')).toBeVisible();
+  expect(await getStored(page, 'e-keep')).toMatchObject({ deleted: false });
+});
+
+test('TC-M4-106 TC-M4-N11 deleted fixed entry stays deleted after reload', async ({ page }) => {
+  const f1 = { id: 'f-1', name: 'House rent', catId: 'c-rent', amount: 12000, day: 5, from: '2026-12', until: null, active: true, ...live };
+  await openTracker(page, [ent({ id: 'e-fix-f-1-2026-12', date: '2026-12-05', catId: 'c-rent', amount: 12000, note: 'House rent', fixedId: 'f-1', updatedAt: 0 })],
+    { ...META, fixed: [f1] });
+  await row(page, 'e-fix-f-1-2026-12').getByRole('button', { name: 'Delete entry' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Delete this fixed entry for this month only? It will not be added again for this month.');
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(toastText(page, 'Entry deleted')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Financial Tracker' })).toBeVisible();
+  await expect(page.getByText('No entries for these filters')).toBeVisible();
+  expect(await getStored(page, 'e-fix-f-1-2026-12')).toMatchObject({ deleted: true });
+});
