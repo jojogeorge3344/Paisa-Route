@@ -16,7 +16,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 4. Merge rules (plan Task 4)
 
-- [ ] 4.1 Create the pure part of `src/store/sync.ts` (`SchemaError`, `mergeOne`, `merge`, `purge`, `mergeFile`, `canon`; no `local` import). Test: `src/store/sync.test.ts` green, including the drop of records without a string id. Covers drive-sync "Record-level last-writer-wins merge", "Tombstone purge", "Schema guard and canonical compare"; TC-M7-001–008, 012–016, 024, 120; QA TC-M7-P03 (unit).
+- [x] 4.1 Create the pure part of `src/store/sync.ts` (`SchemaError`, `mergeOne`, `merge`, `purge`, `mergeFile`, `canon`; no `local` import). Test: `src/store/sync.test.ts` green, including the drop of records without a string id. Covers drive-sync "Record-level last-writer-wins merge", "Tombstone purge", "Schema guard and canonical compare"; TC-M7-001–008, 012–016, 024, 120; QA TC-M7-P03 (unit).
 
 ## 5. Read API and sync helpers (plan Task 5)
 
