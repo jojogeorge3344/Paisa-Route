@@ -25,7 +25,8 @@ const M6_MOCKUP = ['Language preference', 'The whole app switches to the languag
   'To receive — money you lent', 'To pay — money you borrowed', 'Saving — money set aside', 'That type already exists', 'Type saved',
   'Type added — pick it when you add a category', 'Type deleted', 'Keep at least one type',
   // S11
-  'Preferences', 'Edit details', 'Theme', 'Light', 'Dark', 'Currency symbol', 'Your account data', 'Load sample data', 'Sample data loaded into your account'];
+  'Preferences', 'Edit details', 'Theme', 'Light', 'Dark', 'Currency symbol', 'Your account data', 'Load sample data', 'Sample data loaded into your account',
+  'Delete my data', 'Your data was deleted', 'Confirm'];
 // New keys, English only until translated (Translation backlog, Decisions.md).
 const M6_NEW: string[] = [
   'Delete fixed expense', 'Saved · added to the tracker: {n}', 'Delete “{name}”? Entries already added stay in your history; no new ones will be added.',
@@ -34,7 +35,9 @@ const M6_NEW: string[] = [
   'Backup', 'Google Drive', 'Last backup', 'Not backed up yet', 'Back up now', 'Download a copy (JSON)', 'Restore from file', 'Backup file saved.',
   'Backup file saved. Older years not on this device are missing.', 'This file is not a PaisaFlow backup',
   'This backup belongs to a different Google account', 'Add back anything missing from this backup of {date}? Newer changes are kept.',
-  '{k} damaged records will be skipped.', 'Backup restored: {n} entries'];
+  '{k} damaged records will be skipped.', 'Backup restored: {n} entries',
+  'Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first.',
+  'Could not delete your Google Drive copy. Check your connection and try again.', 'Try again', 'Type {word} to confirm', "Couldn't save. Try again."];
 
 describe('M6 dictionary', () => {
   it.each(M6_MOCKUP)('TC-M6-117 mockup key keeps 6 languages: %s', (k) => {

@@ -627,6 +627,9 @@ const R: string[][] = [
 ["Add back anything missing from this backup of {date}? Newer changes are kept."],
 ["{k} damaged records will be skipped."],
 ["Backup restored: {n} entries"],
+["Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first."],
+["Could not delete your Google Drive copy. Check your connection and try again."],
+["Try again"],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

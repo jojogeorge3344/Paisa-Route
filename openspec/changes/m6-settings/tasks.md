@@ -91,7 +91,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 14. S11 Delete my data dialog (plan Task 14)
 
-- [ ] 14.1 Add the native `<dialog>` to `src/views/settings/Prefs.svelte` (ConfirmDialog markup, focus trap, Esc; label `t('Type {word} to confirm', { word: 'DELETE' })`; Confirm enabled on `trim() === 'DELETE'`; `deleteMyData` called synchronously from the click with a running flag; success → `signOut()`, toast, `go('#login')` (C3); drive/token → `DRIVE_FAIL`; local → "Couldn't save. Try again." + Try again repeating only `destroy` then `clearBootSub`, `revoke`, success tail (C7)). Add keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
+- [x] 14.1 Add the native `<dialog>` to `src/views/settings/Prefs.svelte` (ConfirmDialog markup, focus trap, Esc; label `t('Type {word} to confirm', { word: 'DELETE' })`; Confirm enabled on `trim() === 'DELETE'`; `deleteMyData` called synchronously from the click with a running flag; success → `signOut()`, toast, `go('#login')` (C3); drive/token → `DRIVE_FAIL`; local → "Couldn't save. Try again." + Try again repeating only `destroy` then `clearBootSub`, `revoke`, success tail (C7)). Add keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.
   - Test: `tests/e2e/M6-delete.spec.ts` (incl. signed-out user after success, double tap, Try again). Verify: `npx playwright test tests/e2e/M6-delete.spec.ts` and `npx vitest run src/i18n/dict.m6.test.ts` pass.
   - Covers "Delete my data confirmation", "Delete my data run", "Delete my data failures"; TC-M6-113, 114, 115; QA TC-M6-N11, P11, N12; PRF-03; ADR-017; OP-M6-9, OP-M6-10, OP-M6-16; Review Focus 4.
 

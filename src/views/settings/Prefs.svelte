@@ -9,7 +9,8 @@
   import SyncChip from '../../ui/SyncChip.svelte';
   import { go, onRender } from '../../main.ts';
   import { CURRENCIES, buildSampleData } from '../../domain/settings.ts';
-  import { buildBackup, backupFileName, parseBackup, restoreBackup } from '../../domain/backup.ts';
+  import { buildBackup, backupFileName, parseBackup, restoreBackup, deleteMyData } from '../../domain/backup.ts';
+  import * as auth from '../../auth/google.ts';
   import { localToday } from '../../domain/fixed.ts';
 
   let { meta }: { meta: Meta | null } = $props();
@@ -80,6 +81,49 @@
     }
   });
 
+  // Delete my data dialog (§5.5, ADR-017). Own dialog: buttons stay disabled while it runs and it offers Try again.
+  let delOpen = $state(false), typed = $state(''), running = $state(false), retry = $state(false);
+  let box = $state<HTMLElement>();
+  const canDelete = $derived(typed.trim() === 'DELETE' && !running); // case-sensitive, never translated
+  $effect(() => { if (delOpen) box?.querySelector('input')?.focus(); });
+  let back: HTMLElement | null = null;
+  let delSub = '';
+  function openDelete() { back = document.activeElement as HTMLElement | null; typed = ''; retry = false; delOpen = true; }
+  function closeDelete() { if (running) return; delOpen = false; back?.focus?.(); }
+  function deleted() {
+    auth.signOut(); // else the route guard sends a still-signed-in user to #welcome (C3)
+    delOpen = false;
+    toast('Your data was deleted');
+    go('#login');
+  }
+  function localFailed() { running = false; retry = true; toast("Couldn't save. Try again."); } // D-30; sync stays stopped
+  function confirmDelete() {
+    if (!canDelete) return;
+    running = true;
+    // Called synchronously from the tap: ensureToken may need Google's pop-up (user gesture).
+    delSub = local.getDevice().sub;
+    deleteMyData({ sync, auth, local, sub: delSub }).then((r) => {
+      if (r.ok) return deleted();
+      if (r.step === 'local') return localFailed();
+      running = false;
+      delOpen = false;
+      toast(r.msg); // DRIVE_FAIL: nothing deleted here, sync restarted
+    });
+  }
+  function tryAgain() { // repeats only the IndexedDB delete, then ADR-017 steps 6–7
+    if (running) return;
+    running = true;
+    local.destroy(delSub).then(() => { local.clearBootSub(); void auth.revoke().catch(() => {}); deleted(); }, localFailed);
+  }
+  function keydown(e: KeyboardEvent) { // same focus trap and Esc as ConfirmDialog.svelte
+    if (e.key === 'Escape') { e.preventDefault(); closeDelete(); return; }
+    if (e.key !== 'Tab' || !box) return;
+    const f = [...box.querySelectorAll<HTMLElement>('input,button:not(:disabled)')];
+    const i = f.indexOf(document.activeElement as HTMLElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f.at(-1)?.focus(); }
+    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0]?.focus(); }
+  }
+
   const pref = (patch: Parameters<typeof putPrefs>[0]) => putPrefs(patch).catch(() => toast("Couldn't save. Try again."));
 
   async function loadSample() {
@@ -124,6 +168,7 @@
     <span><b>{t('Your account data')}</b></span>
     <span style="display:flex;gap:8px;flex-wrap:wrap">
       {#if showSample}<button class="btn" type="button" disabled={busy === 'sample'} onclick={loadSample}>{t('Load sample data')}</button>{/if}
+      <button class="btn" type="button" style="color:var(--red)" onclick={openDelete}>{t('Delete my data')}</button>
     </span>
   </div>
 </section>
@@ -140,3 +185,19 @@
       onchange={(e) => restore(e.currentTarget.files?.[0])}>
   </div>
 </section>
+
+{#if delOpen}
+  <div class="modal on">
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="del-title" tabindex="-1" bind:this={box} onkeydown={keydown}>
+      <h2 id="del-title">{t('Delete my data')}</h2>
+      <p class="mu">{t('Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first.')}</p>
+      <label class="f"><span class="lbl">{t('Type {word} to confirm', { word: 'DELETE' })}</span>
+        <input class="in" autocomplete="off" bind:value={typed} disabled={running || retry}></label>
+      <div class="ch" style="justify-content:flex-end;margin:16px 0 0">
+        <button class="btn" type="button" disabled={running} onclick={closeDelete}>{t('Cancel')}</button>
+        {#if retry}<button class="btn pri" type="button" disabled={running} onclick={tryAgain}>{t('Try again')}</button>
+        {:else}<button class="btn pri" type="button" disabled={!canDelete} onclick={confirmDelete}>{t('Confirm')}</button>{/if}
+      </div>
+    </div>
+  </div>
+{/if}
