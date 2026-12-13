@@ -29,7 +29,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 7. Editing salary, %, and month change (plan Task 7)
 
-- [ ] 7.1 Add the draft `$state` (rebuilt only on month change), 450 ms salary debounce with cursor restore and cleanup, blur normalisation, live % clamp, month picker discard to `src/views/Budget.svelte`. Test: `tests/e2e/M3-budget.spec.ts`. Covers "Month picker", "Salary input", "Category percent input", "Split check"; TC-M3-104, 201 (part); QA TC-M3-N03, N04, N06, N07, P14.
+- [x] 7.1 Add the draft `$state` (rebuilt only on month change), 450 ms salary debounce with cursor restore and cleanup, blur normalisation, live % clamp, month picker discard to `src/views/Budget.svelte`. Test: `tests/e2e/M3-budget.spec.ts`. Covers "Month picker", "Salary input", "Category percent input", "Split check"; TC-M3-104, 201 (part); QA TC-M3-N03, N04, N06, N07, P14.
 
 ## 8. Save plan, Reset to ₹0, Saved plan badge (plan Task 8)
 

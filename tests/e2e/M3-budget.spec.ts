@@ -70,3 +70,57 @@ test('Fixed every month empty state; user text is escaped (ADR-020)', async ({ p
   await expect(page.getByText('<img src=x onerror=alert(1)>', { exact: true })).toBeVisible();
   await expect(page.locator('main img')).toHaveCount(0);
 });
+
+const salary = (page: Page) => page.locator('#salary');
+const pct = (page: Page, name: string) => page.getByLabel(`${name} percent`);
+
+test('TC-M3-N03 split not 100% shows the real total', async ({ page }) => {
+  await openBudget(page);
+  await pct(page, 'Food').fill('13');
+  await expect(page.getByText('Flexible split adds up to 95% — make it 100%')).toBeVisible();
+});
+
+test('TC-M3-N04 % is clamped to 0–100', async ({ page }) => {
+  await openBudget(page);
+  await pct(page, 'Food').fill('140');
+  await pct(page, 'Food').blur();
+  await expect(pct(page, 'Food')).toHaveValue('100');
+  await expect(card(page, 'Food')).toContainText('₹35,000');
+  await pct(page, 'Food').fill('-5');
+  await pct(page, 'Food').blur();
+  await expect(pct(page, 'Food')).toHaveValue('0');
+});
+
+test('TC-M3-N07 non-numeric or negative salary counts as 0, normalised on blur', async ({ page }) => {
+  await openBudget(page);
+  for (const bad of ['abc', '-100']) {
+    await salary(page).fill(bad);
+    await expect(flexible(page)).toHaveText('₹0');
+    await salary(page).blur();
+    await expect(salary(page)).toHaveValue('0');
+    await salary(page).fill('50000');
+    await expect(flexible(page)).toHaveText('₹35,000');
+  }
+});
+
+test('TC-M3-P14 salary recalculates 450 ms after the last key, cursor kept', async ({ page }) => {
+  await openBudget(page);
+  await salary(page).selectText();
+  await salary(page).pressSequentially('60000', { delay: 50 });
+  await expect(flexible(page)).toHaveText('₹35,000'); // still the old value right after typing
+  await expect(salary(page)).toHaveJSProperty('selectionStart', 5);
+  await expect(flexible(page)).toHaveText('₹45,000');
+  await expect(salary(page)).toHaveJSProperty('selectionStart', 5);
+});
+
+test('TC-M3-N06 changing month discards unsaved edits', async ({ page }) => {
+  await openBudget(page);
+  await salary(page).fill('70000');
+  await salary(page).blur();
+  await expect(flexible(page)).toHaveText('₹55,000');
+  await page.getByLabel('Month', { exact: true }).fill('2026-11');
+  await expect(page.getByText('November 2026 ·')).toBeVisible();
+  await page.getByLabel('Month', { exact: true }).fill('2026-12');
+  await expect(salary(page)).toHaveValue('50000');
+  await expect(flexible(page)).toHaveText('₹35,000');
+});

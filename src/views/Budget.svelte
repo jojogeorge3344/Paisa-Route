@@ -5,7 +5,7 @@
   import { onRender } from '../main.ts';
   import Pill from '../ui/Pill.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
-  import { budgetFor, calcBudget, fixedStatus, pctOfSalary, perDay, spentByCat, toSalary } from '../domain/budget.ts';
+  import { budgetFor, calcBudget, clampPct, fixedStatus, pctOfSalary, perDay, spentByCat, toSalary } from '../domain/budget.ts';
 
   let { meta }: { route: string; meta: Meta | null } = $props();
 
@@ -25,6 +25,25 @@
   let draft = $state(draftFor(thisYm));
   let salaryNum = $state(toSalary(draft.salaryText));
 
+  // Salary recomputes 450 ms after the last key (FRD §6.2); the field itself is never rewritten while typing, so the cursor stays.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(timer));
+  function onSalaryInput() {
+    clearTimeout(timer);
+    timer = setTimeout(() => (salaryNum = toSalary(draft.salaryText)), 450);
+  }
+  function onSalaryBlur() {
+    clearTimeout(timer);
+    salaryNum = toSalary(draft.salaryText);
+    draft.salaryText = String(salaryNum);
+  }
+  function setDraft(ym: string) {
+    clearTimeout(timer);
+    draft = draftFor(ym);
+    salaryNum = toSalary(draft.salaryText);
+  }
+  function onPct(id: string, el: HTMLInputElement) { draft.w[id] = clampPct(+el.value); }
+
   const entries = $derived.by(() => { void v; return monthEntries(draft.ym); });
   const base = $derived(budgetFor(meta, entries, draft.ym));
   const cats = $derived((meta?.categories ?? []).filter((c) => !c.deleted));
@@ -39,13 +58,15 @@
 </script>
 
 <div class="ph"><div><div class="eb">{t('Fixed costs come off first, the rest is split for you')}</div><h1 tabindex="-1">{t('Budget Planner')}</h1></div>
-  <label class="f"><span class="lbl">{t('Month')}</span><input class="in" type="month" value={draft.ym} readonly></label></div>
+  <label class="f"><span class="lbl">{t('Month')}</span><input class="in" type="month" value={draft.ym}
+    onchange={(e) => { if (/^\d{4}-\d{2}$/.test(e.currentTarget.value)) setDraft(e.currentTarget.value); }}></label></div>
 
 <section class="g">
   <div class="hero c6" style="grid-template-columns:1fr"><div><label class="lbl" for="salary">{t('Monthly salary / income')}</label>
     <div style="display:flex;align-items:center;gap:6px;margin:8px 0 14px;background:#ffffff1c;border:1px solid #ffffff33;border-radius:16px;padding:4px 16px">
       <span class="num" style="font-size:32px" data-nt>{meta?.prefs?.currency ?? '₹'}</span>
-      <input id="salary" type="text" inputmode="numeric" autocomplete="off" value={draft.salaryText} readonly
+      <input id="salary" type="text" inputmode="numeric" autocomplete="off" bind:value={draft.salaryText}
+        oninput={onSalaryInput} onblur={onSalaryBlur}
         style="flex:1;width:100%;background:none;border:0;outline:none;color:#fff;font:600 36px 'Space Grotesk',sans-serif;padding:6px 0"></div>
     <div class="hstats">
       <div>{t('Fixed costs')}<b class="num">{money(plan.fixedTotal)} · {P(plan.fixedTotal)}%</b></div>
@@ -97,7 +118,8 @@
       {@const p = limit ? Math.round((sp / limit) * 100) : 0}
       {@const over = sp > limit}
       <div class="al"><div class="li" style="padding:0"><b data-nt>{c.name}</b>
-        <span style="display:flex;align-items:center;gap:6px"><input class="in num" type="number" min="0" max="100" step="1" value={draft.w[id]} readonly
+        <span style="display:flex;align-items:center;gap:6px"><input class="in num" type="number" min="0" max="100" step="1" value={draft.w[id]}
+          oninput={(e) => onPct(id, e.currentTarget)} onblur={(e) => (e.currentTarget.value = String(draft.w[id]))}
           aria-label="{c.name} {t('percent')}">%</span></div>
         <div class="li" style="padding:0"><b class="num" style="font-size:22px">{money(limit)}</b>
           <span class="mu" style="font-size:12.5px">{P(limit)}% {t('of salary')} · {money(perDay(limit, draft.ym))}{t('/day')}</span></div>
