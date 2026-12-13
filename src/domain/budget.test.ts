@@ -1,7 +1,8 @@
 // M3 budget maths (pure). Fixed dates: today = 2026-12-13.
 import { test, expect } from 'vitest';
 import { budgetId, createInitialBudget, toSalary, clampPct, fixedFor, weightsFor, salaryFor,
-  calcBudget, pctOfSalary, daysInMonth, perDay } from './budget.ts';
+  calcBudget, pctOfSalary, daysInMonth, perDay,
+  budgetFor, spentByCat, fixedStatus } from './budget.ts';
 import { mergeFile, type MetaFile } from '../store/sync.ts';
 import type { Budget, Category, Entry, Fixed, Meta } from '../store/local.ts';
 
@@ -139,3 +140,42 @@ test('review: fixed on a deleted category does not throw and counts toward no gr
   expect(p.spendLimit).toBe(6300 + 14700);
 });
 test('review: pctOfSalary', () => expect(pctOfSalary(15000, 50000)).toBe(30));
+
+const exp = (catId: string, amount: number, date = '2026-12-10', fixedId: string | null = null) =>
+  ({ id: catId + date + amount, date, kind: 'expense', catId, amount, fixedId, ...live }) as Entry;
+const m50 = (o: Partial<Meta> = {}) => meta({ profile: { monthlyIncome: 50000 }, ...o });
+
+test('TC-M3-P06 TC-M3-006 default split adds up to 100', () => expect(budgetFor(m50(), [], '2026-12').wsum).toBe(100));
+test('TC-M3-N03 TC-M3-005 edited split reports the real total', () =>
+  expect(budgetFor(m50({ budgets: [plan({ 'c-food': 13, 'c-shopping': 42, 'c-sip': 40 }, { salary: 50000 })] }), [], '2026-12').wsum).toBe(95));
+test('budgetFor saved flag follows the live plan', () => {
+  expect(budgetFor(m50(), [], '2026-12').saved).toBe(false);
+  expect(budgetFor(m50({ budgets: [plan(W, { salary: 50000 })] }), [], '2026-12').saved).toBe(true);
+  expect(budgetFor(m50({ budgets: [plan(W, { salary: 50000, deleted: true })] }), [], '2026-12').saved).toBe(false);
+});
+test('budgetFor worked example via the salary chain', () =>
+  expect(budgetFor(m50(), [], '2026-12').limits['c-food']).toBe(6300));
+test('TC-M3-N05 TC-M3-018 spent counts only this month; over when spent > limit', () => {
+  const spent = spentByCat([exp('c-food', 7000), exp('c-food', 500, '2027-01-01'), exp('c-food', 300, '2026-11-30'), { ...exp('c-food', 900), deleted: true }], '2026-12');
+  expect(spent['c-food']).toBe(7000);
+  expect(spent['c-food'] > budgetFor(m50(), [], '2026-12').limits['c-food']).toBe(true);
+});
+test('review: income entries are not spent', () => expect(spentByCat([{ ...exp('c-salary', 50000), kind: 'income' }], '2026-12')).toEqual({}));
+test('TC-M3-P07 TC-M3-017 auto-posted rent equal to its cost is not over', () => {
+  const p = budgetFor(m50({ fixed: [{ ...rent, amount: 12000 }] }), [], '2026-12');
+  const spent = spentByCat([exp('c-rent', 12000, '2026-12-05', 'f-1')], '2026-12');
+  expect(spent['c-rent']).toBe(p.limits['c-rent']);
+  expect(spent['c-rent'] > p.limits['c-rent']).toBe(false);
+});
+test('TC-M3-019 fixedStatus: paid only for a live entry of this month', () => {
+  expect(fixedStatus(rent, [exp('c-rent', 15000, '2026-12-05', 'f-1')], '2026-12', '2026-12-13')).toBe('paid');
+  expect(fixedStatus(rent, [], '2026-12', '2026-12-13')).toBe('upcoming');
+  expect(fixedStatus(rent, [exp('c-rent', 15000, '2026-11-05', 'f-1')], '2026-12', '2026-12-13')).toBe('upcoming');
+  expect(fixedStatus(rent, [{ ...exp('c-rent', 15000, '2026-12-05', 'f-1'), deleted: true }], '2026-12', '2026-12-13')).toBe('upcoming');
+});
+test('TC-M3-P12 TC-M3-108 new fixed cost lowers flexible money by its amount', () => {
+  const a = budgetFor(m50(), [], '2026-12');
+  const b = budgetFor(m50({ fixed: [rent, { ...rent, id: 'f-2', amount: 5000, from: '2026-12' }] }), [], '2026-12');
+  expect(b.fixedTotal - a.fixedTotal).toBe(5000);
+  expect(a.flexible - b.flexible).toBe(5000);
+});

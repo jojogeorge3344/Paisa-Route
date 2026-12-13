@@ -20,7 +20,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 5. budgetFor, spentByCat, fixedStatus (plan Task 5)
 
-- [ ] 5.1 Add `budgetFor`, `spentByCat`, `fixedStatus` to `src/domain/budget.ts`. Test: `src/domain/budget.test.ts`. Covers "Split check" (wsum), "Spent and over budget", "Fixed every month list" (status), "Fixed costs for the month" (TC-M3-108); TC-M3-005, 006, 017, 018, 019, 108; QA TC-M3-P06, N03, N05, P07, P12; Review focus 2, 3.
+- [x] 5.1 Add `budgetFor`, `spentByCat`, `fixedStatus` to `src/domain/budget.ts`. Test: `src/domain/budget.test.ts`. Covers "Split check" (wsum), "Spent and over budget", "Fixed every month list" (status), "Fixed costs for the month" (TC-M3-108); TC-M3-005, 006, 017, 018, 019, 108; QA TC-M3-P06, N03, N05, P07, P12; Review focus 2, 3.
 
 ## 6. S5 read-only render and E2E harness (plan Task 6)
 

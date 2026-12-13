@@ -85,3 +85,20 @@ export const pctOfSalary = (v: number, salary: number): number => (salary > 0 ? 
 export const daysInMonth = (ym: string): number => new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
 // Floor: a safe-to-spend figure must not overstate (TC-M3-002).
 export const perDay = (limit: number, ym: string): number => Math.floor(limit / daysInMonth(ym));
+
+// Overall LLD §7 contract for M2, M5, M6.
+export function budgetFor(meta: Meta | null, entries: Entry[], ym: string): Plan {
+  const cats = (meta?.categories ?? []).filter(isLive);
+  return { ...calcBudget(salaryFor(meta, entries, ym), fixedFor(meta, ym), weightsFor(meta, ym), cats), saved: !!livePlan(meta, ym) };
+}
+
+// Live expense entries in ym, auto-posted fixed entries included (LLD §3.7).
+export function spentByCat(entries: Entry[], ym: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of entries) if (isLive(e) && e.kind === 'expense' && e.catId && e.date.startsWith(ym)) out[e.catId] = (out[e.catId] ?? 0) + e.amount;
+  return out;
+}
+
+// `today` is kept for the LLD §3.8 signature only.
+export const fixedStatus = (fixed: Fixed, entries: Entry[], ym: string, _today: string): 'paid' | 'upcoming' =>
+  entries.some((e) => isLive(e) && e.fixedId === fixed.id && e.date.startsWith(ym)) ? 'paid' : 'upcoming';
