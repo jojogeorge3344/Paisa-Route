@@ -1,0 +1,51 @@
+// M6 settings rules (M6-LLD §2–§3). Pure: no DOM, no IndexedDB, no network.
+import { describe, it, expect } from 'vitest';
+import { SEED_IDS } from '../config.ts';
+import { SEED_TYPES, SEED_CATEGORIES, seedMeta, BEHAV, CURRENCIES, splitTotal, catLabel } from './settings.ts';
+
+const seed = seedMeta();
+
+describe('seeds and constants', () => {
+  it('TC-M6-001 seedMeta: fixed ids, kinds match types, stable', () => {
+    const a = seedMeta(), b = seedMeta();
+    expect(a.types.map((t) => [t.id, t.name])).toEqual([['t-exp', 'Expense'], ['t-inc', 'Income'], ['t-rcv', 'To receive'], ['t-pay', 'To pay'], ['t-sav', 'Saving']]);
+    expect(a.categories).toHaveLength(16);
+    expect(a.categories.map((c) => c.id)).toEqual(expect.arrayContaining(['c-rent', 'c-food', 'c-sip', 'c-salary']));
+    for (const c of a.categories) expect(c.kind).toBe(a.types.find((t) => t.id === c.typeId)!.kind);
+    expect([...a.types, ...a.categories].every((r) => r.updatedAt === 0 && r.deviceId === 'seed' && r.deleted === false)).toBe(true);
+    expect(b).toEqual(a);
+    a.types[0].name = 'x';
+    expect(seedMeta().types[0].name).toBe('Expense'); // deep copy
+  });
+
+  it('TC-M6-001 seed ids equal M7 SEED_IDS', () =>
+    expect(new Set([...SEED_TYPES, ...SEED_CATEGORIES].map((r) => r.id))).toEqual(SEED_IDS));
+
+  it('TC-M6-001 whole §2.2 table', () => {
+    expect(SEED_TYPES.map((t) => [t.id, t.kind, t.color])).toEqual([['t-exp', 'expense', '#1240E0'], ['t-inc', 'income', '#2F9E44'],
+      ['t-rcv', 'receivable', '#7048E8'], ['t-pay', 'payable', '#E8590C'], ['t-sav', 'saving', '#087F5B']]);
+    expect(SEED_CATEGORIES.map((c) => [c.id, c.name, c.typeId, c.grp, c.pct, c.color])).toEqual([
+      ['c-rent', 'Rent', 't-exp', 'need', 0, '#3B5BDB'], ['c-loan-emi', 'Loan EMI', 't-exp', 'need', 0, '#E03131'],
+      ['c-food', 'Food', 't-exp', 'need', 18, '#F08C00'], ['c-petrol', 'Petrol', 't-exp', 'need', 9, '#0CA678'],
+      ['c-car-service', 'Car service', 't-exp', 'need', 6, '#7048E8'], ['c-mobile-recharge', 'Mobile recharge', 't-exp', 'need', 3, '#5C7CFA'],
+      ['c-electricity', 'Electricity', 't-exp', 'need', 3, '#1098AD'], ['c-shopping', 'Shopping', 't-exp', 'want', 10, '#D6336C'],
+      ['c-entertainment', 'Entertainment', 't-exp', 'want', 6, '#E8590C'], ['c-medical-misc', 'Medical & misc', 't-exp', 'want', 5, '#12B886'],
+      ['c-emergency-fund', 'Emergency fund', 't-sav', 'save', 13, '#2F9E44'], ['c-sip', 'Investments / SIP', 't-sav', 'save', 27, '#087F5B'],
+      ['c-salary', 'Salary', 't-inc', null, 0, '#2F9E44'], ['c-bonus-extra-income', 'Bonus / extra income', 't-inc', null, 0, '#37B24D'],
+      ['c-hand-loan-given', 'Hand loan given', 't-rcv', null, 0, '#7048E8'], ['c-borrowed', 'Borrowed', 't-pay', null, 0, '#F08C00']]);
+    expect(Object.keys(BEHAV)).toEqual(['expense', 'income', 'receivable', 'payable', 'saving']);
+    expect(BEHAV.payable).toBe('To pay — money you borrowed');
+    expect(CURRENCIES).toEqual(['₹', '$', '€', 'AED', '£']);
+  });
+
+  it('TC-M6-002 splitTotal 100, then 94 with c-car-service tombstoned', () => {
+    expect(splitTotal(seed.categories)).toBe(100);
+    expect(splitTotal(seed.categories.map((c) => (c.id === 'c-car-service' ? { ...c, deleted: true } : c)))).toBe(94);
+  });
+
+  it('TC-M6-011 catLabel', () => {
+    expect(catLabel('c-food', seed.categories)).toBe('Food');
+    expect(catLabel('c-food', seed.categories.map((c) => ({ ...c, deleted: true })))).toBe('Uncategorised');
+    expect(catLabel('c-gone', seed.categories)).toBe('Uncategorised');
+  });
+});

@@ -16,7 +16,7 @@ export type Profile = Stamped & {
 export type Theme = 'light' | 'dark' | 'auto';
 export type Prefs = Stamped & { lang?: string; theme?: Theme; currency?: string; miniSidebar?: boolean };
 export type TypeRec = Rec & { name: string; kind: string; color?: string };
-export type Category = Rec & { name: string; typeId: string; kind?: string; grp?: string; pct?: number; color?: string };
+export type Category = Rec & { name: string; typeId: string; kind?: string; grp?: string | null; pct?: number; color?: string };
 export type Fixed = Rec & { name: string; catId: string; amount: number; day: number; from: string; until: string | null; active: boolean };
 export type Budget = Rec & { ym: string; salary: number; w: Record<string, number> };
 export interface Meta {

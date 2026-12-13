@@ -9,6 +9,7 @@
     type EntryForm } from '../domain/entries.ts';
   import { localToday, pad, upcomingFixed } from '../domain/fixed.ts';
   import { daysInMonth } from '../domain/budget.ts';
+  import { catLabel } from '../domain/settings.ts';
 
   let { meta }: { route: string; meta: Meta | null } = $props();
 
@@ -207,7 +208,7 @@
         {@const s = loanText(e)}
         <div class="er" class:erh={e.date === day} data-id={e.id}>
           <span class="ic" style="--c:{c?.color ?? 'var(--mute)'}" data-nt>{Array.from(c?.name ?? '?')[0]}</span>
-          <div class="em"><b>{#if c}<span data-nt>{c.name}</span>{:else}{t('Uncategorised')}{/if}
+          <div class="em"><b><span data-nt>{catLabel(e.catId ?? '', cats)}</span>
             {#if e.fixedId}<span class="pill p-b" style="font-size:10.5px;padding:1px 7px">{t('Fixed')}</span>{/if}</b>
             <span>{#if e.note}<span data-nt>{e.note}</span>{/if}{#if e.person}{e.note ? ' · ' : ''}<span data-nt>{e.person}</span>{/if}{#if s}{e.note || e.person ? ' · ' : ''}<span class={s.red ? 'rd' : ''}>{s.text}</span>{/if}</span></div>
           <div class="ea num {kcls(e.kind)}">{sign(e.kind)}{money(e.amount)}<small class="mu" data-nt>{typeById.get(e.typeId ?? '')?.name ?? ''}</small></div>
