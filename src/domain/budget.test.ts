@@ -1,8 +1,8 @@
 // M3 budget maths (pure). Fixed dates: today = 2026-12-13.
 import { test, expect } from 'vitest';
-import { budgetId, createInitialBudget, toSalary, clampPct } from './budget.ts';
+import { budgetId, createInitialBudget, toSalary, clampPct, fixedFor, weightsFor } from './budget.ts';
 import { mergeFile, type MetaFile } from '../store/sync.ts';
-import type { Category, Fixed, Meta } from '../store/local.ts';
+import type { Budget, Category, Fixed, Meta } from '../store/local.ts';
 
 const live = { updatedAt: 1, deviceId: 'd-t', deleted: false };
 const cat = (id: string, kind: string, grp: string | undefined, pct: number) =>
@@ -11,7 +11,7 @@ const cats = [cat('c-rent', 'expense', 'need', 0), cat('c-food', 'expense', 'nee
   cat('c-shopping', 'expense', 'want', 42), cat('c-sip', 'saving', 'save', 40), cat('c-salary', 'income', undefined, 0)];
 const rent = { id: 'f-1', name: 'Rent', catId: 'c-rent', amount: 15000, day: 5, from: '2026-01', until: null, active: true, ...live } as Fixed;
 const meta = (o: Partial<Meta> = {}) => ({ profile: { monthlyIncome: 0 }, types: [], categories: cats, fixed: [rent], budgets: [], ...o }) as Meta;
-void meta;
+const plan = (w: Record<string, number>, o: Partial<Budget> = {}) => ({ id: 'b-2026-12', ym: '2026-12', salary: 1, w, ...live, ...o }) as Budget;
 
 test('TC-M3-020 budgetId', () => expect(budgetId('2026-12')).toBe('b-2026-12'));
 
@@ -40,3 +40,36 @@ test('TC-M3-P13 TC-M3-107 same b-id from two devices: newer save wins', () => {
   const file = (x: typeof a): MetaFile => ({ schema: 1, types: [], categories: [], fixed: [], budgets: [x] });
   for (const [l, r] of [[a, b], [b, a]]) expect(mergeFile(file(l), file(r)).budgets).toEqual([b]);
 });
+
+test('TC-M3-012 fixed window: until and from are inclusive', () => {
+  const m = meta({ fixed: [{ ...rent, from: '2026-10', until: '2026-12' }] });
+  expect(fixedFor(m, '2027-01')).toEqual([]);
+  expect(fixedFor(m, '2026-12')).toHaveLength(1);
+  expect(fixedFor(m, '2026-10')).toHaveLength(1);
+  expect(fixedFor(m, '2026-09')).toEqual([]);
+});
+test('TC-M3-013 inactive fixed excluded', () => expect(fixedFor(meta({ fixed: [{ ...rent, active: false }] }), '2026-12')).toEqual([]));
+test('TC-M3-014 open-ended fixed applies years later', () => expect(fixedFor(meta(), '2030-05')).toHaveLength(1));
+test('review: deleted fixed excluded', () => expect(fixedFor(meta({ fixed: [{ ...rent, deleted: true }] }), '2026-12')).toEqual([]));
+
+test('TC-M3-015 weights: no fixed-only or income category', () => {
+  const w = weightsFor(meta(), '2026-12');
+  expect(w).toEqual({ 'c-food': 18, 'c-shopping': 42, 'c-sip': 40 });
+  expect('c-rent' in w || 'c-salary' in w).toBe(false);
+});
+test('TC-M3-016 saved weight overrides default, others keep default', () => {
+  const w = weightsFor(meta({ budgets: [plan({ 'c-food': 25 })] }), '2026-12');
+  expect(w['c-food']).toBe(25);
+  expect(w['c-sip']).toBe(40);
+});
+test('review: saved 0 overrides non-zero default', () =>
+  expect('c-food' in weightsFor(meta({ budgets: [plan({ 'c-food': 0 })] }), '2026-12')).toBe(false));
+test('review: weight for a deleted or unknown category is skipped', () => {
+  const w = weightsFor(meta({ budgets: [plan({ 'c-gone': 30 })], categories: cats.map((c) => (c.id === 'c-shopping' ? { ...c, deleted: true } : c)) }), '2026-12');
+  expect('c-gone' in w).toBe(false);
+  expect('c-shopping' in w).toBe(false);
+});
+test('TC-M3-023 (weights) deleted plan falls back to defaults', () =>
+  expect(weightsFor(meta({ budgets: [plan({ 'c-food': 25 }, { deleted: true })] }), '2026-12')['c-food']).toBe(18));
+test('review: another month\'s plan is not used for weights', () =>
+  expect(weightsFor(meta({ budgets: [plan({ 'c-food': 25 }, { id: 'b-2026-11', ym: '2026-11' })] }), '2026-12')['c-food']).toBe(18));

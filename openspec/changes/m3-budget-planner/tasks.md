@@ -8,7 +8,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 2. fixedFor and weightsFor (plan Task 2)
 
-- [ ] 2.1 Add `fixedFor`, `weightsFor` to `src/domain/budget.ts` (`plan?.w[c.id] ?? c.pct ?? 0`, never `||`). Test: `src/domain/budget.test.ts`. Covers "Fixed costs for the month", "Category weights"; TC-M3-012…016, 023 (weights); Review focus 1, 2, 3.
+- [x] 2.1 Add `fixedFor`, `weightsFor` to `src/domain/budget.ts` (`plan?.w[c.id] ?? c.pct ?? 0`, never `||`). Test: `src/domain/budget.test.ts`. Covers "Fixed costs for the month", "Category weights"; TC-M3-012…016, 023 (weights); Review focus 1, 2, 3.
 
 ## 3. salaryFor fallback chain (plan Task 3)
 

@@ -1,5 +1,5 @@
 // M3 budget maths (M3-LLD §3, ADR-010). Pure (L2): data in, data out; `ym` and `today` are always passed in.
-import type { Budget, Category } from '../store/local.ts';
+import type { Budget, Category, Fixed, Meta } from '../store/local.ts';
 
 export type BudgetInput = Pick<Budget, 'id' | 'ym' | 'salary' | 'w'>;
 
@@ -22,3 +22,21 @@ export function toSalary(text: string): number {
 }
 
 export const clampPct = (v: number): number => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.trunc(v))) : 0);
+
+const livePlan = (meta: Meta | null, ym: string): Budget | undefined =>
+  meta?.budgets?.find((b) => b.id === budgetId(ym) && isLive(b));
+
+// Live, active fixed costs whose [from, until] window contains ym (string compare of YYYY-MM is valid).
+export const fixedFor = (meta: Meta | null, ym: string): Fixed[] =>
+  (meta?.fixed ?? []).filter((f) => isLive(f) && f.active && f.from <= ym && (f.until == null || f.until >= ym));
+
+// `??`, never `||`: a saved 0 must beat a non-zero default (review focus 1).
+export function weightsFor(meta: Meta | null, ym: string): Record<string, number> {
+  const plan = livePlan(meta, ym), w: Record<string, number> = {};
+  for (const c of meta?.categories ?? []) {
+    if (!isLive(c) || !flexKinds(c)) continue;
+    const v = plan?.w[c.id] ?? c.pct ?? 0;
+    if (v > 0) w[c.id] = v;
+  }
+  return w;
+}
