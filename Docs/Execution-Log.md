@@ -9,8 +9,8 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 | Module | Requirements | Spec (OpenSpec change) | Arch review | Tasks | Code | Unit tests | E2E tests | QA | PR | Review fixes / replies | Final verify | Merge |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | M7 Platform, Storage & Sync | done | done (`m7-platform-storage-sync`) | done | done | done | done (Vitest 118/118) | done (Playwright 26 passed, 2 skipped by viewport) | done (GREEN, r1) | merged (#10) | — | — | done |
-| M3 Budget Planner | done | done (`m3-budget-planner`) | done | done | done | done (Vitest 160/160) | done (Playwright 64 passed, 2 skipped by viewport; M3 specs 38/38) | done (GREEN, r1) | open | — | — | — |
-| M4 Financial Tracker | — | — | — | — | — | — | — | — | — | — | — | — |
+| M3 Budget Planner | done | done (`m3-budget-planner`) | done | done | done | done (Vitest 160/160) | done (Playwright 64 passed, 2 skipped by viewport; M3 specs 38/38) | done (GREEN, r1) | merged (#11) | — | — | done |
+| M4 Financial Tracker | done | done (`m4-financial-tracker`) | done | done | done | done (Vitest 212/212) | done (Playwright 130 passed, 2 skipped by viewport; M4 specs 64/64) | done (GREEN, r1) | open | — | — | — |
 | M6 Settings | — | — | — | — | — | — | — | — | — | — | — | — |
 | M1 Auth & Onboarding | — | — | — | — | — | — | — | — | — | — | — | — |
 | M2 Dashboard | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -19,6 +19,11 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 ## Notes
 
 Blockers, review findings and verification results per module, newest first.
+
+### M4 Financial Tracker
+
+- QA r1 GREEN: check 0 errors; Vitest 212/212; Playwright 130 passed, 2 skipped (M7 viewport), 0 failed; M4 e2e 64/64. pytest not run (backend/ unchanged).
+- Coverage gaps, non-blocking: TC-M4-202 (360 px), TC-M4-203 (keyboard only), TC-M4-205 (ml/de text) not automated; no check for selected day after month change, loan fields hiding on switch back to Expense, or the "No categories for this type" message; TC-M4-112 partial until M6 exists.
 
 ### M3 Budget Planner
 

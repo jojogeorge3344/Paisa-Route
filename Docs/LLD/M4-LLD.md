@@ -9,8 +9,8 @@
 | File | Exports |
 |---|---|
 | `src/domain/entries.ts` | `newEntryId`, `yearOf`, `ymOf`, `categoriesForType`, `validateEntry`, `buildEntry`, `applyEdit`, `normaliseStatus`, `loanState`, `monthTotals`, `loanTotals`, `loanLists`, `groupByDay`, `filterEntries` |
-| `src/domain/fixed.ts` | `fixedEntryId`, `postDate`, `monthsToCheck`, `dueFixed`, `postDue`, `upcomingFixed` |
-| `src/views/Tracker.svelte` | `renderTracker(root, state)`, event handlers |
+| `src/domain/fixed.ts` | `localToday` (D-20), `fixedEntryId`, `postDate`, `monthsToCheck`, `dueFixed`, `postDue`, `upcomingFixed` |
+| `src/views/Tracker.svelte` | Svelte 5 component, props `{ route, meta }` (ADR-024, D-06) |
 
 ## 2. Data shapes
 
@@ -108,8 +108,8 @@ Per kind: open loans sorted by `due` ascending (no due date last), then settled 
 ### 3.11 `groupByDay(monthEntries) → [{ date, entries, spent }]`
 Days newest first; inside a day by `updatedAt` descending. `spent` = Σ expense of that day.
 
-### 3.12 `filterEntries(list, { typeId, catId, q }) → Entry[]`
-`typeId` / `catId` empty = all. `q` (trimmed, case-insensitive) matches note, person or category name. Filters change only the list, not the totals strip (TRK-07).
+### 3.12 `filterEntries(list, { typeId, catId, q }, categories) → Entry[]`
+`categories` supplies the names for the search (D-22). `typeId` / `catId` empty = all. `q` (trimmed, case-insensitive) matches note, person or category name. Filters change only the list, not the totals strip (TRK-07).
 
 ## 4. Functions — `domain/fixed.ts`
 
@@ -122,8 +122,8 @@ Days newest first; inside a day by `updatedAt` descending. `spent` = Σ expense 
 ### 4.3 `monthsToCheck(today) → [prevYm, curYm]`
 Current month and the month before (OP-M4-7, OP-M4-8). In January the previous month is in last year's file, which sync pulls in January (DP §6.4).
 
-### 4.4 `dueFixed(meta, existing, today) → Entry[]` (pure)
-`existing(id)` returns the stored record **including tombstones**; `liveFixedIn(ym)` returns the set of `fixedId`s of live entries dated in `ym`.
+### 4.4 `dueFixed(meta, existing, today, liveFixedIn, deviceId) → Entry[]` (pure)
+`existing(id)` returns the stored record **including tombstones**; `liveFixedIn(ym)` returns the set of `fixedId`s of live entries dated in `ym`; `deviceId` is stamped on each record (D-21). The "valid in month" filter is M3 `budget.ts` `fixedFor(meta, ym)`.
 ```text
 out = []
 for ym in monthsToCheck(today):
@@ -143,8 +143,8 @@ return out
 ### 4.5 `postDue(today = localToday()) → Promise<number>`
 Reads `getMeta()`, `getEntry` and `entriesBetween(ym + '-01', ym + '-31')` for the two months, calls `dueFixed`, then `insertIfAbsent(rec)` for each (one IndexedDB transaction per record: get, and put only if absent, no restamp — ADR-012). Returns the number inserted; if > 0 the current view re-renders. No toast. Called by `main.ts` on boot (after local load), again after the first sync pull, on `visibilitychange` when the local date has changed, and by M6 after a fixed expense is saved or resumed. Safe to run any number of times.
 
-### 4.6 `upcomingFixed(meta, monthEntries, ym, today) → [{ fixed, date }]`
-Fixed valid in `ym` (same filter as 4.4), with no record (live or tombstone) for `fixedEntryId(f.id, ym)` and no live entry with its `fixedId` in `ym`. Sorted by day. Shown in "Fixed, coming up" with "auto-adds on <d Mon>". M2 reuses it.
+### 4.6 `upcomingFixed(meta, monthEntries, ym, today, existing) → [{ fixed, date }]`
+`existing(id)` as in 4.4 (D-21). Fixed valid in `ym` (same filter as 4.4, `fixedFor`), with no record (live or tombstone) for `fixedEntryId(f.id, ym)` and no live entry with its `fixedId` in `ym`. Sorted by day. Shown in "Fixed, coming up" with "auto-adds on <d Mon>". M2 reuses it.
 
 ## 5. View behaviour (`views/Tracker.svelte`)
 

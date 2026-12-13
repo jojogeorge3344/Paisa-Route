@@ -146,8 +146,11 @@ flowchart LR
 | M1 `domain/onboarding.ts` | `onboardingStep(meta)` | M7 `guard` | Returns `details`, `income` or `done` |
 | M3 `domain/budget.ts` | `budgetFor(meta, entries, ym)`, `fixedFor(meta, ym)` | M2, M5, M6 | Pure; plan with `limits`, `salary`, `flexible` |
 | M3 `domain/budget.ts` | `createInitialBudget(ym, income, categories)` | M1 S3 | Returns a `b-YYYY-MM` record; caller saves it |
-| M4 `domain/fixed.ts` | `postDue(today) → Promise<number>` | M4 view, M6 S8 after add / save / resume | Inserts due fixed entries with `insertIfAbsent`; returns count added |
-| M4 `domain/entries.ts` | `loanState(entry, today)` | M2, M5 | `pending`, `overdue` or `settled` |
+| M4 `domain/fixed.ts` | `postDue(today = localToday()) → Promise<number>` | M4 view, M7 `main.ts` triggers, M6 S8 after add / save / resume | Inserts due fixed entries with `insertIfAbsent`; returns count added; never rejects (logs, returns 0) |
+| M4 `domain/fixed.ts` | `localToday(now?)` | M2, M5, M6 | Local `YYYY-MM-DD` from local date fields (never `toISOString`) |
+| M4 `domain/fixed.ts` | `upcomingFixed(meta, monthEntries, ym, today, existing)` | M2 | `[{ fixed, date }]`: fixed valid in `ym` with no record (live or tombstone) under its id and no live entry for it; sorted by day |
+| M4 `domain/entries.ts` | `loanState(entry, today)` | M2, M5 | `pending`, `overdue` or `settled`; `null` for entries that are not loans |
+| M4 `domain/entries.ts` | `loanTotals(allLive)` | M2 | `{ toReceive, toPay, net, nReceive, nPay, nextDue }`; `nextDue` = earliest due among open loans, else `null` (D-25) |
 | M6 `domain/settings.ts` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta()` | M1 (new account), M7 `SEED_IDS` test | Fixed seed ids (§5) |
 | M6 `domain/backup.ts` | `deleteMyData()` | M6 view | Order fixed by ADR-017 |
 | M7 `store/local.ts` | `getMeta`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `deleteEntry`, `moveEntry` | all modules | Stamp, write, queue (L4) |

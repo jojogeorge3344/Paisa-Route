@@ -59,7 +59,8 @@ test('TC-M3-P07 auto-posted rent is Paid and not over budget', async ({ page }) 
 });
 
 test('TC-M3-P07 fixed cost not yet posted is Upcoming', async ({ page }) => {
-  await openBudget(page);
+  // Day 20 > today: since M4 the app auto-posts due fixed costs at boot (postDue), so a day-5 rent would already be Paid.
+  await openBudget(page, [], '#budget', { ...META, fixed: [{ ...META.fixed[0], day: 20 }] });
   await expect(page.locator('.al', { hasText: 'House rent' }).locator('.pill')).toHaveText('Upcoming');
 });
 

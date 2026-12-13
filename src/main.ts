@@ -7,6 +7,7 @@ import * as sync from './store/sync.ts';
 import type { Meta } from './store/local.ts';
 import { authState, signOut } from './auth/google.ts';
 import { onboardingStep } from './domain/onboarding.ts';
+import { localToday, postDue } from './domain/fixed.ts';
 import { setLangLocal, langHooks, translateDOM } from './i18n/translate.ts';
 import { applyTheme, toast } from './ui/ui.ts';
 
@@ -70,6 +71,14 @@ function onChange(src?: 'sync') {
   else render();
 }
 
+// M4-LLD §4.5, D-23: post due fixed costs. postDue's own insertIfAbsent emits 'change', so it is never
+// hooked to every change (that would loop); it runs at boot, once after the first sync merge, and on a new local day.
+let postedDay = '';
+function runPostDue() {
+  postedDay = localToday();
+  void postDue(postedDay);
+}
+
 // shortcut: M1 plan Task 4 moves this into auth signOut(); phase-1 signOut() leaves boot.sub set (WF-07, OP-M7-12).
 export function signOutAll(): void {
   sync.stop();
@@ -89,10 +98,15 @@ export async function boot(): Promise<void> {
   langHooks.toast = toast;
   addEventListener('hashchange', render);
   local.on('change', onChange);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && localToday() !== postedDay) { runPostDue(); render(); } // new day: refresh `today` even if nothing posts
+  });
   if (!b.sub) return render();
   await local.open(b.sub);
+  runPostDue();
   render();
   sync.start(); // pull meta + current year (+ previous year in January)
+  const off = local.on('change', (src) => { if (src === 'sync') { off(); runPostDue(); } });
 }
 
 if (import.meta.env.MODE !== 'test') {
