@@ -1,7 +1,10 @@
 process.env.TZ = 'Asia/Kolkata'; // Review Focus 1: local date, never UTC
 // M4 fixed-cost auto-post (M4-LLD §4, ADR-012). Today is passed in.
-import { describe, expect, test } from 'vitest';
-import { dueFixed, fixedEntryId, localToday, monthsToCheck, postDate, upcomingFixed } from './fixed.ts';
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { deleteEntry, destroy, entriesBetween, getEntry, open, outboxFiles, putRecord } from '../store/local.ts';
+import { mergeFile, type EntriesFile } from '../store/sync.ts';
+import { dueFixed, postDue, fixedEntryId, localToday, monthsToCheck, postDate, upcomingFixed } from './fixed.ts';
 import type { Entry, Fixed } from '../store/local.ts';
 import { TODAY, entry, meta } from './m4.fixture.ts';
 
@@ -69,4 +72,49 @@ describe('upcomingFixed', () => {
     const posted = entry({ id: 'e-x', fixedId: 'f-c', date: '2026-12-15' });
     expect(upcomingFixed(m(b, a, c, off), [posted], '2026-12', TODAY, none)).toEqual([{ fixed: a, date: '2026-12-28' }, { fixed: b, date: '2026-12-31' }]);
   });
+});
+
+describe('postDue on the store (fake-indexeddb)', () => {
+  beforeEach(async () => { await open('t'); await putRecord('fixed', f1); });
+  afterEach(() => destroy('t'));
+  const A = dueFixed(m(f1), none, '2026-12-05', noLive, 'd-A'), B = dueFixed(m(f1), none, '2026-12-05', noLive, 'd-B');
+  const file = (es: Entry[]): EntriesFile => ({ schema: 1, year: 2026, entries: es });
+  const NOW = new Date(2026, 11, 13, 12).getTime(); // mergeFile purges old tombstones against `now`
+
+  test('TC-M4-105 TC-M4-112 TC-M4-P12 posts once, queues the year file', async () => {
+    expect(await postDue('2026-12-05')).toBe(1);
+    expect(await postDue('2026-12-05')).toBe(0);
+    const posted = entriesBetween('2026-12-01', '2026-12-31').filter((e) => e.fixedId === 'f-1');
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toMatchObject({ id: 'e-fix-f-1-2026-12', updatedAt: 0 });
+    expect((await outboxFiles()).map((o) => o.file)).toContain('paisaflow-entries-2026.json');
+  });
+  test('concurrent postDue posts once', async () => {
+    const [a, b] = await Promise.all([postDue('2026-12-05'), postDue('2026-12-05')]);
+    expect(a + b).toBe(1);
+  });
+  test('TC-M4-106 TC-M4-N11 deleted fixed entry is not re-posted', async () => {
+    await postDue('2026-12-05');
+    await deleteEntry('e-fix-f-1-2026-12');
+    expect(await postDue('2026-12-13')).toBe(0);
+    expect(getEntry('e-fix-f-1-2026-12')?.deleted).toBe(true);
+  });
+  test('January lookback respects Dec tombstone', async () => {
+    await postDue('2026-12-05');
+    await deleteEntry('e-fix-f-1-2026-12');
+    expect(await postDue('2027-01-02')).toBe(0);
+  });
+  test('returns 0, never throws, when the store is closed', async () => {
+    await destroy('t');
+    await expect(postDue('2026-12-05')).resolves.toBe(0);
+  });
+  test('TC-M4-107 both devices post offline → one entry', () => expect(mergeFile(file(A), file(B), NOW).entries).toHaveLength(1));
+  test('TC-M4-108 tombstone beats a stale post; B does not post again', () => {
+    const mg = mergeFile(file([{ ...A[0], deleted: true, updatedAt: 1797000000000 }]), file(B), NOW);
+    expect(mg.entries).toHaveLength(1);
+    expect(mg.entries[0].deleted).toBe(true);
+    expect(dueFixed(m(f1), (id) => mg.entries.find((e) => e.id === id), TODAY, noLive, 'd-B')).toEqual([]);
+  });
+  test('TC-M4-109 edit beats a later stale post', () =>
+    expect(mergeFile(file([{ ...A[0], amount: 11000, updatedAt: 1797000000000 }]), file(B), NOW).entries[0].amount).toBe(11000));
 });

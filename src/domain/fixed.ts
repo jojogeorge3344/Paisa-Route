@@ -1,5 +1,6 @@
 // M4 fixed-cost auto-post (M4-LLD §4, ADR-012). Pure except postDue, the one store-touching export (D-19).
 import type { Entry, Fixed, Meta } from '../store/local.ts';
+import { entriesBetween, getDevice, getEntry, getMeta, insertIfAbsent } from '../store/local.ts';
 import { daysInMonth, fixedFor } from './budget.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -43,4 +44,23 @@ export function upcomingFixed(meta: Meta | null, monthEntries: Entry[], ym: stri
   const posted = new Set(monthEntries.filter((e) => !e.deleted && e.fixedId).map((e) => e.fixedId));
   return fixedFor(meta, ym).filter((f) => !posted.has(f.id) && !existing(fixedEntryId(f.id, ym)))
     .map((f) => ({ fixed: f, date: postDate(f, ym) })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// LLD §4.5. The one impure export in domain/ (D-19): reads the store, then inserts through insertIfAbsent,
+// which never restamps and treats a tombstone as present (ADR-012), so any number of runs or devices post once.
+// Never rejects: on any failure it logs and returns 0; the next trigger retries (LLD §6).
+export async function postDue(today: string = localToday()): Promise<number> {
+  try {
+    const meta = getMeta();
+    if (!meta) return 0;
+    const deviceId = getDevice().deviceId;
+    const live = new Map(monthsToCheck(today).map((ym) => [ym,
+      new Set(entriesBetween(ym + '-01', ym + '-31').map((e) => e.fixedId).filter((x): x is string => !!x))]));
+    let n = 0;
+    for (const rec of dueFixed(meta, getEntry, today, (ym) => live.get(ym) ?? new Set(), deviceId)) if (await insertIfAbsent(rec)) n++;
+    return n;
+  } catch (e) {
+    console.error('postDue', e);
+    return 0;
+  }
 }

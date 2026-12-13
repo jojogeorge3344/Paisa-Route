@@ -40,7 +40,7 @@ There is one task per plan task, in the same order. The steps for each (failing 
 
 ## 7. postDue on the real store, idempotent across runs and devices (plan Task 7)
 
-- [ ] 7.1 Add `postDue(today = localToday())` to `src/domain/fixed.ts`.
+- [x] 7.1 Add `postDue(today = localToday())` to `src/domain/fixed.ts`.
   - Behaviour: prefetch, call `dueFixed`, then `insertIfAbsent` for each record, and count the inserts. On `null` meta, or when `getDevice()` throws, return 0. On any error, log and return 0. Comment that this is the one impure export (D-19).
   - Verify: `src/domain/fixed.test.ts` passes. It uses `fake-indexeddb/auto`, `open`, `destroy`, `putRecord`, `outboxFiles` and `mergeFile`. The cases include the concurrent `Promise.all` run and the January lookback against a December tombstone.
   - Covers "No duplicate fixed post", "Fixed posts across devices" and "When fixed costs are posted" (count, return 0); TC-M4-105, 106 (store), 107, 108, 109, 112 (M4 side); QA TC-M4-P12, N11 (store); ADR-012, ADR-018, OP-M4-6.
