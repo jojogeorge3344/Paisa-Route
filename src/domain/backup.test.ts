@@ -57,6 +57,18 @@ describe('buildBackup / backupFileName / parseBackup', () => {
     expect(r.skipped).toBe(7);
     expect(r.counts.entries).toBe(0);
   });
+
+  it('TC-M6-018 meta records without a string name or with a bad fixed amount are skipped', () => {
+    const c = meta.categories[0];
+    const f = { id: 'f1', updatedAt: 1, deviceId: 'd', deleted: false, name: 'Rent', catId: c.id, amount: 100, day: 1, from: '2026-01', until: null, active: true };
+    const r = parseBackup(file({ meta: { ...meta, types: [{ id: 't-x', updatedAt: 1 }], categories: [c, { ...c, id: 'c-n', name: 5 }, { id: 'c-t', updatedAt: 1, deleted: true }],
+      fixed: [f, { ...f, id: 'f2', amount: 0 }, { ...f, id: 'f3', amount: 1.5 }, { ...f, id: 'f4', name: undefined }] } }), '1');
+    if (!r.ok) throw new Error('not ok');
+    expect(r.data.meta.types).toEqual([]);
+    expect(r.data.meta.categories.map((x) => x.id)).toEqual([c.id, 'c-t']);
+    expect(r.data.meta.fixed).toEqual([f]);
+    expect(r.skipped).toBe(5);
+  });
 });
 
 type Fail = Partial<Record<'token' | 'nullToken' | 'removeAll' | 'destroy' | 'revoke', boolean>>;

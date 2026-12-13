@@ -26,6 +26,9 @@ const validRecord = (r: unknown): r is Record<string, unknown> =>
 // D-29: a tombstone still needs a real date, else no year file can hold it.
 const validEntry = (e: unknown): e is Entry => validRecord(e) && typeof e.date === 'string' && isRealDate(e.date)
   && (e.deleted === true || (Number.isInteger(e.amount) && (e.amount as number) > 0 && typeof e.catId === 'string'));
+// Live types/categories/fixed need a string name (liveDup trims it); fixed also a whole positive amount.
+const validNamed = (r: unknown): r is Record<string, unknown> => validRecord(r) && (r.deleted === true || typeof r.name === 'string');
+const validFixed = (r: unknown) => validNamed(r) && (r.deleted === true || (Number.isInteger(r.amount) && (r.amount as number) > 0));
 const stampedObj = (v: unknown) => (isObj(v) && Number.isFinite(v.updatedAt) ? v : undefined);
 
 // §4.3: untrusted input. A list that is not an array counts as []; invalid records are skipped and counted.
@@ -47,7 +50,7 @@ export function parseBackup(text: string, sub: string):
   const m = obj.meta;
   const meta = {
     profile: stampedObj(m.profile), prefs: stampedObj(m.prefs),
-    types: keep(m.types, validRecord), categories: keep(m.categories, validRecord), fixed: keep(m.fixed, validRecord), budgets: keep(m.budgets, validRecord),
+    types: keep(m.types, validNamed), categories: keep(m.categories, validNamed), fixed: keep(m.fixed, validFixed), budgets: keep(m.budgets, validRecord),
   } as Omit<Meta, 'sync'>;
   const entries = keep<Entry>(obj.entries, validEntry);
   const counts = { entries: entries.filter((e) => !e.deleted).length, fixed: meta.fixed.length, categories: meta.categories.length,
