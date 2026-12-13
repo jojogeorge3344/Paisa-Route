@@ -103,7 +103,7 @@ test('TC-M3-N07 non-numeric or negative salary counts as 0, normalised on blur',
   }
 });
 
-test('TC-M3-P14 salary recalculates 450 ms after the last key, cursor kept', async ({ page }) => {
+test('TC-M3-P14 TC-M3-201 (part) salary recalculates 450 ms after the last key, cursor kept', async ({ page }) => {
   await openBudget(page);
   await salary(page).selectText();
   await salary(page).pressSequentially('60000', { delay: 50 });
@@ -113,7 +113,7 @@ test('TC-M3-P14 salary recalculates 450 ms after the last key, cursor kept', asy
   await expect(salary(page)).toHaveJSProperty('selectionStart', 5);
 });
 
-test('TC-M3-N06 changing month discards unsaved edits', async ({ page }) => {
+test('TC-M3-N06 TC-M3-104 changing month discards unsaved edits', async ({ page }) => {
   await openBudget(page);
   await salary(page).fill('70000');
   await salary(page).blur();

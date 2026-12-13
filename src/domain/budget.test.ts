@@ -87,7 +87,7 @@ test('TC-M3-P04 TC-M3-009 latest earlier plan, in any list order', () => {
   expect(salaryFor(meta({ budgets: [p9, p11] }), [], '2026-12')).toBe(48000);
   expect(salaryFor(meta({ budgets: [p11, p9] }), [], '2026-12')).toBe(48000);
 });
-test('TC-M3-P05 TC-M3-010/011 profile income, else 0', () => {
+test('TC-M3-P05 TC-M3-010 TC-M3-011 profile income, else 0', () => {
   expect(salaryFor(meta({ profile: { monthlyIncome: 50000 } }), [], '2026-12')).toBe(50000);
   expect(salaryFor({ types: [], categories: [], fixed: [], budgets: [] }, [], '2026-12')).toBe(0);
 });
