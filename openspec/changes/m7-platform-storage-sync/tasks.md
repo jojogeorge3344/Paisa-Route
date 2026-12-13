@@ -12,7 +12,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 3. Stamping and writes (plan Task 3)
 
-- [ ] 3.1 Add `stamp`, `putProfile`, `putPrefs`, `putRecord`, `putEntry`, `deleteEntry`, `moveEntry`, `insertIfAbsent`, `getEntry`, `entriesInYear`, `queue`, `outboxFiles` to `src/store/local.ts`. Test: `src/store/local.test.ts` green. Covers local-store "Monotonic stamp", "Write path and outbox", "Tombstone deletes", "Move entry across years", "Insert if absent"; TC-M7-009, 010, 020–023, 025, 026; OP-M7-2, OP-M7-3.
+- [x] 3.1 Add `stamp`, `putProfile`, `putPrefs`, `putRecord`, `putEntry`, `deleteEntry`, `moveEntry`, `insertIfAbsent`, `getEntry`, `entriesInYear`, `queue`, `outboxFiles` to `src/store/local.ts`. Test: `src/store/local.test.ts` green. Covers local-store "Monotonic stamp", "Write path and outbox", "Tombstone deletes", "Move entry across years", "Insert if absent"; TC-M7-009, 010, 020–023, 025, 026; OP-M7-2, OP-M7-3.
 
 ## 4. Merge rules (plan Task 4)
 

@@ -1,5 +1,6 @@
 // M7 local store (M7-LLD §4): the only writer (L4). IndexedDB `paisaflow-<sub>` + memory copies.
 // Every write: stamp → one readwrite transaction (data, device, outbox) → memory → emit 'change'.
+import { META_FILE, entriesFile } from '../config.ts';
 
 export interface Rec { id: string; updatedAt: number; deviceId: string; deleted: boolean }
 export type Entry = Rec & {
@@ -145,4 +146,110 @@ export async function saveDevice(p: Partial<Device>): Promise<void> {
   const d = { ...getDevice(), ...p };
   await tx(['device'], (t) => t.objectStore('device').put(d, 'device'));
   if (device) device = d;
+}
+
+// ---------- stamping and writes (§4.2, §4.3) ----------
+
+const emptyMeta = (): Meta => ({ types: [], categories: [], fixed: [], budgets: [] });
+const fileOf = (e: { date: string }) => entriesFile(e.date.slice(0, 4));
+
+// Monotonic per device: never below anything already seen or stamped (DP §6.7).
+export function stamp<T extends object>(rec: T): T & { updatedAt: number; deviceId: string; deleted: boolean } {
+  const d = getDevice();
+  const now = Math.max(Date.now(), d.lastSeen + 1);
+  d.lastSeen = now; // persisted by the caller's transaction
+  return { ...rec, updatedAt: now, deviceId: d.deviceId, deleted: (rec as Stamped).deleted ?? false };
+}
+
+function queueIn(t: IDBTransaction, file: string) {
+  const seq = ++counter;
+  outbox.set(file, seq);
+  t.objectStore('outbox').put({ file, seq });
+}
+
+async function writeMeta(next: Meta) {
+  await tx(['meta', 'device', 'outbox'], (t) => {
+    t.objectStore('meta').put(next, 'meta');
+    t.objectStore('device').put(device, 'device');
+    queueIn(t, META_FILE);
+  });
+  meta = next;
+  emit('change');
+}
+
+export const putProfile = (patch: Partial<Profile>) => {
+  const m = meta ?? emptyMeta();
+  return writeMeta({ ...m, profile: stamp({ ...m.profile, ...patch }) });
+};
+
+export const putPrefs = (patch: Partial<Prefs>) => {
+  const m = meta ?? emptyMeta();
+  return writeMeta({ ...m, prefs: stamp({ ...m.prefs, ...patch }) });
+};
+
+export function putRecord<L extends MetaList>(list: L, rec: Meta[L][number]): Promise<void> {
+  const m = meta ?? emptyMeta();
+  const s = stamp(rec);
+  const arr = (m[list] as Rec[]).filter((r) => r.id !== s.id);
+  return writeMeta({ ...m, [list]: [...arr, s] });
+}
+
+async function writeEntries(recs: Entry[]) {
+  await tx(['entries', 'device', 'outbox'], (t) => {
+    for (const r of recs) t.objectStore('entries').put(r);
+    t.objectStore('device').put(device, 'device');
+    for (const f of new Set(recs.map(fileOf))) queueIn(t, f);
+  });
+  for (const r of recs) entries.set(r.id, r);
+  emit('change');
+}
+
+export const putEntry = (rec: Entry) => writeEntries([stamp(rec)]);
+
+export async function deleteEntry(id: string): Promise<void> {
+  const cur = entries.get(id);
+  if (cur) await writeEntries([stamp({ ...cur, deleted: true })]);
+}
+
+// OP-M7-2: date moved to another year → tombstone old + copy under the caller's new id.
+export function moveEntry(old: Entry, newRec: Entry): Promise<void> {
+  const id = newRec.id && newRec.id !== old.id ? newRec.id : crypto.randomUUID();
+  return writeEntries([stamp({ ...old, deleted: true }), stamp({ ...newRec, id, deleted: false })]);
+}
+
+// ADR-012: written as given (no stamp); any existing record, live or tombstone, wins.
+export async function insertIfAbsent(rec: Entry): Promise<boolean> {
+  if (entries.has(rec.id)) return false;
+  let added = false;
+  await tx(['entries', 'outbox'], (t) => {
+    const s = t.objectStore('entries');
+    s.get(rec.id).onsuccess = (e) => {
+      if ((e.target as IDBRequest).result) return;
+      added = true;
+      s.put(rec);
+      queueIn(t, fileOf(rec));
+    };
+  });
+  if (!added) return false;
+  entries.set(rec.id, rec);
+  emit('change');
+  return true;
+}
+
+export const getEntry = (id: string): Entry | undefined => entries.get(id);
+
+export const entriesInYear = (y: number): Entry[] =>
+  [...entries.values()].filter((e) => !e.deleted && e.date.startsWith(y + '-'));
+
+export const queue = (file: string): Promise<void> => tx(['outbox'], (t) => queueIn(t, file));
+
+export async function outboxFiles(): Promise<{ file: string; seq: number }[]> {
+  return [...outbox].map(([file, seq]) => ({ file, seq })).sort((a, b) => a.seq - b.seq);
+}
+
+// Delete the row only if no write re-queued the file since the sync started (TC-M7-027).
+export async function clearOutbox(file: string, seqAtStart: number | null): Promise<void> {
+  if (seqAtStart == null || outbox.get(file) !== seqAtStart) return;
+  await tx(['outbox'], (t) => t.objectStore('outbox').delete(file));
+  if (outbox.get(file) === seqAtStart) outbox.delete(file);
 }
