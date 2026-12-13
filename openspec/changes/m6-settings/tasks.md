@@ -64,7 +64,7 @@ There is one task group per plan task, in the same order. The steps for each (fa
 
 ## 10. S9 Categories (plan Task 10)
 
-- [ ] 10.1 Add the batched meta + entries write to `src/store/local.ts` (one `readwrite` transaction, stamped, queued, one change event) (G3, design Decision 1).
+- [x] 10.1 Add the batched meta + entries write to `src/store/local.ts` (one `readwrite` transaction, stamped, queued, one change event) (G3, design Decision 1).
   - Test: `src/store/local.test.ts`. Verify: `npx vitest run src/store/local.test.ts` passes.
   - Covers local-store "Atomic meta and entries write"; M6-LLD §5.2, §6.
   - Then create `src/views/settings/Categories.svelte` per M6-LLD §5.2 (save: `ensureYears(knownYears())`, then the batched write of the category and its `cascadeCategory` entries; failed write → "Couldn't save. Try again."). Add the `#settings/categories` branch to `src/App.svelte` and keys to `src/i18n/dict.ts` / `src/i18n/dict.m6.test.ts`.

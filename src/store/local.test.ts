@@ -193,6 +193,34 @@ describe('stamping and writes', () => {
   });
 });
 
+describe('putMany: atomic meta + entries write (M6-LLD §5.2, §6)', () => {
+  beforeEach(async () => { await local.open('A'); });
+  const cat = { id: 'c-x', name: 'Gym', typeId: 't-exp', kind: 'payable', updatedAt: 0, deviceId: '', deleted: false };
+
+  it('TC-M6-107 one transaction: stamped, both files queued, one change event', async () => {
+    const fn = vi.fn();
+    local.on('change', fn);
+    await local.putMany({ categories: [cat] }, [ent('e-1', '2025-03-01'), ent('e-2', '2026-12-01')]);
+    const dev = local.getDevice().deviceId;
+    expect(local.getMeta()!.categories).toEqual([{ ...cat, updatedAt: NOW, deviceId: dev }]);
+    expect(local.getEntry('e-1')).toMatchObject({ deviceId: dev });
+    expect((await local.outboxFiles()).map((o) => o.file).sort()).toEqual(['paisaflow-entries-2025.json', 'paisaflow-entries-2026.json', 'paisaflow-meta.json']);
+    expect(fn).toHaveBeenCalledOnce();
+    local.close();
+    await local.open('A');
+    expect(local.getMeta()!.categories[0].id).toBe('c-x');
+  });
+
+  it('TC-M6-107 a failing record writes neither half', async () => {
+    await expect(local.putMany({ categories: [cat] }, [ent('e-1', '2026-12-01'), { ...ent('e-2', '2026-12-01'), id: undefined as unknown as string }])).rejects.toBeTruthy();
+    expect(local.getMeta()).toBeNull();
+    expect(local.getEntry('e-1')).toBeUndefined();
+    local.close();
+    await local.open('A');
+    expect([local.getMeta(), local.getEntry('e-1')]).toEqual([null, undefined]);
+  });
+});
+
 describe('read API and sync helpers', () => {
   beforeEach(async () => { await local.open('A'); });
   const efile = (es: ReturnType<typeof ent>[]) => ({ schema: 1, year: 2026, entries: es });

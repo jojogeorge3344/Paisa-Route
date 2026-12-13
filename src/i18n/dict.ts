@@ -608,6 +608,8 @@ const R: string[][] = [
 ["Delete fixed expense"],
 ["Saved · added to the tracker: {n}"],
 ["Delete “{name}”? Entries already added stay in your history; no new ones will be added."],
+["Delete category “{name}”?"],
+["Entries using it will show as “Uncategorised”."],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

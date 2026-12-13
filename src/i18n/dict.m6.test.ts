@@ -13,10 +13,15 @@ const M6_MOCKUP = ['Language preference', 'The whole app switches to the languag
   'Day of month', 'Starts', 'Ends (optional)', 'Active (untick to pause)',
   'Past months from the start date are filled in automatically. Deleting one auto entry in the tracker skips just that month.',
   'Fixed expense added', 'Fixed expense saved — future months use the new amount', 'Fixed expense deleted',
-  'Fill in name, amount and start month', 'End month is before the start month'];
+  'Fill in name, amount and start month', 'End month is before the start month',
+  // S9
+  'Categories', 'Split % = default share of flexible money (salary minus fixed costs).', 'Split total', 'All types', 'Group', 'Split %', 'Actions',
+  'Add category', 'Edit category', 'e.g. Gym membership', 'Colour', 'Save category', 'Need', 'Want', 'None', 'Delete category',
+  'Category added', 'Category saved', 'Category deleted', 'That category already exists'];
 // New keys, English only until translated (Translation backlog, Decisions.md).
 const M6_NEW: string[] = [
-  'Delete fixed expense', 'Saved · added to the tracker: {n}', 'Delete “{name}”? Entries already added stay in your history; no new ones will be added.'];
+  'Delete fixed expense', 'Saved · added to the tracker: {n}', 'Delete “{name}”? Entries already added stay in your history; no new ones will be added.',
+  'Delete category “{name}”?', 'Entries using it will show as “Uncategorised”.'];
 
 describe('M6 dictionary', () => {
   it.each(M6_MOCKUP)('TC-M6-117 mockup key keeps 6 languages: %s', (k) => {
