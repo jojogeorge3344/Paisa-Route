@@ -1,5 +1,5 @@
 // M3 budget maths (M3-LLD §3, ADR-010). Pure (L2): data in, data out; `ym` and `today` are always passed in.
-import type { Budget, Category, Fixed, Meta } from '../store/local.ts';
+import type { Budget, Category, Entry, Fixed, Meta } from '../store/local.ts';
 
 export type BudgetInput = Pick<Budget, 'id' | 'ym' | 'salary' | 'w'>;
 
@@ -39,4 +39,17 @@ export function weightsFor(meta: Meta | null, ym: string): Record<string, number
     if (v > 0) w[c.id] = v;
   }
   return w;
+}
+
+// Salary chain (LLD §3.2, ADR-010 §2): this month's plan → salary entries → latest earlier plan → profile → 0.
+export function salaryFor(meta: Meta | null, entries: Entry[], ym: string): number {
+  const plan = livePlan(meta, ym);
+  if (plan) return plan.salary;
+  let s = 0;
+  for (const e of entries) if (isLive(e) && e.kind === 'income' && e.catId === 'c-salary' && e.date.startsWith(ym)) s += e.amount;
+  if (s > 0) return s;
+  let prev: Budget | undefined;
+  for (const b of meta?.budgets ?? []) if (isLive(b) && b.ym < ym && (!prev || b.ym > prev.ym)) prev = b;
+  if (prev) return prev.salary;
+  return meta?.profile?.monthlyIncome || 0;
 }

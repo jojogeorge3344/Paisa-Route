@@ -1,8 +1,8 @@
 // M3 budget maths (pure). Fixed dates: today = 2026-12-13.
 import { test, expect } from 'vitest';
-import { budgetId, createInitialBudget, toSalary, clampPct, fixedFor, weightsFor } from './budget.ts';
+import { budgetId, createInitialBudget, toSalary, clampPct, fixedFor, weightsFor, salaryFor } from './budget.ts';
 import { mergeFile, type MetaFile } from '../store/sync.ts';
-import type { Budget, Category, Fixed, Meta } from '../store/local.ts';
+import type { Budget, Category, Entry, Fixed, Meta } from '../store/local.ts';
 
 const live = { updatedAt: 1, deviceId: 'd-t', deleted: false };
 const cat = (id: string, kind: string, grp: string | undefined, pct: number) =>
@@ -73,3 +73,25 @@ test('TC-M3-023 (weights) deleted plan falls back to defaults', () =>
   expect(weightsFor(meta({ budgets: [plan({ 'c-food': 25 }, { deleted: true })] }), '2026-12')['c-food']).toBe(18));
 test('review: another month\'s plan is not used for weights', () =>
   expect(weightsFor(meta({ budgets: [plan({ 'c-food': 25 }, { id: 'b-2026-11', ym: '2026-11' })] }), '2026-12')['c-food']).toBe(18));
+
+const sal = (amount: number, date: string) => ({ id: date + amount, date, kind: 'income', catId: 'c-salary', amount, ...live }) as Entry;
+
+test('TC-M3-P02 TC-M3-007 saved plan salary wins over entries', () =>
+  expect(salaryFor(meta({ budgets: [plan({}, { salary: 40000 })] }), [sal(55000, '2026-12-01')], '2026-12')).toBe(40000));
+test('TC-M3-P03 TC-M3-008 no plan: sum of this month\'s salary entries only', () =>
+  expect(salaryFor(meta(), [sal(30000, '2026-12-01'), sal(25000, '2026-12-15'), sal(9999, '2026-11-30'), sal(7777, '2027-01-01')], '2026-12')).toBe(55000));
+test('TC-M3-P04 TC-M3-009 latest earlier plan, in any list order', () => {
+  const p9 = plan({}, { id: 'b-2026-09', ym: '2026-09', salary: 45000 }), p11 = plan({}, { id: 'b-2026-11', ym: '2026-11', salary: 48000 });
+  expect(salaryFor(meta({ budgets: [p9, p11] }), [], '2026-12')).toBe(48000);
+  expect(salaryFor(meta({ budgets: [p11, p9] }), [], '2026-12')).toBe(48000);
+});
+test('TC-M3-P05 TC-M3-010/011 profile income, else 0', () => {
+  expect(salaryFor(meta({ profile: { monthlyIncome: 50000 } }), [], '2026-12')).toBe(50000);
+  expect(salaryFor({ types: [], categories: [], fixed: [], budgets: [] }, [], '2026-12')).toBe(0);
+});
+test('TC-M3-023 (salary) deleted plan is ignored', () =>
+  expect(salaryFor(meta({ profile: { monthlyIncome: 50000 }, budgets: [plan({}, { salary: 40000, deleted: true })] }), [], '2026-12')).toBe(50000));
+test('review: a later month\'s plan is never used', () =>
+  expect(salaryFor(meta({ profile: { monthlyIncome: 50000 }, budgets: [plan({}, { id: 'b-2027-02', ym: '2027-02', salary: 99000 })] }), [], '2026-12')).toBe(50000));
+test('review: deleted or non-salary income entries do not count', () =>
+  expect(salaryFor(meta({ profile: { monthlyIncome: 50000 } }), [{ ...sal(30000, '2026-12-01'), deleted: true }, { ...sal(1000, '2026-12-02'), catId: 'c-other' }], '2026-12')).toBe(50000));

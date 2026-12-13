@@ -12,7 +12,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 3. salaryFor fallback chain (plan Task 3)
 
-- [ ] 3.1 Add `salaryFor` to `src/domain/budget.ts`. Test: `src/domain/budget.test.ts`. Covers "Salary fallback chain"; TC-M3-007…011, 023 (salary); QA TC-M3-P02, P03, P04, P05; OP-M3-2; Review focus 2, 3.
+- [x] 3.1 Add `salaryFor` to `src/domain/budget.ts`. Test: `src/domain/budget.test.ts`. Covers "Salary fallback chain"; TC-M3-007…011, 023 (salary); QA TC-M3-P02, P03, P04, P05; OP-M3-2; Review focus 2, 3.
 
 ## 4. calcBudget and display helpers (plan Task 4)
 
