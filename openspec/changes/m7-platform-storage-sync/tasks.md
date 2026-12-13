@@ -4,7 +4,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 1. Shared constants (plan Task 1)
 
-- [ ] 1.1 Add `META_FILE`, `entriesFile`, `yearOfFile`, `SCHEMA`, `DEBOUNCE_MS`, `PULL_MS`, `BACKOFF_MS`, `TOMBSTONE_TTL_MS`, `SEED_IDS` to `src/config.ts`. Test: `src/config.test.ts` green. Covers local-store "Shared constants"; TC-M7-042 (partial), R-M7-2.
+- [x] 1.1 Add `META_FILE`, `entriesFile`, `yearOfFile`, `SCHEMA`, `DEBOUNCE_MS`, `PULL_MS`, `BACKOFF_MS`, `TOMBSTONE_TTL_MS`, `SEED_IDS` to `src/config.ts`. Test: `src/config.test.ts` green. Covers local-store "Shared constants"; TC-M7-042 (partial), R-M7-2.
 
 ## 2. Boot pointer and per-account database (plan Task 2)
 
