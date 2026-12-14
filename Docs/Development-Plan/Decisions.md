@@ -142,6 +142,14 @@ Each module's final task appends its untranslated keys here (key · module · la
 | Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first. | M6 | ml, hi, kn, ta, de |
 | Could not delete your Google Drive copy. Check your connection and try again. | M6 | ml, hi, kn, ta, de |
 | Try again | M6 | ml, hi, kn, ta, de |
+| Choose {email} to back up this account's data. | M1 | ml, hi, kn, ta, de |
+| Sign-in was cancelled. | M1 | ml, hi, kn, ta, de |
+| Allow pop-ups for PaisaFlow, then try again. | M1 | ml, hi, kn, ta, de |
+| You're offline. Connect to the internet to sign in. | M1 | ml, hi, kn, ta, de |
+| PaisaFlow needs its own folder in your Google Drive to save your data. Sign in again and allow access. | M1 | ml, hi, kn, ta, de |
+| Couldn't reach Google. Check your connection and try again. | M1 | ml, hi, kn, ta, de |
+| Google sign-in didn't load. Check your connection and reload. | M1 | ml, hi, kn, ta, de |
+| Couldn't reach Google Drive to check for your data. Check your connection and try again. | M1 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 
