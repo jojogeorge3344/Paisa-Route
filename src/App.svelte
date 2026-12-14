@@ -28,7 +28,7 @@
 {#if v}
   {#key look}
     {#if route === '#login'}
-      <div class="center"><Login onSignedIn={() => render()} /></div>
+      <Login onSignedIn={() => render()} />
     {:else if onboarded}
       <Shell {route} {meta}>
         {#if base === '#budget'}<Budget {route} {meta} />

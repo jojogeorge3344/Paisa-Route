@@ -1,5 +1,5 @@
 // M7 boot, route guard and render loop (M7-LLD §3). Renders from local data first (NFR-01), then syncs.
-import { mount, tick } from 'svelte';
+import { flushSync, mount, tick } from 'svelte';
 import App from './App.svelte';
 import './ui/theme.css';
 import * as local from './store/local.ts';
@@ -102,5 +102,6 @@ export async function boot(): Promise<void> {
 
 if (import.meta.env.MODE !== 'test') {
   mount(App, { target: document.getElementById('app')! });
+  flushSync(); // App subscribes to render() in an effect: run it first, or a signed-out open on #login stays blank
   void boot();
 }

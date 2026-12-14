@@ -1,12 +1,20 @@
 // Shared E2E harness (D-28): Google sign-in and Drive faked with page.route (ADR-022); never real Google.
 import type { Page, Route } from '@playwright/test';
 
-// GIS fake: "ok" answers every token request; "failFirst" fails the first (silent) one, as a blocked pop-up does.
-export function gisScript(mode: 'ok' | 'failFirst') {
-  return `let n = 0; window.google = { accounts: { oauth2: {
-    initTokenClient: (cfg) => ({ requestAccessToken: () => cfg.callback(
-      ${mode === 'failFirst'} && n++ === 0 ? { error: 'popup_failed_to_open' } : { access_token: 't', expires_in: 3600 }) }),
-    hasGrantedAllScopes: () => true,
+// GIS fake: "ok" answers every token request; "failFirst" fails the first silent one, as a blocked pop-up does.
+// errorType → error_callback; granted: false → Drive box unticked; silentFailures: how many prompt '' requests fail.
+// Each request's options are recorded in window.__tokenRequests.
+export interface Gis { errorType?: string; granted?: boolean; silentFailures?: number }
+export function gisScript(mode: 'ok' | 'failFirst', o: Gis = {}) {
+  return `let n = 0; window.__tokenRequests = []; window.google = { accounts: { oauth2: {
+    initTokenClient: (cfg) => ({ requestAccessToken: (opts) => {
+      window.__tokenRequests.push(opts);
+      const type = ${JSON.stringify(o.errorType ?? '')};
+      if (type) return cfg.error_callback({ type });
+      if (opts?.prompt === '' && n++ < ${o.silentFailures ?? (mode === 'failFirst' ? 1 : 0)}) return cfg.callback({ error: 'popup_failed_to_open' });
+      cfg.callback({ access_token: 'ya29.FAKE-TOKEN', expires_in: 3600 });
+    } }),
+    hasGrantedAllScopes: () => ${o.granted ?? true},
     revoke: (tok, done) => { (window.__revoked ??= []).push(tok); done(); },
   } } };`;
 }
@@ -46,6 +54,16 @@ export const fakeUserinfo = (page: Page, user: object = { sub: '1', email: 'test
 
 export const signedIn = (page: Page, lang = 'en') => fakeUserinfo(page).then(() =>
   page.addInitScript((l) => { if (!localStorage.getItem('paisaflow-boot')) localStorage.setItem('paisaflow-boot', JSON.stringify({ sub: '1', lang: l, theme: 'light' })); }, lang));
+
+// Signed-out device with Google and an empty (or seeded) fake Drive: the M1 journeys start on S1.
+export const NEW_USER = { sub: '1098', email: 'akhil@gmail.com', name: 'Akhil  Raj ' };
+export async function fakeGoogle(page: Page, o: { gis?: Gis; user?: object; drive?: Record<string, unknown> } = {}) {
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: gisScript('ok', o.gis) }));
+  await fakeUserinfo(page, o.user ?? NEW_USER);
+  const drive = fakeDrive(page, o.drive);
+  await drive.install();
+  return drive;
+}
 
 export const ONBOARDED_PROFILE = { name: 'Tester One', email: 'tester@example.com', job: 'Salaried employee', phoneCc: '+91', phone: '9876543210',
   monthlyIncome: 50000, onboardedAt: '2026-12-13T10:00:00Z', updatedAt: 5, deviceId: 'd-x' };
