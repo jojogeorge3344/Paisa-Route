@@ -117,6 +117,14 @@ test('TC-M5-N06 TC-M5-109 an empty month has no charts', async ({ page }) => {
   await expect(paper(page).locator('canvas')).toHaveCount(0);
 });
 
+test('TC-M5-N06 TC-M5-016 a month with only a loan is not empty', async ({ page }) => {
+  await open(page, DEC().filter((e) => e.kind === 'receivable'));
+  await expect(paper(page).getByRole('heading', { name: 'Loans: borrowed and lent' })).toBeVisible();
+  await expect(paper(page).getByRole('heading', { name: 'Loans in this period' })).toBeVisible();
+  await expect(paper(page)).not.toContainText('No entries in this period.');
+  await expect(paper(page)).not.toContainText('Transactions');
+});
+
 test('TC-M5-N04 TC-M5-109 no loans: zero tiles and "No loans yet."', async ({ page }) => {
   await open(page, [salary('2026-12-01', 100)]);
   await type(page, 'Loans & dues');

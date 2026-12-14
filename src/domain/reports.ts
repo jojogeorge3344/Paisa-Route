@@ -238,10 +238,13 @@ export function highlights(model: Model, fmtMoney: (n: number) => string, fmt: H
 }
 
 export type ChartId = 'pTrend' | 'pCat' | 'pMix' | 'pRank' | 'pStack' | 'pDow' | 'pBud' | 'pLoan';
-// LLD §3.6: [id, title, wide]. No entries → no charts (FRD §8.1); Loans & dues always has its one.
+// `list` leaves loans out of the totals, but a period with only a loan is not empty.
+export const isEmpty = (m: Pick<Model, 'list' | 'loans'>) => !m.list.length && !m.loans.length;
+
+// LLD §3.6: [id, title, wide]. No entries or loans → no charts (FRD §8.1); Loans & dues always has its one.
 export function chartSpecs(model: Model): [ChartId, string, boolean][] {
   if (model.params.type === 'loans') return [['pLoan', 'Loans: settled vs pending', true]];
-  if (!model.list.length) return [];
+  if (isEmpty(model)) return [];
   const out: [ChartId, string, boolean][] = [
     ['pTrend', model.daily ? 'Daily spending & running total' : 'Income, spending and savings by month', true],
     ['pCat', 'Spending by category', false], ['pMix', 'Fixed, needs and wants', false]];

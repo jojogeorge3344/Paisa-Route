@@ -128,6 +128,8 @@ Same rules as the mockup `highlights`:
 
 ### 3.6 `chartSpecs(model) → [id, title, wide][]`
 
+A period is empty (`isEmpty`) only when it has neither `list` entries nor loans; an empty period has no charts (except Loans & dues). The preview and PDF use the same rule; the Transactions table still needs `list` entries.
+
 | Id | Title | Shown when | Chart |
 |---|---|---|---|
 | `pTrend` | "Daily spending & running total" / "Income, spending and savings by month" | not Loans; daily if `daily` | Bars + line (running total or saved) |

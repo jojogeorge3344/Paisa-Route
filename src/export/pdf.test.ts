@@ -58,6 +58,12 @@ describe('PDF export', () => {
     const raw = await pdf(model(M('2026-12'), []));
     for (const s of ['Monthly report', 'No entries in this period.', 'Page 1 of 1']) expect(raw, s).toContain(s);
   });
+  it('TC-M5-N06 TC-M5-016 a period with only a loan is not empty', async () => {
+    const raw = await pdf(model(M('2026-12'), [lent(2000)]));
+    for (const s of ['Loans: borrowed and lent', 'Ravi', 'Category breakdown']) expect(raw, s).toContain(s);
+    expect(raw).not.toContain('No entries in this period.');
+    expect(raw).not.toContain('Transactions');
+  });
   it('TC-M5-109 loans report: statuses, five tiles, "No loans yet."', async () => {
     const raw = await pdf(model(L, [lent(2000, { due: '2026-12-10' })]));
     for (const s of ['TO RECEIVE', 'BORROWED', 'Ravi', 'Overdue · due 10 Dec 2026']) expect(raw, s).toContain(s);

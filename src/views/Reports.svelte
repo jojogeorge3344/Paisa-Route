@@ -83,7 +83,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Chart, ChartConfiguration } from 'chart.js';
-  import { REPORT_TYPES, buildReport, chartSpecs, fmtFor, highlights, liveName, loanStatus, subOf, titleOf, type ChartId } from '../domain/reports.ts';
+  import { REPORT_TYPES, buildReport, chartSpecs, isEmpty, fmtFor, highlights, liveName, loanStatus, subOf, titleOf, type ChartId } from '../domain/reports.ts';
   import { isLive, isYm } from '../domain/budget.ts';
   import { isRealDate, loanState } from '../domain/entries.ts';
   import { localToday } from '../domain/fixed.ts';
@@ -138,7 +138,7 @@
   const specs = $derived(model ? chartSpecs(model) : []);
   const loansType = $derived(model?.params.type === 'loans');
   const week = $derived(params.type === 'weekly' ? periodFor(params, localToday()) : null);
-  const shown = $derived(!!model && (loansType || model.list.length > 0));
+  const shown = $derived(!!model && (loansType || !isEmpty(model)));
 
   const name = (id: string | null | undefined) => catLabel(id ?? '', model!.categories);
   const color = (id: string) => {
@@ -380,7 +380,7 @@
             <div class="mu">{fmt.t('No loans yet.')}</div>
           {/if}
 
-          {#if model.params.tx && !loansType}
+          {#if model.params.tx && !loansType && model.list.length}
             <div><h4>{fmt.t('Transactions')} ({model.list.length})</h4><div class="scroll" style="max-height:520px;overflow-y:auto"><table>
               <thead><tr><th>{fmt.t('Date')}</th><th>{fmt.t('Category')}</th><th>{fmt.t('Note')}</th><th>{fmt.t('Type')}</th><th class="r">{fmt.t('Amount')}</th></tr></thead>
               <tbody>{#each model.list as e (e.id)}<tr><td style="white-space:nowrap">{fmt.date(e.date)}</td><td data-nt>{name(e.catId)}</td><td data-nt>{e.note}</td>

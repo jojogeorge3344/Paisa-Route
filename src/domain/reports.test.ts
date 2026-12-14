@@ -115,6 +115,11 @@ describe('statement, loans and budget', () => {
     expect(run(M('2026-11'), loans4()).loans).toEqual([]);
     expect(run(M('2026-12', 'c-food'), loans4()).loans).toHaveLength(4);
   });
+  it('TC-M5-N06 TC-M5-016 a period with only a loan is not empty', () => {
+    const specs = chartSpecs(run(M('2026-12'), [lent(2000)]));
+    expect(specs).toContainEqual(['pLoan', 'Loans in this period', false]);
+    expect(chartSpecs(run(M('2026-12'), []))).toEqual([]);
+  });
   it('TC-M5-016 loan status text', () => {
     const es = [lent(1, { status: 'settled', settledOn: '2026-12-02' }), lent(1, { due: '2026-12-10' }), lent(1, { due: '2026-12-20' }), lent(1)];
     expect(es.map((e) => loanStatus(e, T))).toEqual(['Settled on 2 Dec 2026', 'Overdue · due 10 Dec 2026', 'Pending · due 20 Dec 2026', 'Pending']);

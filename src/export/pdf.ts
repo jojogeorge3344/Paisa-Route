@@ -1,5 +1,5 @@
 // M5 PDF export (M5-LLD §4, ADR-013): model in, Blob out; it never reads the store, saves or shows messages.
-import { chartSpecs, fmtFor, highlights, liveName, loanStatus, subOf, titleOf, type ChartId, type Model } from '../domain/reports.ts';
+import { chartSpecs, fmtFor, highlights, isEmpty, liveName, loanStatus, subOf, titleOf, type ChartId, type Model } from '../domain/reports.ts';
 import { loanState } from '../domain/entries.ts';
 
 export type ChartLike = { stop(): unknown; update(mode: 'none'): unknown;
@@ -95,11 +95,11 @@ export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 28;
   };
 
-  if (!loansType && !model.list.length) note(T('No entries in this period.'));
+  if (!loansType && isEmpty(model)) note(T('No entries in this period.'));
   const hl = highlights(model, rs, fmt).map(([a, b]) => [pdfText(a), pdfText(b)]);
   table(T('Highlights'), ['Item', 'Detail'], hl, { columnStyles: { 0: { fontStyle: 'bold', cellWidth: 160 } } });
 
-  if (!loansType && model.list.length) {
+  if (!loansType && !isEmpty(model)) {
     if (model.multiMonth) {
       const total = (key: 'salary' | 'extra') => rs(model.per.reduce((n, m) => n + m[key], 0));
       table(T('Monthly statement'), ['Month', 'Rank', 'Salary', 'Extra', 'Fixed', 'Spent', 'Saved', 'Top spend'],
