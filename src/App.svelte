@@ -41,6 +41,7 @@
         {:else if base === '#settings/types'}<Types {meta} />
         {:else if base === '#settings/prefs'}<Prefs {meta} />
         {:else if base === '#settings/lang'}<Lang />
+        {:else if base === '#settings/details'}<Onboarding edit />
         {:else}<Placeholder {route} />{/if}
       </Shell>
     {:else}

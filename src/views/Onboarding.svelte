@@ -13,6 +13,7 @@
   import { toast } from '../ui/ui.ts';
   import StepIndicator from '../ui/StepIndicator.svelte';
 
+  let { edit = false }: { edit?: boolean } = $props(); // S2 from Settings (#settings/details)
   const incomeStep = currentRoute() === '#welcome/income';
   const currency = local.getMeta()?.prefs?.currency ?? '₹';
   // The session user is null after a reload; the card and prefill then come from the stored profile.
@@ -58,6 +59,11 @@
     error = bad = '';
     busy = true;
     try {
+      if (edit) { // income and onboarded time stay
+        await local.putProfile(r.value);
+        toast('Details saved');
+        return go('#settings/prefs');
+      }
       const sub = authState().user?.sub ?? local.getBoot().sub;
       local.setBoot({ sub }); // before the writes: each one re-runs the route guard
       await save(r.value);
@@ -97,7 +103,7 @@
   const focusOnMount = (node: HTMLElement) => node.focus();
 </script>
 
-<section class="card login ob">
+<section class="card login ob" class:edit>
 {#if incomeStep}
   <StepIndicator step={3} label="Monthly income" />
   <!-- No tabindex: the route change must not move focus off the income field. -->
@@ -115,12 +121,12 @@
     <button class="btn pri" type="submit" disabled={busy}>{t('Show my budget plan')}</button>
   </form>
 {:else}
-  <StepIndicator step={2} label="Your details" />
+  {#if !edit}<StepIndicator step={2} label="Your details" />{/if}
   <div class="who">
     {#if picture}<img alt="" width="34" height="34" referrerpolicy="no-referrer" src={picture}>{/if}
     <span><span class="mu small">{t('Signed in with Google')}</span><b data-nt>{email}</b></span>
   </div>
-  <div><h1 tabindex="-1">{t('Tell us about you')}</h1><p class="mu">{t('You can change these later in Settings › Preferences.')}</p></div>
+  <div><h1 tabindex="-1">{t(edit ? 'Edit your details' : 'Tell us about you')}</h1><p class="mu">{t('You can change these later in Settings › Preferences.')}</p></div>
   <form novalidate bind:this={form} onsubmit={onSubmit}>
     <label class="f"><span class="lbl">{t('Full name')}</span>
       <input class="in" name="name" autocomplete="name" aria-invalid={bad === 'name'} bind:value={name}></label>
@@ -142,13 +148,15 @@
           aria-labelledby="phLbl" aria-invalid={bad === 'phone'} bind:value={phone}>
       </div></div>
     <p class="err" role="alert">{error && t(error)}</p>
-    <button class="btn pri" type="submit" disabled={busy}>{t('Continue')}</button>
+    <button class="btn pri" type="submit" disabled={busy}>{t(edit ? 'Save details' : 'Continue')}</button>
   </form>
 {/if}
-  <button class="lnk" type="button" onclick={() => void signOut()}>{t('Not you?')} {t('Sign out')}</button>
+  {#if edit}<button class="lnk" type="button" onclick={() => go('#settings/prefs')}>{t('Cancel')}</button>
+  {:else}<button class="lnk" type="button" onclick={() => void signOut()}>{t('Not you?')} {t('Sign out')}</button>{/if}
 </section>
 
 <style>
+  .edit { max-width: 640px; }
   .ob form { display: flex; flex-direction: column; gap: 14px; }
   .ob p { margin: 4px 0 0; }
   .ob h1 { margin: 0; }
