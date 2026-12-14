@@ -4,7 +4,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 1. Report types and period rules (plan Task 1)
 
-- [ ] 1.1 Create `src/domain/reports.ts` with types (`Model` includes `categories: Category[]` and `types: TypeRec[]`, type-only imports from `store/local.ts`), `REPORT_TYPES`, `periodFor`, `yearsFor`. Test: `src/domain/reports.test.ts`. Covers "Report type", "Monthly and week periods", "Custom days period", "Multi-month and yearly periods"; TC-M5-001, 002, 003a, 004, 005a, 006, 007; QA TC-M5-P02, P03, N01, N02.
+- [x] 1.1 Create `src/domain/reports.ts` with types (`Model` includes `categories: Category[]` and `types: TypeRec[]`, type-only imports from `store/local.ts`), `REPORT_TYPES`, `periodFor`, `yearsFor`. Test: `src/domain/reports.test.ts`. Covers "Report type", "Monthly and week periods", "Custom days period", "Multi-month and yearly periods"; TC-M5-001, 002, 003a, 004, 005a, 006, 007; QA TC-M5-P02, P03, N01, N02.
 
 ## 2. Totals, filter, averages (plan Task 2)
 
