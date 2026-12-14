@@ -1,6 +1,6 @@
 // M4 S6 Financial Tracker journeys. Google and Drive faked with page.route (seed.ts, ADR-022); today = 2026-12-13.
 import { test, expect, type Page } from '@playwright/test';
-import { seed, ONBOARDED_PROFILE } from './seed.ts';
+import { seed, captureToasts, toasts, ONBOARDED_PROFILE } from './seed.ts';
 
 const live = { updatedAt: 1, deviceId: 'd-t', deleted: false };
 const type = (id: string, name: string, kind: string) => ({ id, name, kind, ...live });
@@ -23,6 +23,7 @@ async function openTracker(page: Page, entries: object[] = [], meta: object = ME
   await page.clock.setFixedTime(new Date(2026, 11, 13, 10)); // before seed(): boot runs postDue
   const byYear: Record<number, object[]> = {};
   for (const e of entries as { date: string }[]) (byYear[+e.date.slice(0, 4)] ??= []).push(e);
+  await captureToasts(page);
   const drive = await seed(page, meta, byYear, '#tracker');
   await expect(page.getByRole('heading', { name: 'Financial Tracker' })).toBeVisible();
   return drive;
@@ -32,7 +33,8 @@ const offDrive = (page: Page) => page.route('https://www.googleapis.com/{drive,u
 const form = (page: Page) => page.locator('#entryForm');
 const total = (page: Page, label: string) => page.locator(`[data-total="${label}"] .v`);
 const row = (page: Page, id: string) => page.locator(`.er[data-id="${id}"]`);
-const toastText = (page: Page, text: string) => page.getByText(text, { exact: true });
+// The toast hides after 2.6 s and a loaded worker can return from click() later than that: assert on the record, not the screen.
+const expectToast = (page: Page, text: string) => expect.poll(() => toasts(page)).toContain(text);
 // Read the app's own store module (same instance as the app, as seed.ts does).
 const stored = (page: Page) => page.evaluate(async () => {
   const local = await import(/* @vite-ignore */ '/src/store/local.ts');
@@ -61,7 +63,7 @@ test('TC-M4-101 TC-M4-P01 add expense', async ({ page }) => {
   await offDrive(page);
   await fill(page, { cat: 'c-food', amount: '450', note: ' Dinner ' });
   await add(page);
-  await expect(toastText(page, 'Entry added')).toBeVisible();
+  await expectToast(page, 'Entry added');
   await expect(page.getByText('10 Dec · Thu')).toBeVisible();
   const s = await stored(page);
   const e = s.all.find((x: { amount: number }) => x.amount === 450)!;
@@ -78,7 +80,7 @@ test('TC-M4-P02 add a To receive loan', async ({ page }) => {
   await openTracker(page);
   await fill(page, { type: 't-rcv', person: 'Ravi', due: '2026-12-20', amount: '2000' });
   await add(page);
-  await expect(toastText(page, 'Entry added')).toBeVisible();
+  await expectToast(page, 'Entry added');
   await expect(page.locator('.er', { hasText: 'Ravi' }).first()).toContainText('due 20 Dec');
   await expect(total(page, 'To receive')).toHaveText('₹2,000');
 });
@@ -94,7 +96,7 @@ test('TC-M4-P04 a 120-character note is added', async ({ page }) => {
   await openTracker(page);
   await fill(page, { note: 'n'.repeat(120), amount: '99' });
   await add(page);
-  await expect(toastText(page, 'Entry added')).toBeVisible();
+  await expectToast(page, 'Entry added');
   expect((await stored(page)).all.some((e: { note: string }) => e.note === 'n'.repeat(120))).toBe(true);
 });
 
@@ -113,7 +115,7 @@ for (const [id, msg, input, field] of invalid) {
     await openTracker(page);
     await fill(page, { note: 'keep me', ...input });
     await add(page);
-    await expect(toastText(page, msg)).toBeVisible();
+    await expectToast(page, msg);
     await expect(page.locator('#' + field)).toBeFocused();
     await expect(form(page).getByLabel('Note')).toHaveValue('keep me');
     expect((await stored(page)).all).toHaveLength(0);
@@ -126,7 +128,7 @@ test('TC-M4-N06 note over 120 characters is refused', async ({ page }) => {
   // maxlength stops typing past 120, so set 121 characters the way a paste or script could.
   await page.locator('#f-note').evaluate((el: HTMLInputElement) => { el.value = 'x'.repeat(121); el.dispatchEvent(new Event('input', { bubbles: true })); });
   await add(page);
-  await expect(toastText(page, 'Note can be up to 120 characters')).toBeVisible();
+  await expectToast(page, 'Note can be up to 120 characters');
   await expect(page.locator('#f-note')).toBeFocused();
   expect((await stored(page)).all).toHaveLength(0);
 });
@@ -192,7 +194,7 @@ test('Save failure keeps the input', async ({ page }) => {
   await page.evaluate(async () => { (await import(/* @vite-ignore */ '/src/store/local.ts')).close(); }); // IndexedDB gone → write throws
   await fill(page, { amount: '77', note: 'kept' });
   await add(page);
-  await expect(toastText(page, "Couldn't save. Try again.")).toBeVisible();
+  await expectToast(page, "Couldn't save. Try again.");
   await expect(form(page).getByLabel('Amount (₹)')).toHaveValue('77');
   await expect(form(page).getByLabel('Note')).toHaveValue('kept');
 });
@@ -206,7 +208,7 @@ test('TC-M4-102 TC-M4-P05 edit amount keeps the id', async ({ page }) => {
   await expect(form(page).getByRole('button', { name: 'Cancel' })).toBeVisible();
   await fill(page, { amount: '500' });
   await form(page).getByRole('button', { name: 'Save changes' }).click();
-  await expect(toastText(page, 'Entry updated')).toBeVisible();
+  await expectToast(page, 'Entry updated');
   expect(await getStored(page, 'e-450')).toMatchObject({ amount: 500, deleted: false });
   expect((await stored(page)).all).toHaveLength(1);
   await expect(form(page).getByRole('heading', { name: 'Add entry' })).toBeVisible();
@@ -228,7 +230,7 @@ test('month arrows while editing keep the entry date', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'January 2027', exact: true })).toBeVisible();
   await expect(form(page).getByLabel('Date', { exact: true })).toHaveValue('2026-12-10');
   await form(page).getByRole('button', { name: 'Save changes' }).click();
-  await expect(toastText(page, 'Entry updated')).toBeVisible();
+  await expectToast(page, 'Entry updated');
   expect(await getStored(page, 'e-mv')).toMatchObject({ date: '2026-12-10', deleted: false });
 });
 
@@ -238,7 +240,7 @@ test('TC-M4-104 TC-M4-P06 edit into next year moves the entry', async ({ page })
   await offDrive(page);
   await fill(page, { date: '2027-01-02' });
   await form(page).getByRole('button', { name: 'Save changes' }).click();
-  await expect(toastText(page, 'Entry updated')).toBeVisible();
+  await expectToast(page, 'Entry updated');
   await expect(page.getByRole('heading', { name: 'January 2027', exact: true })).toBeVisible();
   const old = await getStored(page, 'e-dec30');
   expect(old).toMatchObject({ deleted: true, date: '2026-12-30' });
@@ -256,7 +258,7 @@ test('TC-M4-103 TC-M4-P07 delete leaves a tombstone', async ({ page }) => {
   const dlg = page.getByRole('dialog');
   await expect(dlg).toContainText('Delete this entry?');
   await dlg.getByRole('button', { name: 'Delete' }).click();
-  await expect(toastText(page, 'Entry deleted')).toBeVisible();
+  await expectToast(page, 'Entry deleted');
   await expect(row(page, 'e-del')).toHaveCount(0);
   expect(await getStored(page, 'e-del')).toMatchObject({ id: 'e-del', date: '2026-12-10', deleted: true });
 });
@@ -276,7 +278,7 @@ test('TC-M4-106 TC-M4-N11 deleted fixed entry stays deleted after reload', async
   await row(page, 'e-fix-f-1-2026-12').getByRole('button', { name: 'Delete entry' }).click();
   await expect(page.getByRole('dialog')).toContainText('Delete this fixed entry for this month only? It will not be added again for this month.');
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-  await expect(toastText(page, 'Entry deleted')).toBeVisible();
+  await expectToast(page, 'Entry deleted');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Financial Tracker' })).toBeVisible();
   await expect(page.getByText('No entries for these filters')).toBeVisible();
@@ -297,7 +299,7 @@ test('TC-M4-110 TC-M4-P08 Mark settled on a To receive loan', async ({ page }) =
   await expect(card).toContainText('₹2,000');
   await expect(total(page, 'To receive')).toHaveText('₹2,000');
   await card.getByRole('button', { name: 'Mark settled' }).click();
-  await expect(toastText(page, 'Marked as received today')).toBeVisible();
+  await expectToast(page, 'Marked as received today');
   await expect(card.getByText('Settled on 13 Dec 2026')).toBeVisible();
   await expect(row(page, 'l-ravi')).toContainText('Settled on 13 Dec 2026');
   await expect(total(page, 'To receive')).toHaveText('₹0');
@@ -312,7 +314,7 @@ test('TC-M4-111 TC-M4-P09 Mark settled on a To pay loan; Net position', async ({
   const card = loanCard(page, 'I have to pay');
   await expect(card).toContainText('due 20 Dec 2026');
   await card.getByRole('button', { name: 'Mark settled' }).click();
-  await expect(toastText(page, 'Marked as paid today')).toBeVisible();
+  await expectToast(page, 'Marked as paid today');
   await expect(net).toHaveText('₹2,000');
 });
 
@@ -376,16 +378,16 @@ test('TC-M4-206 TC-M4-P14 offline add, edit, delete and settle reach Drive after
   await context.setOffline(true);
   await fill(page, { amount: '321', note: 'offline add' });
   await add(page);
-  await expect(toastText(page, 'Entry added')).toBeVisible();
+  await expectToast(page, 'Entry added');
   await row(page, 'e-edit').getByRole('button', { name: 'Edit entry' }).click();
   await fill(page, { amount: '150' });
   await form(page).getByRole('button', { name: 'Save changes' }).click();
-  await expect(toastText(page, 'Entry updated')).toBeVisible();
+  await expectToast(page, 'Entry updated');
   await row(page, 'e-gone').getByRole('button', { name: 'Delete entry' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-  await expect(toastText(page, 'Entry deleted')).toBeVisible();
+  await expectToast(page, 'Entry deleted');
   await loanCard(page, 'I will receive').getByRole('button', { name: 'Mark settled' }).click();
-  await expect(toastText(page, 'Marked as received today')).toBeVisible();
+  await expectToast(page, 'Marked as received today');
   await context.setOffline(false);
   await expect.poll(() => {
     const f = [...drive.files.values()].find((x) => x.name === 'paisaflow-entries-2026.json');
