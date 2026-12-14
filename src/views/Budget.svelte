@@ -10,7 +10,7 @@
   import { go, onRender } from '../main.ts';
   import Pill from '../ui/Pill.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
-  import { budgetFor, budgetId, calcBudget, clampPct, createInitialBudget, fixedStatus, pctOfSalary, perDay, spentByCat, toSalary } from '../domain/budget.ts';
+  import { budgetFor, budgetId, calcBudget, clampPct, createInitialBudget, fixedStatus, isYm, pctOfSalary, perDay, spentByCat, toSalary } from '../domain/budget.ts';
 
   let { route, meta }: { route: string; meta: Meta | null } = $props();
 
@@ -96,7 +96,7 @@
 
 <div class="ph"><div><div class="eb">{t('Fixed costs come off first, the rest is split for you')}</div><h1 tabindex="-1">{t('Budget Planner')}</h1></div>
   <label class="f"><span class="lbl">{t('Month')}</span><input class="in" type="month" value={draft.ym}
-    onchange={(e) => { if (/^\d{4}-\d{2}$/.test(e.currentTarget.value)) setDraft(e.currentTarget.value); }}></label></div>
+    onchange={(e) => { const el = e.currentTarget; if (isYm(el.value)) setDraft(el.value); else if (el.value) el.value = draft.ym; }}></label></div>
 
 <section class="g">
   <div class="hero c6" style="grid-template-columns:1fr"><div><label class="lbl" for="salary">{t('Monthly salary / income')}</label>

@@ -1,7 +1,7 @@
 // M6 settings rules (M6-LLD §2–§3, ADR-015). Pure (L2): data in, data out.
 import type { Category, Entry, Fixed, TypeRec } from '../store/local.ts';
 import { newEntryId, normaliseStatus, type Kind } from './entries.ts';
-import { daysInMonth, isLive } from './budget.ts';
+import { daysInMonth, isLive, isYm } from './budget.ts';
 import { t } from '../i18n/translate.ts';
 
 const S = { updatedAt: 0, deviceId: 'seed', deleted: false };
@@ -56,8 +56,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export function validateFixed(form: FixedForm, categories: Category[]): Result<Pick<Fixed, 'name' | 'catId' | 'amount' | 'day' | 'from' | 'until' | 'active'>> {
   const name = form.name.trim(), amount = Math.round(Number(form.amount));
   const day = clamp(Math.trunc(Number(form.day)) || 1, 1, 31);
-  const from = form.from, until = form.until || null;
+  const from = isYm(form.from) ? form.from : '', until = form.until || null; // Firefox, desktop Safari: month is a text box
   if (!name || !(amount > 0) || !from) return { ok: false, msg: 'Fill in name, amount and start month' };
+  if (until && !isYm(until)) return { ok: false }; // no agreed message: the view points at the box
   if (until && until < from) return { ok: false, msg: 'End month is before the start month' };
   const exp = categories.filter((c) => isLive(c) && c.kind === 'expense');
   const catId = exp.some((c) => c.id === form.catId) ? form.catId : exp[0]?.id ?? form.catId;

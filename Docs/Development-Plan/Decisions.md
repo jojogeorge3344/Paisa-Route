@@ -77,7 +77,7 @@ Decided 2026-12-14. Change a decision only by editing this file and the plans th
 | D-37 | `loanState` owner (OQ 1) | M4 `entries.ts` owns it; `dashboard.ts` re-exports. | Overall §7 |
 | D-38 | View-test harness (OQ 2) | See D-03. | |
 | D-39 | Translations (OQ 3) | See D-01. | |
-| D-40 | `loadedYears` source (OQ 4) | Current year ∪ years of local entries ∪ years ensured this session. | Uses only §7 functions |
+| D-40 | `loadedYears` source (OQ 4) | Current year (unless its Drive file has not synced on this device) ∪ years of local entries ∪ years ensured this session. | Uses only §7 functions |
 | D-41 | Signature changes (OQ 5) | Accept `normFilter(f, today, meta)`, `insights` returning `{key, vars}` with injected `fmt`, numeric `budgetUsage.sub`; update M2-LLD §3. | L2 purity; D-05 |
 | D-42 | Chart.js helper owner (M5 OQ-5) | M2 Task 9 puts the builder `chart(canvas, cfg)` (colours from CSS vars, `t()` labels, money ticks, reduced motion) in `src/ui/chart.ts`. Each view keeps its own registry and `destroyCharts()`. M5 imports `src/ui/chart.ts`. | One builder, no duplicate |
 
@@ -150,6 +150,29 @@ Each module's final task appends its untranslated keys here (key · module · la
 | Couldn't reach Google. Check your connection and try again. | M1 | ml, hi, kn, ta, de |
 | Google sign-in didn't load. Check your connection and reload. | M1 | ml, hi, kn, ta, de |
 | Couldn't reach Google Drive to check for your data. Check your connection and try again. | M1 | ml, hi, kn, ta, de |
+| Date range | M2 | ml, hi, kn, ta, de |
+| {count} open | M2 | ml, hi, kn, ta, de |
+| {count} open · due {date} | M2 | ml, hi, kn, ta, de |
+| {count} open · overdue {date} | M2 | ml, hi, kn, ta, de |
+| Month by month, {year} | M2 | ml, hi, kn, ta, de |
+| Salary {salary} · fixed {fixed} · flexible {flexible} | M2 | ml, hi, kn, ta, de |
+| {cat}: over budget | M2 | ml, hi, kn, ta, de |
+| {extra} extra · {spent} / {limit} | M2 | ml, hi, kn, ta, de |
+| Top category: {cat} | M2 | ml, hi, kn, ta, de |
+| {amount} · {pct}% of spending | M2 | ml, hi, kn, ta, de |
+| Fixed costs: {pct}% of salary | M2 | ml, hi, kn, ta, de |
+| {cat}: {pct}% used | M2 | ml, hi, kn, ta, de |
+| {left} left · {perDay} a day · {days} days to go | M2 | ml, hi, kn, ta, de |
+| {left} left | M2 | ml, hi, kn, ta, de |
+| {person} owes you {amount} | M2 | ml, hi, kn, ta, de |
+| Due · {date} | M2 | ml, hi, kn, ta, de |
+| Overdue · {date} | M2 | ml, hi, kn, ta, de |
+| Income and spending over time | M2 | ml, hi, kn, ta, de |
+| Loading {year}… | M2 | ml, hi, kn, ta, de |
+| Couldn't load {year} — showing data on this device | M2 | ml, hi, kn, ta, de |
+| {total} · {names} | M2 | ml, hi, kn, ta, de |
+| {m1}: {a}% · {m2}: {b}% | M2 | ml, hi, kn, ta, de |
+| {amount} · {cat} · {date} | M2 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 

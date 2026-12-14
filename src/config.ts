@@ -18,3 +18,7 @@ export const TOMBSTONE_TTL_MS = 90 * 86_400_000;
 export const SEED_IDS: ReadonlySet<string> = new Set(['t-exp', 't-inc', 't-rcv', 't-pay', 't-sav', 'c-rent', 'c-loan-emi', 'c-food',
   'c-petrol', 'c-car-service', 'c-mobile-recharge', 'c-electricity', 'c-shopping', 'c-entertainment', 'c-medical-misc',
   'c-emergency-fund', 'c-sip', 'c-salary', 'c-bonus-extra-income', 'c-hand-loan-given', 'c-borrowed']);
+
+// Dashboard (M2-LLD §1, Overall LLD §8): longer ranges chart by month; a budget row turns amber from ALERT_PCT.
+export const TREND_MAX_DAYS = 400;
+export const ALERT_PCT = 80;

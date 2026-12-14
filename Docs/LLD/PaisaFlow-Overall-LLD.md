@@ -39,6 +39,7 @@ paisaflow/
    ├─ domain/backup.ts                M6  backup, restore, delete my data (ADR-016, ADR-017)
    ├─ i18n/dict.ts  i18n/translate.ts M7  6 languages (ADR-019)
    ├─ ui/*.svelte  ui/theme.css  M7  design system (DP §9)
+   ├─ ui/chart.ts                     M2  shared Chart.js builder (ADR-009; used by M5)
    └─ views/
       ├─ Login.svelte  Onboarding.svelte  M1  S1, S2, S3
       ├─ Dashboard.svelte             M2  S4
@@ -154,10 +155,11 @@ flowchart LR
 | M4 `domain/fixed.ts` | `localToday(now?)` | M2, M5, M6 | Local `YYYY-MM-DD` from local date fields (never `toISOString`) |
 | M4 `domain/fixed.ts` | `upcomingFixed(meta, monthEntries, ym, today, existing)` | M2 | `[{ fixed, date }]`: fixed valid in `ym` with no record (live or tombstone) under its id and no live entry for it; sorted by day |
 | M4 `domain/entries.ts` | `loanState(entry, today)` | M2, M5 | `pending`, `overdue` or `settled`; `null` for entries that are not loans |
-| M4 `domain/entries.ts` | `loanTotals(allLive)` | M2 | `{ toReceive, toPay, net, nReceive, nPay, nextDue }`; `nextDue` = earliest due among open loans, else `null` (D-25) |
+| M4 `domain/entries.ts` | `loanTotals(allLive)` | M4 (`monthTotals`) | `{ toReceive, toPay, net, nReceive, nPay, nextDue }`; `nextDue` = earliest due among open loans, else `null` (D-25) |
 | M6 `domain/settings.ts` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta()` | M1 (new account), M7 `SEED_IDS` test | Fixed seed ids (§5) |
 | M6 `domain/settings.ts` | `catLabel(catId, categories)` | all views | Live category name, else translated "Uncategorised" (CAT-05) |
-| M6 `domain/settings.ts` | `buildSampleData(today, categories) → { entries, fixed }` | M6 S11, M2 empty state | Current and previous month of `today`; new ids; skips categories that are not live; caller only adds |
+| M2 `ui/chart.ts` | `chart(canvas, cfg) → Promise<Chart \| null>` | M2, M5 | Lazy `chart.js/auto`; `null` for a canvas no longer on the page; destroys any chart already on the canvas; theme colours, translated dataset labels, money ticks. Each caller destroys its own charts |
+| M6 `domain/settings.ts` | `buildSampleData(today, categories) → { entries, fixed }` | M6 S11 (M2 builds its own 12-month sample) | Current and previous month of `today`; new ids; skips categories that are not live; caller only adds |
 | M6 `domain/backup.ts` | `deleteMyData({ sync, auth, local, sub })` | M6 view | `{ ok: true }` or `{ ok: false, step: 'token' \| 'drive' \| 'local', msg }`; `ensureToken` started before any await; a `null` token is a token failure; LLD order (ADR-017) |
 | M7 `store/local.ts` | `getMeta`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `deleteEntry`, `moveEntry` | all modules | Stamp, write, queue (L4) |
 | M7 `store/local.ts` | `putMany({ [list]: recs }, entries)` | M6 category / type save, sample data | Meta records and entries stamped and queued in one `readwrite` transaction, one `change` event; a failure writes neither |
@@ -166,6 +168,7 @@ flowchart LR
 | M7 `store/local.ts` | `knownYears()`, `dataVersion()` | M2, M5 | Years on device or in Drive; change counter for caches |
 | M7 `store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `destroy` | M1, M6 | ADR-007 |
 | M7 `store/sync.ts` | `restore()`, `start()`, `now({interactive})` | M1, M6 | `restore` rejects on any Drive error; `{found:false}` only after a successful list |
+| M7 `main.ts` | `onRender(fn) → off` | M2, M3, M4 views | `fn` runs on every app render (route, local write, sync merge); views re-read local data in it |
 | M7 `main.ts` | `startSync(): void` | `boot()`, M1 `startSession` and S2 Continue | `postDue`, `sync.start()`, `postDue` once more after the first merge |
 | M7 `store/sync.ts` | `stop(): Promise<void>` | M6 delete my data, M7 `main.ts` | Timers and listeners off at once; resolves after the run in flight settles (errors swallowed); no further files are synced (ADR-017 step 3); the next run does not wait for it, and a run never writes into another account's database |
 | M7 `store/sync.ts` | `ensureYears(years)` | M2, M5, M6 | Resolves `{ ok, missing, reason }`; never throws |

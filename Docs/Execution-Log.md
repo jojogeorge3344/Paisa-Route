@@ -12,13 +12,19 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 | M3 Budget Planner | done | done (`m3-budget-planner`) | done | done | done | done (Vitest 160/160) | done (Playwright 64 passed, 2 skipped by viewport; M3 specs 38/38) | done (GREEN, r1) | merged (#11) | — | — | done |
 | M4 Financial Tracker | done | done (`m4-financial-tracker`) | done | done | done | done (Vitest 212/212) | done (Playwright 130 passed, 2 skipped by viewport; M4 specs 64/64) | done (GREEN, r1) | merged (#12) | — | — | done |
 | M6 Settings | done | done (`m6-settings`) | done | done | done | done (Vitest 359/359) | done (Playwright 214 passed, 2 skipped by viewport; M6 specs 80/80) | done (GREEN, r1) | merged (#13) | — | — | done |
-| M1 Auth & Onboarding | done | done (`m1-auth-onboarding`) | done | done | done | done (Vitest 414/414) | done (Playwright 300 passed, 2 skipped by viewport; M1 specs 86/86) | done (GREEN, r7) | open | — | — | — |
-| M2 Dashboard | — | — | — | — | — | — | — | — | — | — | — | — |
+| M1 Auth & Onboarding | done | done (`m1-auth-onboarding`) | done | done | done | done (Vitest 414/414) | done (Playwright 300 passed, 2 skipped by viewport; M1 specs 86/86) | done (GREEN, r7) | merged (#14) | — | — | done |
+| M2 Dashboard | done | done (`m2-dashboard`) | done | done | done | done (Vitest 483/483; M2 64/64) | done (Playwright 322 passed, 2 skipped by viewport; M2 specs 16/16) | done (GREEN, r6) | open | — | — | — |
 | M5 Reports | — | — | — | — | — | — | — | — | — | — | — | — |
 
 ## Notes
 
 Blockers, review findings and verification results per module, newest first.
+
+### M2 Dashboard
+
+- QA r6 GREEN: check 0 errors/0 warnings; Vitest 483/483; Playwright 322 passed, 2 skipped (viewport), 0 failed; M2 e2e 16/16. pytest not run (backend/ unchanged). Verify-pre-pr r3: PASS.
+- Open, needs a person: the spec expects the current year to load on demand and no empty state while it is not on the device; LLD and code always treat it as loaded, so "Load sample data" could write into an account that has data.
+- Open: manual TC-M2-201..204; translations of the new M2 keys (D-01).
 
 ### M1 Auth & Onboarding
 

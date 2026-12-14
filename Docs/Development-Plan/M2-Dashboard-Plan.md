@@ -22,7 +22,7 @@
 
 ## Review Focus
 1. **A year file that exists only in Drive, on a new device (OP-M2-2, OP-M2-13).** An open loan in 2025, or all of a user's data in 2024, must not show the empty state or a ₹0 To receive. A brand-new account (`knownYears()` = current year only) must still show the empty state. → Task 7 `hasData` (c)/(d), Task 10 TC-M2-108.
-2. **A range that crosses years.** For 2025-12-20 → 2026-01-10: `yearsOf` = ["2025","2026"], the view calls `ensureYears([2025, 2026])`, and the trend day keys run on across 31 Dec → 1 Jan. → Tasks 1, 4, 10 (extra tests).
+2. **A range that crosses years.** For 2025-12-20 → 2026-01-10: `yearsOf` = ["2025","2026"], the view calls `ensureYears([2025])` when 2026 is the current year, and the trend day keys run on across 31 Dec → 1 Jan. → Tasks 1, 4, 10 (extra tests).
 3. **An empty period and zero divisors.** Empty `sel` → rate 0, `byCategory` = [], trend all zeros, no NaN. Salary 0 → pct 0 and `over`. → Tasks 2, 4, 5.
 4. **The savings insight in January.** With today 2027-01-05, the last two completed months are 2026-12 and 2026-11. → Task 6 (extra test).
 5. **User text containing markup.** A person named `<b>Ravi</b>` renders as literal text. → Task 11.
@@ -231,7 +231,7 @@ export function sampleData(today: string, meta: Meta, rnd?: () => number): { ent
   - `TC-M2-106`: Year 2024 shows "Loading 2024…" and calls `ensureYears([2024])` once; the note goes after `change`.
   - `TC-M2-107`: `{ok:false, missing:[2024], reason:'offline'}` shows "Couldn't load 2024 — showing data on this device" and the KPIs are still present.
   - `TC-M2-108`: on first open `ensureYears` receives 2025; after `change`, To receive includes the loan.
-  - Extra: range 2025-12-20..2026-01-10 calls `ensureYears` with `[2025, 2026]`; `knownYears` [2024, 2026] with no local data shows no empty card.
+  - Extra: range 2025-12-20..2026-01-10 calls `ensureYears` with `[2025]` (current year 2026 left out); `knownYears` [2024, 2026] with no local data shows no empty card.
 - [ ] **Step 2: Run it, expect FAIL** (no "Loading 2024…" note).
 - [ ] **Step 3: Implement** §4.1 step 5, the §4.2 empty card, and the §4.3 handler (disable, re-check `hasData`, write per record, re-enable on error).
 - [ ] **Step 4: Run, expect PASS.**
@@ -295,7 +295,7 @@ All open questions are answered in [Decisions.md](Decisions.md). Numbers match t
 1. `loanState` owned by M4; `dashboard.ts` re-exports (D-37).
 2. `jsdom` added by M7; Dashboard tests opt in (D-03).
 3. English keys + Translation backlog (D-01).
-4. `loadedYears` = current year ∪ local entry years ∪ years ensured this session (D-40).
+4. `loadedYears` = current year ∪ local entry years ∪ years ensured this session (D-40), leaving out a current year whose Drive file has not synced on this device.
 5. Accept the `normFilter`, `insights`, `budgetUsage.sub` changes; update M2-LLD §3 (D-41).
 Also: Task 9 creates the shared chart builder `src/ui/chart.ts` (D-42).
 

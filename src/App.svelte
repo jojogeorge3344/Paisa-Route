@@ -5,6 +5,7 @@
   import Shell from './ui/Shell.svelte';
   import Placeholder from './ui/Placeholder.svelte';
   import Budget from './views/Budget.svelte';
+  import Dashboard from './views/Dashboard.svelte';
   import Tracker from './views/Tracker.svelte';
   import Lang from './views/settings/Lang.svelte';
   import Fixed from './views/settings/Fixed.svelte';
@@ -34,7 +35,8 @@
       <div class="center">{#key base}<Onboarding />{/key}</div>
     {:else if onboarded}
       <Shell {route} {meta}>
-        {#if base === '#budget'}<Budget {route} {meta} />
+        {#if base === '#dashboard'}<Dashboard {meta} />
+        {:else if base === '#budget'}<Budget {route} {meta} />
         {:else if base === '#tracker'}<Tracker {route} {meta} />
         {:else if base === '#settings/fixed'}<Fixed {meta} />
         {:else if base === '#settings/categories'}<Categories {meta} />

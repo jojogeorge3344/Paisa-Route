@@ -36,7 +36,11 @@
     e.preventDefault(); // CSP form-action 'none'
     if (busy) return;
     const v = validateFixed(form, cats);
-    if (!v.ok) { if (v.msg) toast(v.msg); return; } // typed values kept
+    if (!v.ok) { // typed values kept
+      if (v.msg) toast(v.msg);
+      else ((e.target as HTMLFormElement).elements.namedItem('until') as HTMLInputElement).focus();
+      return;
+    }
     const old = list.find((f) => f.id === editId);
     const rec: Fixed = { ...(old ?? { id: 'f-' + crypto.randomUUID(), updatedAt: 0, deviceId: '', deleted: false }), ...v.rec };
     busy = true;

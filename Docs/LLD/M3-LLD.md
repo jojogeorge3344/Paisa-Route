@@ -79,7 +79,7 @@ Returns `{ id: budgetId(ym), ym, salary: income, w: {c.id: c.pct for expense/sav
 
 | Element | Rule | Message |
 |---|---|---|
-| Month picker | Default current month; change discards unsaved edits and recomputes | — |
+| Month picker | Default current month; change discards unsaved edits and recomputes. Non-empty text that is not YYYY-MM (01-12) is put back (Firefox, desktop Safari) | — |
 | Salary input | Integer ≥ 0; recompute 450 ms after last keystroke; restore `selectionStart` after re-render | — |
 | Category % input | Integer 0–100, clamp out-of-range; recompute live | — |
 | Split check | `wsum = 100` → "Flexible split adds up to 100%"; else warning with actual total | — |

@@ -84,6 +84,8 @@ export async function seed(page: Page, meta: object, entriesByYear: Record<numbe
     const path = '/src/store/local.ts';
     const local = await import(/* @vite-ignore */ path);
     await local.open('1');
+    // applyMerged routes this page to #dashboard, which would load Drive-only years (M2 §4.1) before the reload: keep sync off Drive.
+    Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true });
     const m = { schema: 1, types: [], categories: [], fixed: [], budgets: [], ...meta } as Record<string, { id: string }[]>;
     if (withSeeds) {
       const s = (await import(/* @vite-ignore */ '/src/domain/settings.ts')).seedMeta();
