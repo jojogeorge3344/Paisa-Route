@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 // M5 S7 view logic (M5-LLD §6, Test-Spec TC-M5-1xx). Fake store, sync and exporters; today = 2026-12-13.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { defaultParams, loadReportData, saveFile, exportReport } from './Reports.svelte';
+import { mount, unmount, flushSync } from 'svelte';
+import Reports, { defaultParams, loadReportData, saveFile, exportReport } from './Reports.svelte';
 import { periodFor, type Model, type ReportParams } from '../domain/reports.ts';
 import { MM, T, W, Y, M } from '../domain/reports.fixture.ts';
 
@@ -128,5 +130,32 @@ describe('saving and messages', () => {
     picker();
     make.makeXlsx.mockResolvedValue(blob);
     expect(await exportReport('xlsx', { title: 'Monthly report', sub: 'Dec 2026' } as Model, ctx)).toBe('Excel file saved.');
+  });
+});
+
+describe('the S7 view', () => {
+  it('TC-M5-104 a download that ends after the settings changed is discarded', async () => {
+    let done!: (r: unknown) => void;
+    ensureYears.mockReturnValueOnce(new Promise((r) => (done = r)));
+    local.knownYears.mockReturnValue([2024, 2026]);
+    const target = document.body.appendChild(document.createElement('div'));
+    const view = mount(Reports, { target, props: { meta: { types: [], categories: [], fixed: [], budgets: [] } } });
+    const pick = (value: string) => {
+      const el = target.querySelector('select')!;
+      el.value = value;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+    };
+    flushSync();
+    pick('loans'); // asks for 2024 and waits
+    expect(ensureYears).toHaveBeenCalledWith([2024]);
+    pick('weekly');
+    done({ ok: true, missing: [2024] });
+    await new Promise((r) => setTimeout(r, 0));
+    flushSync();
+    expect(target.querySelector('.phd h3')!.textContent).toBe('Weekly report');
+    expect(target.textContent).not.toContain('Some older entries');
+    await unmount(view);
+    target.remove();
   });
 });
