@@ -100,7 +100,7 @@ describe('Dashboard view', () => {
     expect(local.entriesBetween).toHaveBeenCalledTimes(reads);
     expect(local.getMeta).not.toHaveBeenCalled();
   });
-  it('TC-M2-P01 period on the tile labels in Month, Year and Date range view', async () => {
+  it('Period on tile labels in Month, Year and Date range view', async () => {
     await open();
     const labels = () => ['Income', 'Spent'].map((n) => text(`[data-kpi="${n}"] .n`));
     expect(labels()).toEqual(['December 2026', 'December 2026']);

@@ -84,7 +84,7 @@ test('TC-M2-N08 TC-M2-105 the dashboard has no edit controls', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Load sample data' })).toHaveCount(0);
 });
 
-test('TC-M2-P07 a name with markup stays text (ADR-020)', async ({ page }) => {
+test('Safe rendering: a name with markup stays text (ADR-020)', async ({ page }) => {
   await open(page, [E('2026-12-01', 'c-hand-loan-given', 't-rcv', 'receivable', 500, { person: '<b>Ravi</b>', due: '2026-12-20', status: 'open' })]);
   await expect(page.locator('[data-loans="receivable"]')).toContainText('<b>Ravi</b>');
   await expect(page.locator('b', { hasText: /^Ravi$/ })).toHaveCount(0);
