@@ -100,7 +100,7 @@ describe('Dashboard view', () => {
     expect(local.entriesBetween).toHaveBeenCalledTimes(reads);
     expect(local.getMeta).not.toHaveBeenCalled();
   });
-  it('a text-box month input (Firefox, desktop Safari) takes only YYYY-MM or empty', async () => {
+  it('TC-M2-P02 a text-box month input (Firefox, desktop Safari) takes only YYYY-MM or empty', async () => {
     h.entries = data();
     await open();
     const input = $<HTMLInputElement>('input[type="month"]');
