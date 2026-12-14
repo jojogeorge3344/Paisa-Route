@@ -63,6 +63,10 @@ describe('validateFixed', () => {
     expect(validateFixed({ ...ok, until: '2026-12' }, cats)).toMatchObject({ ok: true, rec: { until: '2026-12' } });
     expect(validateFixed({ ...ok, until: '' }, cats)).toMatchObject({ ok: true, rec: { until: null } });
   });
+  it.each(['Dec 2026', '12/2026', '2026-13', '2026-00'])('TC-M6-003 text-box month %s is never accepted', (bad) => {
+    expect(validateFixed({ ...ok, from: bad }, cats)).toEqual({ ok: false, msg: 'Fill in name, amount and start month' });
+    expect(validateFixed({ ...ok, until: bad }, cats)).toEqual({ ok: false });
+  });
   it('TC-M6-005 TC-M6-P03 clean-up', () => {
     expect(validateFixed({ ...ok, name: '  Car EMI  ', amount: '9500.6', day: 45 }, cats)).toEqual({ ok: true,
       rec: { name: 'Car EMI', catId: 'c-rent', amount: 9501, day: 31, from: '2026-12', until: null, active: true } });

@@ -107,6 +107,8 @@ name   = trim(form.name)
 amount = Math.round(Number(form.amount))
 day    = clamp(int(form.day) || 1, 1, 31)
 from   = form.from (YYYY-MM)    until = form.until || null
+from not YYYY-MM (01-12) counts as missing (month is a text box in Firefox, desktop Safari)
+if until and not YYYY-MM (01-12)        → not ok, no message; the view focuses Ends
 if !name or !(amount > 0) or !from      → msg "Fill in name, amount and start month"
 if until and until < from               → msg "End month is before the start month"
 catId must be a live category with kind = expense, else first live expense category

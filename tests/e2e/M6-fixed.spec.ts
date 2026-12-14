@@ -37,6 +37,19 @@ test('TC-M6-101 form defaults and empty list', async ({ page }) => {
   await expect(f.getByLabel('Active (untick to pause)')).toBeChecked();
 });
 
+test('TC-M6-N01 text-box month inputs (Firefox, desktop Safari) save only YYYY-MM', async ({ page }) => {
+  await open(page);
+  await form(page).locator('input[type="month"]').evaluateAll((els) => els.forEach((el) => ((el as HTMLInputElement).type = 'text')));
+  await fill(page, { name: 'Gym', amount: '1500', from: 'Dec 2026' });
+  await submit(page);
+  await expect(page.getByText('Fill in name, amount and start month')).toBeVisible();
+  await fill(page, { from: '2026-12', until: '2026-13' });
+  await submit(page);
+  await expect(form(page).getByLabel('Ends (optional)')).toBeFocused();
+  await expect(form(page).getByLabel('Ends (optional)')).toHaveValue('2026-13');
+  expect((await store(page)).meta.fixed ?? []).toEqual([]);
+});
+
 test('TC-M6-101 TC-M6-P01 add posts this month', async ({ page }) => {
   const drive = await open(page);
   await fill(page, { name: 'House rent', cat: 'c-rent', amount: '12000', day: '5', from: '2026-12' });

@@ -127,6 +127,21 @@ test('TC-M3-N06 TC-M3-104 changing month discards unsaved edits', async ({ page 
 });
 
 const LOCAL = '/src/store/local.ts';
+test('TC-M3-101 text-box month input (Firefox, desktop Safari) takes only YYYY-MM', async ({ page }) => {
+  await openBudget(page);
+  const month = page.locator('input[type="month"]');
+  await month.evaluate((el) => ((el as HTMLInputElement).type = 'text'));
+  const box = page.getByLabel('Month', { exact: true });
+  for (const bad of ['2026-13', '2026-00', 'Dec 2026']) {
+    await box.fill(bad);
+    await box.blur();
+    await expect(box).toHaveValue('2026-12');
+  }
+  await box.fill('2026-11');
+  await box.blur();
+  await expect(box).toHaveValue('2026-11');
+});
+
 const budgets = (page: Page) => page.evaluate(async (p) => (await import(/* @vite-ignore */ p)).getMeta().budgets, LOCAL);
 
 test('TC-M3-P08 TC-M3-101 Save plan writes b-2026-12 and queues meta for Drive', async ({ page }) => {

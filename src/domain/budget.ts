@@ -3,6 +3,7 @@ import type { Budget, Category, Entry, Fixed, Meta } from '../store/local.ts';
 
 export type BudgetInput = Pick<Budget, 'id' | 'ym' | 'salary' | 'w'>;
 
+export const isYm = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 export const isLive = (r: { deleted?: boolean }) => r.deleted !== true;
 const flexKinds = (c: Category) => c.kind === 'expense' || c.kind === 'saving';
 
