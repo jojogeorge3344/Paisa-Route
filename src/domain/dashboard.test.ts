@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from './settings.ts';
-import { normFilter, periodOf, yearsOf, yearOptions, select } from './dashboard.ts';
+import { normFilter, periodOf, yearsOf, yearOptions, select, kpis } from './dashboard.ts';
 
 const TODAY = '2026-12-13';
 const meta: Meta = { ...seedMeta(), fixed: [], budgets: [] };
@@ -49,5 +49,22 @@ describe('filters', () => {
     const es = ['2026-11-30', '2026-12-01', '2026-12-31', '2027-01-01'].map((d) => E(d, 'expense', 1));
     es.push(E('2026-12-10', 'expense', 1, 'c-food', { deleted: true }));
     expect(select(es, F()).map((e) => e.date)).toEqual(['2026-12-01', '2026-12-31']);
+  });
+});
+
+describe('kpis', () => {
+  const inc = (n: number) => E(TODAY, 'income', n, 'c-salary'), exp = (n: number) => E(TODAY, 'expense', n);
+  it('TC-M2-008 TC-M2-P06 worked example', () =>
+    expect(kpis([inc(50000), exp(7000), exp(2000), E(TODAY, 'expense', 15000, 'c-rent', { fixedId: 'f-1' })]))
+      .toEqual({ income: 50000, spent: 24000, saved: 26000, rate: 52 }));
+  it('TC-M2-009 TC-M2-N03 no income', () => expect(kpis([exp(3000)])).toEqual({ income: 0, spent: 3000, saved: -3000, rate: 0 }));
+  it('TC-M2-010 negative rate with a −999 floor', () => {
+    expect(kpis([inc(1000), exp(4000)]).rate).toBe(-300);
+    expect(kpis([inc(10), exp(5000)]).rate).toBe(-999);
+  });
+  it('TC-M2-011 TC-M2-N04 loans and savings are not counted; empty is all zeros', () => {
+    const zero = { income: 0, spent: 0, saved: 0, rate: 0 };
+    expect(kpis(['receivable', 'payable', 'saving'].map((k) => E(TODAY, k, 500)))).toEqual(zero);
+    expect(kpis([])).toEqual(zero);
   });
 });

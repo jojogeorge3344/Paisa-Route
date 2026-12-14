@@ -8,7 +8,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 2. KPIs (plan Task 2)
 
-- [ ] 2.1 Add `kpis` (rate floor −999) to `src/domain/dashboard.ts`. Test: `src/domain/dashboard.test.ts`. Covers "Income, Spent and Saved tiles", "Savings rate"; TC-M2-008…011; QA TC-M2-P06, N03, N04.
+- [x] 2.1 Add `kpis` (rate floor −999) to `src/domain/dashboard.ts`. Test: `src/domain/dashboard.test.ts`. Covers "Income, Spent and Saved tiles", "Savings rate"; TC-M2-008…011; QA TC-M2-P06, N03, N04.
 
 ## 3. Loans: To receive / To pay (plan Task 3)
 

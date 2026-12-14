@@ -42,3 +42,12 @@ export function select(entries: Entry[], f: Filter): Entry[] {
   return entries.filter((e) => isLive(e) && e.date >= a && e.date <= b
     && (!f.cats.length || f.cats.includes(e.catId ?? '')) && (f.type === 'all' || e.typeId === f.type));
 }
+
+const sum = (es: Entry[]) => es.reduce((s, e) => s + e.amount, 0);
+const ofKind = (es: Entry[], kind: string) => es.filter((e) => isLive(e) && e.kind === kind);
+
+// §3.7: the −999 floor keeps the tile readable when income is tiny.
+export function kpis(sel: Entry[]): { income: number; spent: number; saved: number; rate: number } {
+  const income = sum(ofKind(sel, 'income')), spent = sum(ofKind(sel, 'expense')), saved = income - spent;
+  return { income, spent, saved, rate: income > 0 ? Math.max(-999, Math.round((saved / income) * 100)) : 0 };
+}
