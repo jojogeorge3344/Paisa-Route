@@ -12,7 +12,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 3. Loans: To receive / To pay (plan Task 3)
 
-- [ ] 3.1 Add `loans`, `LoanRow`, `LoanSummary` and re-export `loanState` in `src/domain/dashboard.ts`. Test: `src/domain/dashboard.test.ts`. Covers "To receive and To pay tiles", "Loan lists"; TC-M2-012…014; QA TC-M2-P07.
+- [x] 3.1 Add `loans`, `LoanRow`, `LoanSummary` and re-export `loanState` in `src/domain/dashboard.ts`. Test: `src/domain/dashboard.test.ts`. Covers "To receive and To pay tiles", "Loan lists"; TC-M2-012…014; QA TC-M2-P07.
 
 ## 4. Spending by category and trend (plan Task 4)
 

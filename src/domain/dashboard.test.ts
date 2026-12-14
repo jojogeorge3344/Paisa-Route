@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from './settings.ts';
-import { normFilter, periodOf, yearsOf, yearOptions, select, kpis } from './dashboard.ts';
+import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState } from './dashboard.ts';
 
 const TODAY = '2026-12-13';
 const meta: Meta = { ...seedMeta(), fixed: [], budgets: [] };
@@ -67,4 +67,23 @@ describe('kpis', () => {
     expect(kpis(['receivable', 'payable', 'saving'].map((k) => E(TODAY, k, 500)))).toEqual(zero);
     expect(kpis([])).toEqual(zero);
   });
+});
+
+const loan = (date: string, amount: number, due: string | null, extra: Partial<Entry> = {}) =>
+  E(date, 'receivable', amount, 'c-hand-loan-given', { due, status: 'open', person: 'P' + amount, ...extra });
+
+describe('loans', () => {
+  it('TC-M2-012 loan states', () => {
+    const es = [loan(TODAY, 1, TODAY), loan(TODAY, 2, '2026-12-12'), loan(TODAY, 3, null), loan(TODAY, 4, null, { status: 'settled' })];
+    expect(es.map((e) => loanState(e, TODAY))).toEqual(['pending', 'overdue', 'pending', 'settled']);
+  });
+  it('TC-M2-013 TC-M2-P07 all-time open loans ordered by due, then date', () => {
+    const es = [loan('2026-01-01', 2000, null), loan('2025-03-01', 5000, '2026-12-15'), loan('2025-04-01', 3000, '2026-12-10'),
+      loan('2026-02-01', 9000, '2026-01-01', { status: 'settled' }), loan('2026-02-01', 1, null, { deleted: true })];
+    const r = loans(es, 'receivable', TODAY);
+    expect([r.total, r.count, r.next]).toEqual([10000, 3, { due: '2026-12-10', overdue: true }]);
+    expect(r.list.map((x) => [x.due, x.state])).toEqual([['2026-12-10', 'overdue'], ['2026-12-15', 'pending'], [null, 'pending']]);
+    expect(loans([loan('2026-05-01', 1, null), loan('2026-04-01', 2, null)], 'receivable', TODAY).list.map((x) => x.amount)).toEqual([2, 1]);
+  });
+  it('TC-M2-014 nothing to pay', () => expect(loans([loan(TODAY, 1, null)], 'payable', TODAY)).toEqual({ total: 0, count: 0, next: null, list: [] }));
 });

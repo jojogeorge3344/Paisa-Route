@@ -2,8 +2,9 @@
 import type { Entry, Meta } from '../store/local.ts';
 import { daysInMonth, isLive } from './budget.ts';
 import { pad } from './fixed.ts';
+import { loanState } from './entries.ts';
 
-export { isLive };
+export { isLive, loanState };
 
 export type Filter = { mode: 'month' | 'range' | 'year'; ym: string; from: string; to: string; year: string; cats: string[]; type: string };
 
@@ -50,4 +51,17 @@ const ofKind = (es: Entry[], kind: string) => es.filter((e) => isLive(e) && e.ki
 export function kpis(sel: Entry[]): { income: number; spent: number; saved: number; rate: number } {
   const income = sum(ofKind(sel, 'income')), spent = sum(ofKind(sel, 'expense')), saved = income - spent;
   return { income, spent, saved, rate: income > 0 ? Math.max(-999, Math.round((saved / income) * 100)) : 0 };
+}
+
+export type LoanRow = { id: string; person: string; amount: number; due: string | null; state: 'pending' | 'overdue' };
+export type LoanSummary = { total: number; count: number; next: { due: string; overdue: boolean } | null; list: LoanRow[] };
+
+// §3.9: all time, whatever the filters (FRD "not period-bound").
+export function loans(entries: Entry[], kind: 'receivable' | 'payable', today: string): LoanSummary {
+  const open = ofKind(entries, kind).filter((e) => e.status === 'open')
+    .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.date.localeCompare(b.date));
+  const list = open.map((e) => ({ id: e.id, person: e.person ?? '', amount: e.amount, due: e.due || null,
+    state: loanState(e, today) as LoanRow['state'] }));
+  const first = list[0]?.due;
+  return { total: sum(open), count: open.length, next: first ? { due: first, overdue: first < today } : null, list };
 }
