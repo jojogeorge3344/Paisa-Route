@@ -9,7 +9,7 @@
 | File | Exports |
 |---|---|
 | `src/domain/dashboard.ts` (new, ADR-009) | `normFilter`, `periodOf`, `yearsOf`, `yearOptions`, `isLive`, `select`, `kpis`, `loanState`, `loans`, `byCategory`, `trend`, `budgetUsage`, `fixedComingUp`, `insights`, `hasData`, `sampleData` |
-| `src/views/Dashboard.svelte` | `renderDashboard(root, state)`, `afterDashboard()` (charts), event handlers, `destroyCharts()` |
+| `src/views/Dashboard.svelte` | Svelte component, prop `meta`, follows `main.onRender` (D-06); module-level filter state per account; `<script module>` exports `charts`, `destroyCharts()` |
 | `src/config.ts` | adds `ALERT_PCT = 80`, `TREND_MAX_DAYS = 400` |
 
 Reused: `budgetFor(meta, entries, ym)` and `fixedFor(meta, ym)` from `src/domain/budget.ts` (M3-LLD §3.3, §3.6).

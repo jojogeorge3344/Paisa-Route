@@ -639,6 +639,24 @@ const R: string[][] = [
 ["Couldn't reach Google. Check your connection and try again."],
 ["Google sign-in didn't load. Check your connection and reload."],
 ["Couldn't reach Google Drive to check for your data. Check your connection and try again."],
+// --- M2 dashboard (M2-LLD §4; English only until translated, D-01)
+["Date range"],
+["{count} open"],
+["{count} open · due {date}"],
+["{count} open · overdue {date}"],
+["Month by month, {year}"],
+["Salary {salary} · fixed {fixed} · flexible {flexible}"],
+["{cat}: over budget"],
+["{extra} extra · {spent} / {limit}"],
+["Top category: {cat}"],
+["{amount} · {pct}% of spending"],
+["Fixed costs: {pct}% of salary"],
+["{cat}: {pct}% used"],
+["{left} left · {perDay} a day · {days} days to go"],
+["{left} left"],
+["{person} owes you {amount}"],
+["Due · {date}"],
+["Overdue · {date}"],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

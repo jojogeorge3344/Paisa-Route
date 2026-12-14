@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+// M2 S4 view (M2-LLD §4, Test-Spec TC-M2-1xx). Fake local store and sync; today = 2026-12-13.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mount, unmount, flushSync } from 'svelte';
+import type { Entry, Meta } from '../store/local.ts';
+import { seedMeta } from '../domain/settings.ts';
+import Dashboard from './Dashboard.svelte';
+
+const h = vi.hoisted(() => ({
+  entries: [] as unknown[], known: [2026], sub: 0, render: new Set<() => void>(), records: new Map<string, unknown>(),
+}));
+const local = vi.hoisted(() => ({
+  entriesBetween: vi.fn(() => [...h.entries]), knownYears: vi.fn(() => [...h.known]), getMeta: vi.fn(() => null),
+  getDevice: vi.fn(() => ({ sub: 's' + h.sub })), getEntry: vi.fn((id: string) => h.records.get(id)),
+  putEntry: vi.fn(), putRecord: vi.fn(), putPrefs: vi.fn(), setBoot: vi.fn(),
+}));
+const ensureYears = vi.hoisted(() => vi.fn());
+vi.mock('../store/local.ts', () => local);
+vi.mock('../store/sync.ts', () => ({ ensureYears }));
+vi.mock('../main.ts', () => ({ onRender: (fn: () => void) => { h.render.add(fn); return () => h.render.delete(fn); }, go: vi.fn() }));
+// money() reads getMeta() itself; faked so TC-M2-101 counts only the view's reads.
+vi.mock('../i18n/translate.ts', async (orig) => ({ ...(await orig<typeof import('../i18n/translate.ts')>()),
+  money: (n: number) => (n < 0 ? '−' : '') + '₹' + Math.abs(n).toLocaleString('en-IN') }));
+
+let seq = 0;
+const E = (date: string, kind: string, amount: number, catId = 'c-food', extra: Partial<Entry> = {}): Entry => ({
+  id: 'e-' + ++seq, date, kind, amount, catId, typeId: seedMeta().categories.find((c) => c.id === catId)?.typeId, updatedAt: 1, deviceId: 'd',
+  deleted: false, ...extra,
+});
+const loan = (kind: 'receivable' | 'payable', amount: number, person: string, due: string | null) =>
+  E('2026-12-01', kind, amount, kind === 'payable' ? 'c-borrowed' : 'c-hand-loan-given', { person, due, status: 'open' });
+const fx = (name: string, day: number) => ({ id: 'f-' + name, name, catId: 'c-rent', amount: 15000, day, from: '2026-01', until: null, active: true,
+  updatedAt: 1, deviceId: 'd', deleted: false });
+const meta = (patch: Partial<Meta> = {}): Meta => ({ ...seedMeta(), fixed: [], budgets: [], prefs: { lang: 'en', theme: 'light', currency: '₹' }, ...patch });
+
+let target: HTMLElement;
+let view: ReturnType<typeof mount> | undefined;
+const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); flushSync(); };
+async function open(m: Meta = meta()) {
+  view = mount(Dashboard, { target, props: { meta: m } });
+  flushSync();
+  await settle();
+}
+const close = async () => { if (view) await unmount(view); view = undefined; };
+const $ = <T extends Element = HTMLElement>(sel: string) => target.querySelector(sel) as unknown as T;
+const text = (sel = '') => ((sel ? $(sel) : target)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const kpi = (name: string) => text(`[data-kpi="${name}"] .v`);
+const button = (name: string) => [...target.querySelectorAll('button')].find((b) => b.textContent!.trim() === name)!;
+function change(label: string, value: string) {
+  const el = [...target.querySelectorAll('label.f')].find((l) => l.querySelector('.lbl')!.textContent === label)!
+    .querySelector('input,select') as HTMLInputElement;
+  el.value = value;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+}
+const tap = (name: string) => { button(name).click(); flushSync(); };
+const rerender = () => { for (const fn of h.render) fn(); flushSync(); };
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 13, 10));
+  h.entries = []; h.known = [2026]; h.sub++; h.render.clear(); h.records.clear();
+  vi.clearAllMocks();
+  ensureYears.mockReset().mockResolvedValue({ ok: true, missing: [], reason: null });
+  location.hash = '#dashboard';
+  document.body.innerHTML = '';
+  target = document.body.appendChild(document.createElement('div'));
+});
+afterEach(async () => { await close(); vi.useRealTimers(); });
+
+const data = () => [E('2026-12-01', 'income', 50000, 'c-salary'), E('2026-12-05', 'expense', 7000), E('2026-12-06', 'expense', 2000, 'c-petrol'),
+  E('2026-11-01', 'income', 40000, 'c-salary'), E('2026-11-05', 'expense', 1000)];
+
+describe('Dashboard view', () => {
+  it('TC-M2-101 TC-M2-P02 a month change recomputes from memory', async () => {
+    h.entries = data();
+    await open();
+    expect([kpi('Income'), kpi('Spent'), kpi('Saved')]).toEqual(['₹50,000', '₹9,000', '₹41,000']);
+    expect(text('[data-kpi="Saved"]')).toContain('Savings rate 82%');
+    const reads = local.entriesBetween.mock.calls.length;
+    change('Month', '2026-11');
+    expect([kpi('Income'), kpi('Spent')]).toEqual(['₹40,000', '₹1,000']);
+    expect(local.entriesBetween).toHaveBeenCalledTimes(reads);
+    expect(local.getMeta).not.toHaveBeenCalled();
+  });
+  it('TC-M2-P01 period on the tile labels in Month, Year and Date range view', async () => {
+    await open();
+    const labels = () => ['Income', 'Spent'].map((n) => text(`[data-kpi="${n}"] .n`));
+    expect(labels()).toEqual(['December 2026', 'December 2026']);
+    tap('Year');
+    expect(labels()).toEqual(['2026', '2026']);
+    tap('Date range');
+    change('From', '2026-12-20');
+    change('To', '2026-12-05');
+    expect(labels()).toEqual(['5 Dec – 20 Dec', '5 Dec – 20 Dec']);
+    change('To', '0002-12-05'); // half-typed year: ignored
+    expect(labels()[0]).toBe('5 Dec – 20 Dec');
+  });
+  it('TC-M2-P03 category chips and type filter', async () => {
+    h.entries = data();
+    await open();
+    expect(button('All categories').getAttribute('aria-pressed')).toBe('true');
+    tap('Petrol');
+    expect([kpi('Income'), kpi('Spent')]).toEqual(['₹0', '₹2,000']);
+    expect([button('Petrol').getAttribute('aria-pressed'), button('All categories').getAttribute('aria-pressed')]).toEqual(['true', 'false']);
+    tap('All categories');
+    change('Type', 't-inc');
+    expect([kpi('Income'), kpi('Spent')]).toEqual(['₹50,000', '₹0']);
+  });
+  it('filters survive a remount (theme or language change)', async () => {
+    await open();
+    tap('Year');
+    await close();
+    await open();
+    expect(button('Year').getAttribute('aria-pressed')).toBe('true');
+  });
+  it('TC-M2-104 data changes are shown after a render tick', async () => {
+    await open();
+    h.entries = data();
+    rerender();
+    expect(kpi('Income')).toBe('₹50,000');
+  });
+  it('TC-M2-105 TC-M2-N08 read-only', async () => {
+    h.entries = [...data(), loan('receivable', 100, 'A', null)];
+    await open();
+    expect(text()).not.toContain('Load sample data');
+    expect([...target.querySelectorAll('button')].filter((b) => /add|edit|delete|settle/i.test(b.textContent + (b.ariaLabel ?? '')))).toEqual([]);
+    expect([local.putEntry, local.putRecord].map((f) => f.mock.calls.length)).toEqual([0, 0]);
+  });
+  it('TC-M2-P07 TC-M2-014 loan tiles and lists', async () => {
+    h.entries = [loan('receivable', 5000, 'Arun', '2026-12-15'), loan('receivable', 3000, 'Neha', '2026-12-10'), loan('receivable', 2000, 'Ravi', null)];
+    await open();
+    expect(kpi('To receive')).toBe('₹10,000');
+    expect(text('[data-kpi="To receive"] .n')).toBe('3 open · overdue 10 Dec');
+    expect($('[data-kpi="To receive"] .n').classList.contains('rd')).toBe(true);
+    const rows = [...target.querySelectorAll('[data-loans="receivable"] .li > span')].map((x) => x.textContent!.replace(/\s+/g, ' ').trim());
+    expect(rows).toEqual(['Neha · overdue 10 Dec', 'Arun · due 15 Dec', 'Ravi']);
+    expect([kpi('To pay'), text('[data-kpi="To pay"] .n')]).toEqual(['₹0', '0 open']);
+    expect(text('[data-loans="payable"]')).toContain('Nothing to pay');
+  });
+  it('TC-M2-015 TC-M2-019 TC-M2-P09 category legend and budget rows', async () => {
+    h.entries = [E('2026-12-01', 'income', 50000, 'c-salary'), E('2026-12-05', 'expense', 7000)];
+    await open();
+    expect(text('[data-legend]')).toBe('Food ₹7,000 · 100%');
+    const food = '[data-usage="c-food"]';
+    expect(text(food)).toContain('₹7,000 / ₹9,000 · 78%');
+    expect(text('[data-budget]')).toContain('Salary ₹50,000 · fixed ₹0 · flexible ₹50,000');
+    expect(text('[data-trend]')).toContain('Day by day');
+  });
+  it('TC-M2-021 TC-M2-N06 TC-M2-029 TC-M2-N07 Year view text and empty widgets', async () => {
+    await open();
+    expect(text()).toContain('No insights yet');
+    expect(text()).toContain('No spending');
+    tap('Year');
+    expect(text('[data-budget]')).toContain('Switch to Month view to compare spending with budget limits.');
+    expect(text('[data-trend]')).toContain('Month by month, 2026');
+  });
+  it('TC-M2-024 TC-M2-P10 TC-M2-110 fixed, coming up and Manage', async () => {
+    vi.setSystemTime(new Date(2027, 1, 10, 10));
+    await open(meta({ fixed: [fx('Rent A', 31)] }));
+    expect(text('[data-coming]')).toContain('Rent A auto-adds on 28 Feb');
+    tap('Manage');
+    expect(location.hash).toBe('#settings/fixed');
+  });
+  it('TC-M2-024 the section is hidden when nothing is left, a deleted auto-post included', async () => {
+    h.records.set('e-fix-f-Rent-2026-12', { deleted: true });
+    await open(meta({ fixed: [fx('Rent', 20)] }));
+    expect($('[data-coming]')).toBeNull();
+  });
+  it('TC-M2-P11 insight cards and markup in names stays text (ADR-020)', async () => {
+    h.entries = [loan('receivable', 500, '<b>Ravi</b>', '2026-12-20'), E('2026-12-05', 'expense', 900)];
+    await open();
+    expect(text()).toContain('<b>Ravi</b> owes you ₹500');
+    expect(text()).toContain('Top category: Food');
+    expect([...target.querySelectorAll('b')].some((b) => b.textContent === 'Ravi')).toBe(false);
+  });
+});
