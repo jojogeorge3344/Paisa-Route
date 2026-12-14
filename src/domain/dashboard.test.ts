@@ -1,8 +1,9 @@
 // M2 S4 maths (M2-LLD §3, Test-Spec TC-M2-001…031). today = 2026-12-13.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from './settings.ts';
-import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState, byCategory, trend, budgetUsage, fixedComingUp, insights, type Msg } from './dashboard.ts';
+import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState, byCategory, trend, budgetUsage, fixedComingUp, insights, type Msg, hasData, sampleData } from './dashboard.ts';
+import { fixedFor } from './budget.ts';
 import { budgetFor } from './budget.ts';
 
 const TODAY = '2026-12-13';
@@ -227,5 +228,53 @@ describe('insights', () => {
   it('TC-M2-029 TC-M2-N07 nothing to say; a loan with no due date gives no card', () => {
     expect(run([]).kinds).toEqual([]);
     expect(run([loan(TODAY, 1, null)]).kinds).toEqual([]);
+  });
+});
+
+describe('empty state and sample data', () => {
+  it('TC-M2-029 hasData', () => {
+    expect(hasData([E(TODAY, 'expense', 1, 'c-food', { deleted: true })], [2026], [2026])).toBe(false);
+    expect(hasData([], [2024], [2026])).toBe(true);
+    expect(hasData([], [2026], [2026])).toBe(false);
+    expect(hasData([E(TODAY, 'expense', 1)], [2026], [2026])).toBe(true);
+  });
+  const gen = (today = TODAY) => {
+    let n = 0;
+    const spy = vi.spyOn(crypto, 'randomUUID').mockImplementation(() => `0-0-0-0-${n++}`);
+    const out = sampleData(today, meta);
+    spy.mockRestore();
+    return out;
+  };
+  it('TC-M2-030 TC-M2-P12 12 repeatable months ending today', () => {
+    const s = gen();
+    expect(gen()).toEqual(s);
+    const months = [...new Set(s.entries.map((e) => e.date.slice(0, 7)))].sort();
+    expect([months.length, months[0], months[11]]).toEqual([12, '2026-01', '2026-12']);
+    expect(s.entries.every((e) => e.date <= TODAY && !('userId' in e) && !('skip' in e))).toBe(true);
+    expect(s.entries.every((e) => meta.categories.find((c) => c.id === e.catId)?.kind === e.kind)).toBe(true);
+    const fixedIds = s.entries.filter((e) => e.fixedId).map((e) => e.id);
+    expect(fixedIds.length).toBeGreaterThan(20);
+    expect(fixedIds.every((id) => /^e-fix-.+-\d{4}-\d{2}$/.test(id))).toBe(true);
+    const salary = s.entries.filter((e) => e.catId === 'c-salary').sort((a, b) => a.date.localeCompare(b.date));
+    expect(salary.map((e) => e.amount)).toEqual([...Array(4).fill(60000), ...Array(8).fill(65000)]);
+    expect(loans(s.entries, 'receivable', TODAY).list.map((x) => x.state).sort()).toEqual(['overdue', 'pending', 'pending', 'pending']);
+    expect(loans(s.entries, 'payable', TODAY).count).toBe(2);
+  });
+  it('TC-M2-030 both fixed costs are active this month; deleted categories are skipped', () => {
+    const s = gen();
+    expect(fixedFor({ ...meta, fixed: s.fixed }, '2026-12').map((f) => [f.name, f.until]))
+      .toEqual([['House rent', null], ['Car loan EMI', '2029-01']]);
+    const noFood = { ...meta, categories: meta.categories.map((c) => (c.id === 'c-food' ? { ...c, deleted: true } : c)) };
+    expect(sampleData(TODAY, noFood).entries.some((e) => e.catId === 'c-food')).toBe(false);
+  });
+  it('TC-M2-031 one full recompute of 3,000 entries is under 50 ms', () => {
+    const es = Array.from({ length: 3000 }, (_, i) => E(`2026-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`,
+      ['expense', 'income', 'receivable'][i % 3], 100 + i, ['c-food', 'c-salary', 'c-hand-loan-given'][i % 3], { status: 'open', due: TODAY }));
+    const m = budgetMeta(), t0 = performance.now();
+    const f = normFilter({ mode: 'year' }, TODAY, m), sel = select(es, f), cats = byCategory(sel, m.categories);
+    kpis(sel); trend(sel, f); loans(es, 'receivable', TODAY); loans(es, 'payable', TODAY); yearOptions(es, [2026], TODAY);
+    fixedComingUp(m, es, TODAY); hasData(es, [2026], [2026]);
+    insights({ f, all: es, sel, cats, usage: budgetUsage(m, es, sel, f), plan: null, categories: m.categories, fmt }, TODAY);
+    expect(performance.now() - t0).toBeLessThan(50);
   });
 });

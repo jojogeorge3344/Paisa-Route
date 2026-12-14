@@ -173,12 +173,12 @@ Candidate 4 uses all live entries, unfiltered (mockup rule, OP-M2-8). No candida
 `entries.some(isLive)` over all loaded years, **or** `knownYears` has a year not in `loadedYears` (a year file still only in Drive, e.g. a new device of a user whose data is all from 2024). `false` → empty state (DSH-08). This keeps "Load sample data" from writing demo rows into a real account (OP-M2-13).
 
 ### 3.16 `sampleData(today, meta, rnd) → { entries, fixed }` (DP Q1)
-Port of mockup `seed()` (lines 929–985) for user u1, 12 months ending at `today`:
+The content of mockup `seed()` (lines 929–985) for one user, 12 months ending at `today`; every date derives from `today` (no wall clock):
 - Monthly: Salary on the 1st (`c-salary`, ₹60,000 for the oldest 4 months, then ₹65,000), 7 Food, 3 Petrol, mobile recharge, electricity, shopping, entertainment, occasional car service, medical, bonus; dates never after `today`.
-- Fixed: "House rent" ₹15,000 day 5 (`c-rent`) and "Car loan EMI" ₹9,500 day 7; `id = "f-" + uuid`, `from` = first sample month. For each month whose day has passed, an entry with `id = "e-fix-<fixedId>-<ym>"` and `fixedId` set.
+- Fixed: "House rent" ₹15,000 day 5 (`c-rent`, from the first sample month) and "Car loan EMI" ₹9,500 day 7 (`c-loan-emi`, from the second month, `until` 25 months ahead); `id = "f-" + uuid`; an open-ended cost has `until: null`. For each month whose posting date is not after `today`, an entry with `id = "e-fix-<fixedId>-<ym>"` and `fixedId` set.
 - Loans: settled history plus open receivables (Arun K ₹5,000, Rahul M ₹4,500, Neha S ₹3,000, and Neha S ₹6,000 dated 4 months back, due 3 months back, so the demo shows an overdue row) and payables (Vishnu P ₹4,000, Anjali R ₹3,200), due dates relative to `today`, `status` `open` / `settled`.
-- Category ids are the M6 seed ids (CAT-03); a sample row whose category is not a live category is skipped.
-- `rnd` is injected (default seeded generator with seed 11, as in the mockup) so tests are repeatable. Other ids use `crypto.randomUUID()`.
+- Category ids are the M6 seed ids (CAT-03); `typeId` and `kind` come from the live category; a row whose category is not live is skipped. No `userId`, `skip` or demo accounts.
+- `rnd` is injected (default: a new generator with seed 11 on every call, as in the mockup) so tests are repeatable. Entry ids come from `newEntryId()` except `e-fix-*` (Overall LLD §5).
 
 ## 4. View behaviour (`views/Dashboard.svelte`)
 

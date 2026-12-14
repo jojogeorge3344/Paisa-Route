@@ -2,9 +2,9 @@
 import type { Category, Entry, Fixed, Meta } from '../store/local.ts';
 import { ALERT_PCT, TREND_MAX_DAYS } from '../config.ts';
 import { budgetFor, daysInMonth, isLive, type Plan } from './budget.ts';
-import { localToday, pad, upcomingFixed } from './fixed.ts';
+import { fixedEntryId, localToday, pad, postDate, upcomingFixed } from './fixed.ts';
 import { catLabel } from './settings.ts';
-import { loanState } from './entries.ts';
+import { loanState, newEntryId } from './entries.ts';
 
 export { isLive, loanState };
 
@@ -187,4 +187,71 @@ export function insights({ f, all, sel, cats, usage, plan, categories, fmt }: In
     msg('{amount} · {cat} · {date}', { amount: fmt.money(big.amount), cat: cat(big.catId), date: fmt.day(big.date) }));
 
   return out.slice(0, 4);
+}
+
+// §3.15 (OP-M2-13): a year still only in Drive counts as data, so demo rows never land in a real account.
+export const hasData = (entries: Entry[], knownYears: number[], loadedYears: number[]): boolean =>
+  entries.some(isLive) || knownYears.some((y) => !loadedYears.includes(y));
+
+function seeded(s = 11): () => number { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+const FOODS = ['Groceries', 'Lunch with team', 'Dinner out', 'Vegetables & fruits', 'Snacks', 'Family dinner', 'Milk & bakery'];
+
+// §3.16 (DP Q1): the mockup seed() for one user, 12 months ending at `today`; every date derives from `today`.
+export function sampleData(today: string, meta: Meta, rnd: () => number = seeded()): { entries: Entry[]; fixed: Fixed[] } {
+  const live = new Map(meta.categories.filter(isLive).map((c) => [c.id, c]));
+  const R = (a: number, b: number) => Math.round((a + rnd() * (b - a)) / 10) * 10;
+  const pick = (list: string[]) => list[Math.floor(rnd() * list.length)];
+  const cur = +today.slice(0, 4) * 12 + +today.slice(5, 7) - 1;
+  const ymAt = (k: number) => `${Math.floor((cur + k) / 12)}-${pad(((cur + k) % 12) + 1)}`;
+  const on = (k: number, day: number) => `${ymAt(k)}-${pad(day)}`;
+  const from = (days: number) => localToday(dayOf(today, days));
+  const entries: Entry[] = [];
+  const add = (date: string, catId: string, amount: number, note: string, extra: Partial<Entry> = {}) => {
+    const c = live.get(catId);
+    if (c) entries.push({ id: extra.id ?? newEntryId(), date, typeId: c.typeId, kind: c.kind, catId, amount: Math.round(amount), note,
+      fixedId: null, person: null, due: null, status: null, settledOn: null, updatedAt: 0, deviceId: '', deleted: false, ...extra });
+  };
+  const loan = (date: string, catId: string, amount: number, note: string, person: string, due: string, settledOn: string | null = null) =>
+    add(date, catId, amount, note, { person, due, status: settledOn ? 'settled' : 'open', settledOn });
+
+  for (let k = -11; k <= 0; k++) {
+    const last = k === 0 ? +today.slice(8) : daysInMonth(ymAt(k));
+    const d = (n: number) => on(k, Math.min(n, last));
+    const any = () => d(1 + Math.floor(rnd() * last));
+    add(d(1), 'c-salary', k <= -8 ? 60000 : 65000, 'Monthly salary');
+    for (const note of FOODS) add(any(), 'c-food', R(180, 1500), note);
+    for (let i = 0; i < 3; i++) add(any(), 'c-petrol', R(800, 1900), i ? 'Fuel top-up' : 'Fuel – full tank');
+    add(d(3 + Math.floor(rnd() * 8)), 'c-mobile-recharge', rnd() > 0.5 ? 599 : 299, 'Prepaid recharge');
+    add(d(4 + Math.floor(rnd() * 10)), 'c-electricity', R(450, 1400), 'Electricity bill');
+    add(any(), 'c-shopping', R(600, 3200), pick(['Winter jacket', 'Shoes', 'Home items', 'Gift']));
+    if (rnd() > 0.6) add(any(), 'c-shopping', R(800, 5000), 'Online sale');
+    add(any(), 'c-entertainment', R(300, 1200), pick(['Movie night', 'OTT subscription', 'Weekend outing']));
+    if (rnd() > 0.65) add(any(), 'c-medical-misc', R(300, 2500), 'Pharmacy');
+    if ((k + 12) % 3 === 0 || k === 0) add(d(10), 'c-car-service', R(3600, 4800), 'Periodic service + oil change');
+    if (k === -2) add(d(18), 'c-bonus-extra-income', R(12000, 18000), 'Festival bonus');
+    if (k === -6) add(d(22), 'c-bonus-extra-income', 8000, 'Freelance project');
+    if (k < -1 && k > -10 && rnd() > 0.5)
+      loan(d(12), 'c-hand-loan-given', R(2000, 5000), 'Hand loan', pick(['Rahul M', 'Arun K', 'Neha S']), d(28), d(26));
+  }
+  loan(on(-11, 10), 'c-borrowed', 50000, 'Loan for car down payment', 'Suresh K', on(-5, 10), from(-3));
+  loan(on(-10, 6), 'c-hand-loan-given', 8000, 'Hand loan', 'Rahul M', on(-9, 6), on(-8, 2));
+  loan(on(-9, 14), 'c-borrowed', 12000, 'Medical emergency', 'Anjali R', on(-7, 14), on(-6, 20));
+  loan(on(-4, 9), 'c-hand-loan-given', 6000, 'Hand loan', 'Neha S', on(-3, 9));
+  const open = (catId: string, person: string, amount: number, back: number, due: number, note: string) =>
+    loan(from(-back), catId, amount, note, person, from(due));
+  open('c-hand-loan-given', 'Arun K', 5000, 1, 2, 'Hand loan');
+  open('c-hand-loan-given', 'Rahul M', 4500, 12, 7, 'Trip advance');
+  open('c-hand-loan-given', 'Neha S', 3000, 20, 18, 'Concert tickets');
+  open('c-borrowed', 'Vishnu P', 4000, 5, 5, 'Trip share');
+  open('c-borrowed', 'Anjali R', 3200, 9, 15, 'Borrowed for bike repair');
+
+  const fixed = ([['House rent', 'c-rent', 15000, 5, -11, null], ['Car loan EMI', 'c-loan-emi', 9500, 7, -10, ymAt(25)]] as const)
+    .filter(([, catId]) => live.has(catId)).map(([name, catId, amount, day, start, until]): Fixed =>
+      ({ id: 'f-' + crypto.randomUUID(), name, catId, amount, day, from: ymAt(start), until, active: true, updatedAt: 0, deviceId: '', deleted: false }));
+  for (const f of fixed) for (let k = -11; k <= 0; k++) {
+    const ym = ymAt(k), date = postDate(f, ym);
+    if (ym >= f.from && date <= today) add(date, f.catId, f.amount, f.name, { id: fixedEntryId(f.id, ym), fixedId: f.id });
+  }
+  return { entries, fixed };
 }
