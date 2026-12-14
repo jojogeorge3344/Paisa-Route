@@ -1,7 +1,9 @@
 // M2 S4 maths (M2-LLD §3, ADR-009). Pure (L2): data in, data out; `today` is always passed in.
-import type { Entry, Meta } from '../store/local.ts';
+import type { Category, Entry, Meta } from '../store/local.ts';
+import { TREND_MAX_DAYS } from '../config.ts';
 import { daysInMonth, isLive } from './budget.ts';
-import { pad } from './fixed.ts';
+import { localToday, pad } from './fixed.ts';
+import { catLabel } from './settings.ts';
 import { loanState } from './entries.ts';
 
 export { isLive, loanState };
@@ -64,4 +66,51 @@ export function loans(entries: Entry[], kind: 'receivable' | 'payable', today: s
     state: loanState(e, today) as LoanRow['state'] }));
   const first = list[0]?.due;
   return { total: sum(open), count: open.length, next: first ? { due: first, overdue: first < today } : null, list };
+}
+
+export type CatRow = { catId: string | null; name: string; color: string; amount: number; pct: number };
+
+// §3.10 (CAT-05): every missing or deleted category shares one "Uncategorised" row.
+export function byCategory(sel: Entry[], categories: Category[]): CatRow[] {
+  const live = new Map(categories.filter(isLive).map((c) => [c.id, c]));
+  const spent = new Map<string | null, number>();
+  for (const e of ofKind(sel, 'expense')) {
+    const id = live.has(e.catId ?? '') ? e.catId! : null;
+    spent.set(id, (spent.get(id) ?? 0) + e.amount);
+  }
+  const total = [...spent.values()].reduce((a, b) => a + b, 0);
+  return [...spent].map(([catId, amount]) => ({ catId, name: catLabel(catId ?? '', categories), color: live.get(catId ?? '')?.color ?? '--mute',
+    amount, pct: total ? Math.round((amount / total) * 100) : 0 })).sort((a, b) => b.amount - a.amount);
+}
+
+export type Series = { unit: 'day' | 'month'; labels: string[]; income: number[]; spent: number[]; saved: number[] };
+
+// Local date fields only (D-20): toISOString() would shift the day.
+const dayOf = (s: string, add = 0) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10) + add);
+
+function keysOf([a, b]: [string, string], unit: Series['unit']): string[] {
+  const out: string[] = [];
+  if (unit === 'day') for (let d = a; d <= b; d = localToday(dayOf(d, 1))) out.push(d);
+  else {
+    const n = (s: string) => +s.slice(0, 4) * 12 + +s.slice(5, 7) - 1;
+    for (let m = n(a); m <= n(b); m++) out.push(`${Math.floor(m / 12)}-${pad((m % 12) + 1)}`);
+  }
+  return out;
+}
+
+// §3.11: one pass over sel into keyed buckets.
+export function trend(sel: Entry[], f: Filter): Series {
+  const p = periodOf(f);
+  const days = Math.round((dayOf(p[1]).getTime() - dayOf(p[0]).getTime()) / 86_400_000) + 1;
+  const unit = f.mode === 'year' || days > TREND_MAX_DAYS ? 'month' : 'day';
+  const labels = keysOf(p, unit);
+  const at = new Map(labels.map((k, i) => [k, i]));
+  const income = labels.map(() => 0), spent = labels.map(() => 0);
+  for (const e of sel) {
+    const i = at.get(unit === 'day' ? e.date : e.date.slice(0, 7));
+    if (i === undefined) continue;
+    if (e.kind === 'income') income[i] += e.amount;
+    else if (e.kind === 'expense') spent[i] += e.amount;
+  }
+  return { unit, labels, income, spent, saved: income.map((v, i) => v - spent[i]) };
 }

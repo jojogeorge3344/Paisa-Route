@@ -16,7 +16,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 4. Spending by category and trend (plan Task 4)
 
-- [ ] 4.1 Add `byCategory` (names via `catLabel`) and `trend` to `src/domain/dashboard.ts`, `TREND_MAX_DAYS` to `src/config.ts`. Test: `src/domain/dashboard.test.ts`. Covers "Spending by category", "Income vs spending trend"; TC-M2-015…018; QA TC-M2-P08, N05.
+- [x] 4.1 Add `byCategory` (names via `catLabel`) and `trend` to `src/domain/dashboard.ts`, `TREND_MAX_DAYS` to `src/config.ts`. Test: `src/domain/dashboard.test.ts`. Covers "Spending by category", "Income vs spending trend"; TC-M2-015…018; QA TC-M2-P08, N05.
 
 ## 5. Budget used and fixed coming up (plan Task 5)
 

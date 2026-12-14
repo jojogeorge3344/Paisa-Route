@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from './settings.ts';
-import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState } from './dashboard.ts';
+import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState, byCategory, trend } from './dashboard.ts';
 
 const TODAY = '2026-12-13';
 const meta: Meta = { ...seedMeta(), fixed: [], budgets: [] };
@@ -86,4 +86,33 @@ describe('loans', () => {
     expect(loans([loan('2026-05-01', 1, null), loan('2026-04-01', 2, null)], 'receivable', TODAY).list.map((x) => x.amount)).toEqual([2, 1]);
   });
   it('TC-M2-014 nothing to pay', () => expect(loans([loan(TODAY, 1, null)], 'payable', TODAY)).toEqual({ total: 0, count: 0, next: null, list: [] }));
+});
+
+describe('category rows and trend', () => {
+  it('TC-M2-015 TC-M2-P08 shares sorted by amount', () => {
+    const rows = byCategory([E(TODAY, 'expense', 2000, 'c-petrol'), E(TODAY, 'expense', 15000, 'c-rent'), E(TODAY, 'expense', 7000),
+      E(TODAY, 'income', 1, 'c-salary')], meta.categories);
+    expect(rows.map((r) => [r.name, r.pct])).toEqual([['Rent', 63], ['Food', 29], ['Petrol', 8]]);
+    expect(rows[0]).toMatchObject({ catId: 'c-rent', color: '#3B5BDB', amount: 15000 });
+  });
+  it('TC-M2-016 TC-M2-N05 deleted categories form one row', () => {
+    const cats = meta.categories.map((c) => (c.id === 'c-food' ? { ...c, deleted: true } : c));
+    expect(byCategory([E(TODAY, 'expense', 100), E(TODAY, 'expense', 50, 'c-gone')], cats))
+      .toEqual([{ catId: null, name: 'Uncategorised', color: '--mute', amount: 150, pct: 100 }]);
+    expect(byCategory([], cats)).toEqual([]);
+  });
+  it('TC-M2-017 day by day', () => {
+    const s = trend([E('2026-12-01', 'income', 50000, 'c-salary'), E('2026-12-05', 'expense', 2000)], F());
+    expect([s.unit, s.labels.length, s.income[0], s.spent[4], s.saved[4]]).toEqual(['day', 31, 50000, 2000, -2000]);
+  });
+  it('TC-M2-018 month by month, long ranges and New Year', () => {
+    const y = trend([], F({ mode: 'year' }));
+    expect([y.unit, y.labels[0], y.labels[11], y.labels.length]).toEqual(['month', '2026-01', '2026-12', 12]);
+    const r = trend([E('2025-03-05', 'income', 10, 'c-salary'), E('2025-03-06', 'expense', 4)], F({ mode: 'range', from: '2025-01-01', to: TODAY }));
+    expect([r.unit, r.labels.length]).toEqual(['month', 24]);
+    expect(r.saved).toEqual(r.income.map((v, i) => v - r.spent[i]));
+    expect(r.saved[2]).toBe(6);
+    expect(trend([], F({ mode: 'range', from: '2025-12-30', to: '2026-01-02' })).labels)
+      .toEqual(['2025-12-30', '2025-12-31', '2026-01-01', '2026-01-02']);
+  });
 });
