@@ -28,6 +28,7 @@ const knows2025 = (page: Page) => expect.poll(() => page.evaluate(async () => {
 test('TC-M6-110 TC-M6-P09 Back up now, double tap runs once', async ({ page }) => {
   const drive = await open(page, { entries: [ent('a')] });
   await page.route('https://www.googleapis.com/**', async (r) => { await new Promise((res) => setTimeout(res, 300)); await r.fallback(); });
+  await expect(card(page).locator('.sync')).toHaveText(/^Saved to Google Drive · /); // the boot sync has ended
   drive.calls.length = 0;
   await card(page).getByRole('button', { name: 'Back up now' }).dblclick();
   await expect(card(page).locator('.sync')).toHaveText('Saving…');
@@ -41,6 +42,7 @@ test('TC-M6-110 last backup and entry count', async ({ page }) => {
   await open(page, { entries: [ent('a'), ent('b'), ent('c'), ent('d', { deleted: true })] });
   await expect(card(page).locator('[data-last]')).toHaveText('just now');
   await expect(card(page).locator('[data-count]')).toHaveText('3');
+  await expect(card(page).locator('.sync')).toHaveText(/^Saved to Google Drive · /); // the boot sync has ended
   await page.evaluate(async () => (await import(/* @vite-ignore */ '/src/store/local.ts')).saveDevice({ lastSync: {} }));
   await page.goto('/#settings/fixed');
   await page.goto('/#settings/prefs');
