@@ -75,6 +75,8 @@ return state.user
 ```
 Error mapping: `popup_closed`, `access_denied` → **CANCELLED**; `popup_failed_to_open` → **POPUP_BLOCKED**; userinfo network error → **NETWORK**.
 
+One GIS token client is created per request, so a late reply to a superseded request (a newer tap, or sign-out) cannot settle a newer one. A superseded request resolves to no token, stores nothing and changes no state (a superseded `signIn` rejects CANCELLED).
+
 #### `ensureToken({ interactive = false } = {}) → Promise<string | null>` (DP §4.3)
 ```text
 if interactive: return renewInteractive()                     // M6 Delete my data, M7 chip tap / Back up now
@@ -238,6 +240,8 @@ Same validation; `putProfile({ ...profile, name, job, phoneCc, phone })` (income
 | | OFFLINE (*proposed*) | "You're offline. Connect to the internet to sign in." |
 | | NO_DRIVE_SCOPE (*proposed*) | "PaisaFlow needs its own folder in your Google Drive to save your data. Sign in again and allow access." |
 | | DRIVE_UNREACHABLE (*proposed*) + "Try again" button | "Couldn't reach Google Drive to check for your data. Check your connection and try again." |
+| | NETWORK (*proposed*, D-35) | "Couldn't reach Google. Check your connection and try again." |
+| | GIS_LOAD (*proposed*, D-35) | "Google sign-in didn't load. Check your connection and reload." |
 | Removed (OP-M1-1) | Email field, password, "Keep me signed in on this device", "Forgot password?", create account, reset code, demo box, sample users | — |
 
 ### 4.2 S2 Your details (`#welcome`, edit mode `#settings/details`)
