@@ -1,6 +1,6 @@
 // M1 S1 Login and session start (M1-LLD §3.4, §4.1). Google and Drive faked with page.route; never real Google.
 import { test, expect, type Page } from '@playwright/test';
-import { fakeDrive, fakeGoogle, fakeUserinfo, ONBOARDED_PROFILE } from './seed.ts';
+import { fakeDrive, fakeGoogle, fakeUserinfo, store, ONBOARDED_PROFILE } from './seed.ts';
 
 const button = (page: Page) => page.getByRole('button', { name: 'Sign in with Google' });
 const boot = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('paisaflow-boot') ?? '{}'));
@@ -190,6 +190,7 @@ test('TC-M1-109 onboarded device offline opens #dashboard from local data with n
   await signIn(page);
   await expect(dashboard(page)).toBeVisible();
   await expect.poll(() => drive.calls.filter((c) => c.method === 'PATCH').length, { timeout: 8000 }).toBe(1); // email refresh pushed
+  await expect.poll(async () => (await store(page)).outbox).toEqual([]); // nothing left for the old page to push on unload
   await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => false }));
   const calls: string[] = [];
   page.on('request', (r) => { if (r.url().startsWith('https://www.googleapis.com/')) calls.push(r.url()); });
