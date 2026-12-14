@@ -170,6 +170,9 @@ Each module's final task appends its untranslated keys here (key · module · la
 | Income and spending over time | M2 | ml, hi, kn, ta, de |
 | Loading {year}… | M2 | ml, hi, kn, ta, de |
 | Couldn't load {year} — showing data on this device | M2 | ml, hi, kn, ta, de |
+| {total} · {names} | M2 | ml, hi, kn, ta, de |
+| {m1}: {a}% · {m2}: {b}% | M2 | ml, hi, kn, ta, de |
+| {amount} · {cat} · {date} | M2 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 

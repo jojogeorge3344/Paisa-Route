@@ -136,6 +136,11 @@
     // FRD §5: swap the boxes once "To" is chosen; "From" alone may still be followed by a new "To" (normFilter swaps the figures).
     if (key === 'to' && value && s.f.from > value) [s.f.from, s.f.to] = [value, s.f.from];
   }
+  // Firefox and desktop Safari show type=month as a text box; anything but YYYY-MM or empty is put back.
+  function pickMonth(el: HTMLInputElement) {
+    if (/^(\d{4}-(0[1-9]|1[0-2]))?$/.test(el.value)) s.f.ym = el.value;
+    else el.value = s.f.ym;
+  }
   // A cleared input already counts as its default; show it once the user leaves the field.
   const refill = () => { for (const k of ['ym', 'from', 'to'] as const) s.f[k] ||= nf[k]; };
 
@@ -196,7 +201,7 @@
       {/each}</div></div>
     {#if nf.mode === 'month'}
       <label class="f"><span class="lbl">{t('Month')}</span><input class="in" type="month" value={s.f.ym}
-        onchange={(e) => (s.f.ym = e.currentTarget.value)} onblur={refill}></label>
+        onchange={(e) => pickMonth(e.currentTarget)} onblur={refill}></label>
     {:else if nf.mode === 'range'}
       <label class="f"><span class="lbl">{t('From')}</span><input class="in" type="date" value={s.f.from}
         onchange={(e) => pickDate('from', e.currentTarget.value)} onblur={refill}></label>

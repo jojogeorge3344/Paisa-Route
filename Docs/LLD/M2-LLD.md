@@ -195,7 +195,7 @@ The content of mockup `seed()` (lines 929–985) for one user, 12 months ending 
 |---|---|---|
 | Empty state card | Shown when `hasData(all, knownYears, loadedYears)` is false | "Your account has no data yet" · "Add entries in the Financial Tracker, or load sample data to explore." · button "Load sample data" |
 | View by | Segmented: Month / Date range / Year; default Month | "View by" |
-| Month | `<input type="month">`, shown in Month mode; default current month | "Month" |
+| Month | `<input type="month">`, shown in Month mode; default current month. A browser that shows it as a text box: only `YYYY-MM` or empty is taken, else the box is reset | "Month" |
 | From / To | `<input type="date">`, shown in Range mode; default 1st of month / today; swapped when From > To | "From", "To" |
 | Year | `<select>` from `yearOptions`, shown in Year mode | "Year" |
 | Category chips | "All categories" chip on when `cats` is empty; tapping it clears `cats`; other chips toggle; `aria-pressed` | "All categories" |

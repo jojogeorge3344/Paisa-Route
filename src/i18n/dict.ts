@@ -660,6 +660,9 @@ const R: string[][] = [
 ["Income and spending over time"],
 ["Loading {year}…"],
 ["Couldn't load {year} — showing data on this device"],
+["{total} · {names}"],
+["{m1}: {a}% · {m2}: {b}%"],
+["{amount} · {cat} · {date}"],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

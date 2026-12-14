@@ -100,6 +100,21 @@ describe('Dashboard view', () => {
     expect(local.entriesBetween).toHaveBeenCalledTimes(reads);
     expect(local.getMeta).not.toHaveBeenCalled();
   });
+  it('a text-box month input (Firefox, desktop Safari) takes only YYYY-MM or empty', async () => {
+    h.entries = data();
+    await open();
+    const input = $<HTMLInputElement>('input[type="month"]');
+    input.type = 'text';
+    for (const bad of ['Dec 2026', '12/2026', '2026-13', '2026-00']) {
+      change('Month', bad);
+      expect([input.value, kpi('Income')]).toEqual(['2026-12', '₹50,000']);
+    }
+    change('Month', '2026-11');
+    expect(kpi('Income')).toBe('₹40,000');
+    change('Month', '');
+    expect(kpi('Income')).toBe('₹50,000');
+  });
+
   it('Period on tile labels in Month, Year and Date range view', async () => {
     await open();
     const labels = () => ['Income', 'Spent'].map((n) => text(`[data-kpi="${n}"] .n`));
