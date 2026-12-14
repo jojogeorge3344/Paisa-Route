@@ -1,6 +1,7 @@
 <!-- M7 app root (M7-LLD §3.4): route lives in $state; main.ts render() notifies through onRender. -->
 <script lang="ts">
   import Login from './views/Login.svelte';
+  import Onboarding from './views/Onboarding.svelte';
   import Shell from './ui/Shell.svelte';
   import Placeholder from './ui/Placeholder.svelte';
   import Budget from './views/Budget.svelte';
@@ -29,6 +30,8 @@
   {#key look}
     {#if route === '#login'}
       <Login />
+    {:else if base === '#welcome' || base === '#welcome/income'}
+      <div class="center">{#if base === '#welcome'}<Onboarding />{:else}<Placeholder {route} />{/if}</div>
     {:else if onboarded}
       <Shell {route} {meta}>
         {#if base === '#budget'}<Budget {route} {meta} />
