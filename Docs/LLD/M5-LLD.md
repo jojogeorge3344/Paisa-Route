@@ -8,7 +8,7 @@
 
 | File | Exports |
 |---|---|
-| `src/domain/reports.ts` | `REPORT_TYPES`, `periodFor`, `yearsFor`, `buildReport`, `highlights`, `chartSpecs`, `loanStatus`, `fileName` |
+| `src/domain/reports.ts` | `REPORT_TYPES`, `periodFor`, `yearsFor`, `buildReport`, `highlights`, `isEmpty`, `chartSpecs`, `loanStatus`, `fileName` |
 | `src/export/pdf.ts` | `makePdf(model, ctx) → Promise<Blob>`, `pdfText`, `pdfMoney` |
 | `src/export/excel.ts` | `makeXlsx(model, ctx) → Promise<Blob>`, `excelDate`, `sheetName` |
 | `src/views/Reports.svelte` | S7 component (`meta` prop); `<script module>`: `defaultParams(today)`, `loadReportData(params, today, retry) → { data, missing, later }`, `saveFile(name, blob, kind) → note`, `exportReport(kind, model, ctx) → note` |
