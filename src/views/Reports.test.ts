@@ -12,8 +12,10 @@ const local = vi.hoisted(() => ({ entriesBetween: vi.fn(() => [] as unknown[]), 
   putPrefs: vi.fn(), setBoot: vi.fn() }));
 const ensureYears = vi.hoisted(() => vi.fn());
 const make = vi.hoisted(() => ({ makePdf: vi.fn(), makeXlsx: vi.fn() }));
+const drawn = vi.hoisted(() => [] as ((c: unknown) => void)[]);
 vi.mock('../store/local.ts', () => local);
 vi.mock('../store/sync.ts', () => ({ ensureYears, on: () => () => {} }));
+vi.mock('../ui/chart.ts', () => ({ cssv: () => '', chart: () => new Promise((r) => drawn.push(r)) }));
 vi.mock('../main.ts', () => ({ onRender: () => () => {} }));
 vi.mock('../export/pdf.ts', () => ({ makePdf: make.makePdf }));
 vi.mock('../export/excel.ts', () => ({ makeXlsx: make.makeXlsx }));
@@ -155,6 +157,27 @@ describe('the S7 view', () => {
     flushSync();
     expect(target.querySelector('.phd h3')!.textContent).toBe('Weekly report');
     expect(target.textContent).not.toContain('Some older entries');
+    await unmount(view);
+    target.remove();
+  });
+  it('TC-M5-104 an export that waits for charts takes the model and the charts of the newest settings', async () => {
+    local.entriesBetween.mockReturnValue([{ id: 'e1', date: T, catId: 'c', typeId: 't', kind: 'receivable', amount: 5, person: 'Ravi', status: 'open', deleted: false }]);
+    const target = document.body.appendChild(document.createElement('div'));
+    const view = mount(Reports, { target, props: { meta: { types: [], categories: [], fixed: [], budgets: [] } } });
+    flushSync();
+    expect(drawn.length).toBeGreaterThan(0); // still drawing
+    [...target.querySelectorAll('button')].find((b) => b.textContent === 'PDF')!.click();
+    const el = target.querySelector('select')!;
+    el.value = 'yearly';
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    await vi.waitFor(() => {
+      for (const done of drawn.splice(0)) done({ destroy() {}, update() {}, data: { datasets: [] } });
+      expect(make.makePdf).toHaveBeenCalled();
+    });
+    const [sent, ctx] = make.makePdf.mock.calls[0];
+    expect(sent.params.type).toBe('yearly');
+    expect(Object.keys(ctx.charts).length).toBeGreaterThan(0);
     await unmount(view);
     target.remove();
   });

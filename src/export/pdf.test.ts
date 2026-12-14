@@ -32,6 +32,12 @@ describe('PDF export', () => {
     expect(chartImage(undefined)).toBeNull();
     expect(chartImage({ ...fakeChart(), canvas: null })).toBeNull();
   });
+  it('TC-M5-P09 TC-M5-025 charts are captured before the library loads, so a redraw cannot drop them', async () => {
+    const chart = fakeChart();
+    const made = makePdf(multi3(), { ...en, charts: { pTrend: chart } });
+    chart.canvas = null; // Chart.js destroy() on a settings change
+    expect(await bytes(await made)).toContain('/Subtype /Image');
+  });
   it('TC-M5-P08 TC-M5-023 A4 with header, KPI tiles, statement with totals and page numbers on every page', async () => {
     const m = multi3();
     const charts = Object.fromEntries(chartSpecs(m).map(([id]) => [id, fakeChart()]));

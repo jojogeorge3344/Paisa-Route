@@ -26,6 +26,11 @@ export function chartImage(c: ChartLike | undefined): string | null {
 }
 
 export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
+  // Captured before any await: a redraw while the library loads destroys the charts.
+  const shots = chartSpecs(model).map(([id, title, wide]) => {
+    const chart = ctx.charts?.[id], img = chartImage(chart);
+    return { title, wide, img, w: chart?.canvas?.width, h: chart?.canvas?.height };
+  });
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable/es')]).catch((cause) => {
     throw Object.assign(new Error('PDF library did not load', { cause }), { name: 'LibLoadError' });
   });
@@ -66,9 +71,8 @@ export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
 
   // Charts: wide ones take the full width, the others sit two to a row.
   let col = 0;
-  for (const [id, title, wide] of chartSpecs(model)) {
-    const chart = ctx.charts?.[id], img = chartImage(chart), c = chart?.canvas;
-    if (!img || !c?.width || !c.height) continue;
+  for (const { title, wide, img, w, h } of shots) {
+    if (!img || !w || !h) continue;
     const cw = wide ? fw : hw, ch = wide ? 175 : 150;
     if (wide && col) { col = 0; y += ch + 15; }
     if (!col && y + ch + 26 > H - 40) { doc.addPage(); y = 50; }
@@ -76,8 +80,8 @@ export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
     doc.setDrawColor(...LINE);
     doc.roundedRect(x, y, cw, ch + 26, 8, 8, 'S');
     text(T(title), x + 10, y + 16, 9.5, true);
-    const k = Math.min((cw - 20) / c.width, (ch - 6) / c.height);
-    doc.addImage(img, 'PNG', x + 10, y + 22, c.width * k, c.height * k, undefined, 'FAST'); // FAST: deflate, else a report is megabytes
+    const k = Math.min((cw - 20) / w, (ch - 6) / h);
+    doc.addImage(img, 'PNG', x + 10, y + 22, w * k, h * k, undefined, 'FAST'); // FAST: deflate, else a report is megabytes
     if (wide || col) { col = 0; y += ch + 40; } else col = 1;
   }
   if (col) y += 190;

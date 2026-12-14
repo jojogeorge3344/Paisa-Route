@@ -251,11 +251,12 @@
   };
 
   async function exportFile(kind: 'pdf' | 'xlsx') {
-    const m = model;
-    if (!m || busy) return;
+    if (!model || busy) return;
     busy = true;
     note = '';
-    await Promise.all(drawing);
+    while (drawing.size) await Promise.all(drawing);
+    // Read after the wait, so tables and charts come from the same model.
+    const m = model!;
     note = await exportReport(kind, m, { lang: getLang(), cur: meta?.prefs?.currency ?? '₹', profileName: meta?.profile?.name ?? '',
       today: m.today, charts: { ...charts } });
     busy = false;
