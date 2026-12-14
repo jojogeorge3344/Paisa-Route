@@ -32,7 +32,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 8. Data loading, save, export messages (plan Task 8)
 
-- [ ] 8.1 Create `src/views/Reports.svelte` `<script module>` with `loadReportData` (local data first, older year afterwards, failed year not re-asked; passes `sub` and `version`), `saveFile` and `exportReport`. Test: `src/views/Reports.test.ts`, including local data returned before `ensureYears` resolves. Covers "Older years", "Saving and messages", "Export failures"; TC-M5-101, 102, 105, 106, 107, 108; QA TC-M5-P08, N07, N08, N09, N11.
+- [x] 8.1 Create `src/views/Reports.svelte` `<script module>` with `loadReportData` (local data first, older year afterwards, failed year not re-asked; passes `sub` and `version`), `saveFile` and `exportReport`. Test: `src/views/Reports.test.ts`, including local data returned before `ensureYears` resolves. Covers "Older years", "Saving and messages", "Export failures"; TC-M5-101, 102, 105, 106, 107, 108; QA TC-M5-P08, N07, N08, N09, N11.
 
 ## 9. S7 screen and e2e journeys (plan Task 9)
 
