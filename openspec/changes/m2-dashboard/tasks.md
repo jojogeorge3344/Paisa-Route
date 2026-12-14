@@ -44,7 +44,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 11. E2E journeys (plan Task 11)
 
-- [ ] 11.1 Create `tests/e2e/M2-dashboard.spec.ts` using `tests/e2e/seed.ts` (Google and Drive faked, clock fixed at 2026-12-13). Test: `tests/e2e/M2-dashboard.spec.ts`, desktop and mobile. Covers "Dashboard route", "View by period", "Filter changes update in place", "Category and type filters", "Income, Spent and Saved tiles", "Load sample data", "Read-only screen", "Safe and accessible rendering"; TC-M2-001, 004, 008, 101, 102, 105; QA TC-M2-P01, P02, P03, P06, P12, N01, N08.
+- [x] 11.1 Create `tests/e2e/M2-dashboard.spec.ts` using `tests/e2e/seed.ts` (Google and Drive faked, clock fixed at 2026-12-13). Test: `tests/e2e/M2-dashboard.spec.ts`, desktop and mobile. Covers "Dashboard route", "View by period", "Filter changes update in place", "Category and type filters", "Income, Spent and Saved tiles", "Load sample data", "Read-only screen", "Safe and accessible rendering"; TC-M2-001, 004, 008, 101, 102, 105; QA TC-M2-P01, P02, P03, P06, P12, N01, N08.
 
 ## 12. Full-module verification (plan Task 12)
 

@@ -203,10 +203,10 @@
       <label class="f"><span class="lbl">{t('To')}</span><input class="in" type="date" value={s.f.to}
         onchange={(e) => pickDate('to', e.currentTarget.value)} onblur={refill}></label>
     {:else}
-      <label class="f"><span class="lbl">{t('Year')}</span><select class="in" value={nf.year} onchange={(e) => (s.f.year = e.currentTarget.value)}>
+      <label class="f"><span class="lbl">{t('Year')}</span><select class="in" aria-label={t('Year')} value={nf.year} onchange={(e) => (s.f.year = e.currentTarget.value)}>
         {#each years as y (y)}<option value={y}>{y}</option>{/each}</select></label>
     {/if}
-    <label class="f"><span class="lbl">{t('Type')}</span><select class="in" value={nf.type} onchange={(e) => (s.f.type = e.currentTarget.value)}>
+    <label class="f"><span class="lbl">{t('Type')}</span><select class="in" aria-label={t('Type')} value={nf.type} onchange={(e) => (s.f.type = e.currentTarget.value)}>
       <option value="all">{t('All types')}</option>
       {#each types as x (x.id)}<option value={x.id} data-nt>{x.name}</option>{/each}</select></label>
   </div>
