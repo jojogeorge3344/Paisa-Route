@@ -74,7 +74,7 @@ export async function makeXlsx(model: Model, ctx: ExportCtx): Promise<Blob> {
     return ws;
   };
 
-  const { loan, type: loansType } = { loan: model.loan, type: model.params.type === 'loans' };
+  const loan = model.loan, loansType = model.params.type === 'loans';
   const figures: [string, number, Kind?][] = loansType
     ? [['To receive', loan.toGet], ['To pay', loan.toPay], ['Net position', loan.toGet - loan.toPay], ['Lent in total', loan.lent], ['Borrowed in total', loan.borrowed]]
     : [['Income', model.income], ['Spent', model.spent], ['Saved', model.saved], ['Savings rate', model.rate / 100, 'pct'], ['Fixed costs', model.fixedSp],

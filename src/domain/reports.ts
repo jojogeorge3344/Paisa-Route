@@ -1,6 +1,6 @@
 // M5 report model (M5-LLD §3). Pure (L2): data in, data out; `today` is always passed in.
 import type { Category, Entry, Meta, TypeRec } from '../store/local.ts';
-import { budgetFor, isLive, type Plan } from './budget.ts';
+import { budgetFor, daysInMonth, isLive, type Plan } from './budget.ts';
 import { loanState } from './entries.ts';
 import { pad } from './fixed.ts';
 import { LANGS, t as translate } from '../i18n/translate.ts';
@@ -43,17 +43,17 @@ const utc = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const DAY = 864e5;
 const monthStart = (ym: string) => ym + '-01';
-const monthEnd = (ym: string) => `${ym}-${pad(new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate())}`;
+const monthEnd = (ym: string) => `${ym}-${daysInMonth(ym)}`;
 const sorted = (a: string, b: string): [string, string] => (a <= b ? [a, b] : [b, a]);
 
 function monthsOf(from: string, to: string): string[] {
   const out: string[] = [];
   let y = +from.slice(0, 4), m = +from.slice(5, 7);
-  for (let ym = from.slice(0, 7); ym <= to.slice(0, 7) && out.length < 240; ym = `${y}-${pad(m)}`) {
+  for (let ym = from.slice(0, 7); ym <= to.slice(0, 7); ym = `${y}-${pad(m)}`) {
     out.push(ym);
     if (++m > 12) { m = 1; y++; }
   }
-  return out;
+  return out.slice(-240); // the latest 240, so recent data is never cut
 }
 
 // Month, date and weekday names in one language (D-44); English needs no Intl.

@@ -68,7 +68,7 @@ multi   : [a, b] = fromYm ≤ toYm ? [fromYm, toYm] : [toYm, fromYm]
           from = a-01, to = b-<daysIn(b)>                        // whole months
 yearly  : from = year-01-01, to = year-12-31
 loans   : allTime = true, from = "0000-01-01", to = "9999-12-31"
-months  = every YYYY-MM from month(from) to month(to)           // not built for loans; guard 240 months
+months  = every YYYY-MM from month(from) to month(to)           // not built for loans; keeps the latest 240 months
 ```
 Dates are local `YYYY-MM-DD` strings; string comparison is valid. `daysIn(ym) = new Date(y, m, 0).getDate()`.
 
