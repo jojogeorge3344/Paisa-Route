@@ -1,7 +1,7 @@
 // M2 S4 maths (M2-LLD §3, ADR-009). Pure (L2): data in, data out; `today` is always passed in.
 import type { Category, Entry, Fixed, Meta } from '../store/local.ts';
 import { ALERT_PCT, TREND_MAX_DAYS } from '../config.ts';
-import { budgetFor, daysInMonth, isLive } from './budget.ts';
+import { budgetFor, daysInMonth, isLive, type Plan } from './budget.ts';
 import { localToday, pad, upcomingFixed } from './fixed.ts';
 import { catLabel } from './settings.ts';
 import { loanState } from './entries.ts';
@@ -140,4 +140,51 @@ export function fixedComingUp(meta: Meta, entries: Entry[], today: string, exist
   const ym = today.slice(0, 7);
   return upcomingFixed(meta, entries.filter((e) => e.date.startsWith(ym)), ym, today, existing)
     .sort((a, b) => a.date.localeCompare(b.date) || a.fixed.name.localeCompare(b.fixed.name));
+}
+
+// §3.14: insights are t() keys plus pre-formatted vars, so this module stays free of translation and prefs.
+export type Msg = { key: string; vars: Record<string, string> };
+export type Insight = { kind: 'over' | 'top' | 'fixed' | 'savings' | 'near' | 'owes' | 'oneoff'; title: Msg; text: Msg };
+export type Fmt = { money(n: number): string; ym(ym: string): string; day(d: string): string };
+export type InsightCtx = { f: Filter; all: Entry[]; sel: Entry[]; cats: CatRow[]; usage: Usage | null; plan: Plan | null; categories: Category[]; fmt: Fmt };
+
+const msg = (key: string, vars: Record<string, string | number> = {}): Msg =>
+  ({ key, vars: Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])) });
+
+export function insights({ f, all, sel, cats, usage, plan, categories, fmt }: InsightCtx, today: string): Insight[] {
+  const out: Insight[] = [];
+  const add = (kind: Insight['kind'], title: Msg, text: Msg) => out.push({ kind, title, text });
+  const cat = (id: string | null | undefined) => catLabel(id ?? '', categories);
+  const rows = usage?.rows ?? [], now = today.slice(0, 7);
+
+  for (const r of rows.filter((x) => x.over && !x.fixed).slice(0, 2)) add('over', msg('{cat}: over budget', { cat: cat(r.catId) }),
+    msg('{extra} extra · {spent} / {limit}', { extra: fmt.money(r.spent - r.limit), spent: fmt.money(r.spent), limit: fmt.money(r.limit) }));
+  if (cats[0]) add('top', msg('Top category: {cat}', { cat: cats[0].name }),
+    msg('{amount} · {pct}% of spending', { amount: fmt.money(cats[0].amount), pct: cats[0].pct }));
+  if (plan && plan.fixedTotal > 0 && plan.salary > 0) add('fixed',
+    msg('Fixed costs: {pct}% of salary', { pct: Math.round((plan.fixedTotal / plan.salary) * 100) }),
+    msg('{total} · {names}', { total: fmt.money(plan.fixedTotal), names: plan.fixed.map((x) => x.name).join(', ') }));
+
+  // OP-M2-8: the last two completed months, unfiltered.
+  const back = (n: number) => { const m = +today.slice(0, 4) * 12 + +today.slice(5, 7) - 1 - n; return `${Math.floor(m / 12)}-${pad((m % 12) + 1)}`; };
+  const [a, b] = [back(1), back(2)].map((ym) => ({ ym, ...kpis(all.filter((e) => e.date.startsWith(ym))) }));
+  if (a.income > 0 && b.income > 0) add('savings', msg(a.rate > b.rate ? 'Savings up' : a.rate < b.rate ? 'Savings down' : 'Savings steady'),
+    msg('{m1}: {a}% · {m2}: {b}%', { m1: fmt.ym(a.ym), a: a.rate, m2: fmt.ym(b.ym), b: b.rate }));
+
+  const daysLeft = daysInMonth(now) - +today.slice(8) + 1;
+  for (const r of rows.filter((x) => x.near).slice(0, 2)) {
+    const left = r.limit - r.spent;
+    add('near', msg('{cat}: {pct}% used', { cat: cat(r.catId), pct: r.pct }), f.ym === now
+      ? msg('{left} left · {perDay} a day · {days} days to go', { left: fmt.money(left), perDay: fmt.money(Math.floor(left / daysLeft)), days: daysLeft })
+      : msg('{left} left', { left: fmt.money(left) }));
+  }
+
+  const soon = loans(all, 'receivable', today).list[0];
+  if (soon?.due) add('owes', msg('{person} owes you {amount}', { person: soon.person, amount: fmt.money(soon.amount) }),
+    msg(soon.state === 'overdue' ? 'Overdue · {date}' : 'Due · {date}', { date: fmt.day(soon.due) }));
+  const big = ofKind(sel, 'expense').filter((e) => !e.fixedId).sort((x, y) => y.amount - x.amount)[0];
+  if (big) add('oneoff', msg('Biggest one-off expense'),
+    msg('{amount} · {cat} · {date}', { amount: fmt.money(big.amount), cat: cat(big.catId), date: fmt.day(big.date) }));
+
+  return out.slice(0, 4);
 }

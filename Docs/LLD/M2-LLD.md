@@ -155,7 +155,7 @@ sort by date (the day clamped to the month's end), then name
 A cost whose entry for this month the user deleted is not listed: it will not be added again (ADR-012).
 
 ### 3.14 `insights(ctx, today) → Insight[]` (DSH-07)
-`ctx = { f, all, sel, cats, usage, plan }`. Candidates in this order; return the first **4**.
+`ctx = { f, all, sel, cats, usage, plan, categories, fmt }` with `fmt = { money, ym, day }`. Each insight is `{ kind, title, text }` where title and text are `{ key, vars }` messages: the key is the text below with `{x}` for each `<x>`, the vars are already formatted, and the view renders `t(key, vars)` (D-41). Candidates in this order; return the first **4**.
 
 | # | When | Title | Text |
 |---|---|---|---|
@@ -164,7 +164,7 @@ A cost whose entry for this month the user deleted is not listed: it will not be
 | 3 | Month view, `plan.fixedTotal > 0` and `plan.salary > 0` | "Fixed costs: <round(fixedTotal ÷ salary × 100)>% of salary" | "₹<fixedTotal> · <fixed names joined by ', '>" |
 | 4 | Both of the last two completed months (`ymOf(today) − 1`, `− 2`) have income > 0 | "Savings up" / "Savings down" / "Savings steady" | "<Month YYYY>: <a>% · <Month YYYY>: <b>%" |
 | 5 | Month view; up to 2 usage rows with `near` | "<Category>: <pct>% used" | "₹<limit − s> left" + if `f.ym` is the current month: " · ₹<floor((limit − s) ÷ daysLeft)> a day · <daysLeft> days to go" with `daysLeft = daysIn(ym) − day(today) + 1` |
-| 6 | Open receivable with a due date (earliest due) | "<person> owes you ₹<amount>" | "Overdue · <date>" or "Due · <date>" |
+| 6 | Open receivable with the earliest due date; no card if none has a due date | "<person> owes you ₹<amount>" | "Overdue · <date>" or "Due · <date>" |
 | 7 | Largest expense in `sel` without `fixedId` | "Biggest one-off expense" | "₹<amount> · <Category> · <date>" |
 
 Candidate 4 uses all live entries, unfiltered (mockup rule, OP-M2-8). No candidates → "No insights yet".

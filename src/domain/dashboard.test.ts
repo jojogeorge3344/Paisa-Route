@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from './settings.ts';
-import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState, byCategory, trend, budgetUsage, fixedComingUp } from './dashboard.ts';
+import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState, byCategory, trend, budgetUsage, fixedComingUp, insights, type Msg } from './dashboard.ts';
+import { budgetFor } from './budget.ts';
 
 const TODAY = '2026-12-13';
 const meta: Meta = { ...seedMeta(), fixed: [], budgets: [] };
@@ -170,5 +171,61 @@ describe('fixed, coming up', () => {
   it('TC-M2-024 day 31 in February is dated the 28th, then by name', () => {
     const r = fixedComingUp({ ...meta, fixed: [fx('z', 31), fx('a', 28)] }, [], '2027-02-10');
     expect(r.map((x) => [x.fixed.id, x.date])).toEqual([['a', '2027-02-28'], ['z', '2027-02-28']]);
+  });
+});
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const fmt = { money: (n: number) => '₹' + n.toLocaleString('en-IN'), ym: (ym: string) => `${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`,
+  day: (d: string) => `${+d.slice(8)} ${MONTHS[+d.slice(5, 7) - 1].slice(0, 3)}` };
+const fill = (m: Msg) => m.key.replace(/\{(\w+)\}/g, (_, k) => m.vars[k]);
+function run(all: Entry[], m: Meta = meta, patch: object = {}, today = TODAY) {
+  const f = normFilter(patch, today, m), sel = select(all, f);
+  const out = insights({ f, all, sel, cats: byCategory(sel, m.categories), usage: budgetUsage(m, all, sel, f),
+    plan: f.mode === 'month' ? budgetFor(m, all, f.ym) : null, categories: m.categories, fmt }, today);
+  return { kinds: out.map((i) => i.kind), lines: out.map((i) => [fill(i.title), fill(i.text)]) };
+}
+const saving = (ym: string, spent: number) => [E(ym + '-01', 'income', 1000, 'c-salary'), E(ym + '-02', 'expense', spent)];
+
+describe('insights', () => {
+  const over: Meta = { ...meta, fixed: [fx('House rent', 5)], budgets: [{ ...plan(50000), w: { ...plan(50000).w, 'c-petrol': 9, 'c-shopping': 10 } }] };
+  const spent = () => [E(TODAY, 'expense', 7000), E(TODAY, 'expense', 3300, 'c-petrol'), E(TODAY, 'expense', 5000, 'c-shopping'),
+    E('2026-12-05', 'expense', 15000, 'c-rent', { fixedId: 'f-1' })];
+  it('TC-M2-025 TC-M2-P11 at most 4, in order, highest pct first', () => {
+    const r = run([...spent(), loan(TODAY, 3000, '2026-12-10'), ...saving('2026-10', 800), ...saving('2026-11', 700)], over);
+    expect(r.kinds).toEqual(['over', 'over', 'top', 'fixed']);
+    expect(r.lines.slice(0, 2).map((l) => l[0])).toEqual(['Shopping: over budget', 'Food: over budget']); // 143%, 111%
+  });
+  it('TC-M2-026 over budget, top category and fixed costs texts', () => {
+    const r = run([E(TODAY, 'expense', 7000), E('2026-12-05', 'expense', 15000, 'c-rent', { fixedId: 'f-1' }), E(TODAY, 'expense', 2000, 'c-petrol', { date: '2026-12-02' })],
+      { ...budgetMeta(), fixed: [fx('House rent', 5)] });
+    expect(r.lines).toEqual(expect.arrayContaining([['Food: over budget', '₹700 extra · ₹7,000 / ₹6,300'],
+      ['Top category: Rent', '₹15,000 · 63% of spending'], ['Fixed costs: 30% of salary', '₹15,000 · House rent']]));
+  });
+  it('TC-M2-027 savings up, down and steady over the last two completed months', () => {
+    const at = (nov: number, patch: object = {}) => run([...saving('2026-10', 800), ...saving('2026-11', nov)], meta, patch).lines;
+    expect(at(750)).toContainEqual(['Savings up', 'November 2026: 25% · October 2026: 20%']);
+    expect(at(850, { cats: ['c-petrol'] })[0][0]).toBe('Savings down'); // filters do not apply (OP-M2-8)
+    expect(at(800)[0][0]).toBe('Savings steady');
+    expect(run([...saving('2026-11', 1), ...saving('2026-12', 1)], meta, { ym: '2027-01' }, '2027-01-05').lines[0][1])
+      .toMatch(/^December 2026: .* · November 2026: /);
+  });
+  it('TC-M2-028 one-off, near limit and loan cards', () => {
+    const a = run([E(TODAY, 'expense', 900), E(TODAY, 'expense', 15000, 'c-rent', { fixedId: 'f-1' })], meta, { mode: 'year' });
+    expect(a.kinds).toEqual(['top', 'oneoff']);
+    expect(a.lines[1]).toEqual(['Biggest one-off expense', '₹900 · Food · 13 Dec']);
+    const m: Meta = { ...meta, budgets: [{ ...plan(20000), w: { ...plan(20000).w, 'c-food': 0, 'c-petrol': 10 } }] };
+    const off = Object.fromEntries(meta.categories.map((c) => [c.id, 0]));
+    m.categories = meta.categories.map((c) => ({ ...c, pct: off[c.id] }));
+    const b = run([E(TODAY, 'expense', 1700, 'c-petrol'), loan('2026-12-01', 5000, '2026-12-15', { person: 'Arun K' })], m);
+    expect(b.kinds).toEqual(['top', 'near', 'owes', 'oneoff']);
+    expect(b.lines[1]).toEqual(['Petrol: 85% used', '₹300 left · ₹15 a day · 19 days to go']);
+    expect(b.lines[2]).toEqual(['Arun K owes you ₹5,000', 'Due · 15 Dec']);
+    expect(run([E('2026-11-03', 'expense', 1700, 'c-petrol')], { ...m, budgets: [{ ...m.budgets[0], id: 'b-2026-11', ym: '2026-11' }] }, { ym: '2026-11' })
+      .lines).toContainEqual(['Petrol: 85% used', '₹300 left']);
+    expect(run([loan(TODAY, 1, '2026-12-01')]).lines).toContainEqual(['P1 owes you ₹1', 'Overdue · 1 Dec']);
+  });
+  it('TC-M2-029 TC-M2-N07 nothing to say; a loan with no due date gives no card', () => {
+    expect(run([]).kinds).toEqual([]);
+    expect(run([loan(TODAY, 1, null)]).kinds).toEqual([]);
   });
 });

@@ -24,7 +24,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 6. Smart insights (plan Task 6)
 
-- [ ] 6.1 Add `insights` returning `{ key, vars }` messages to `src/domain/dashboard.ts` (card 6: open receivable with the earliest due date, none if no due date; card 7: largest expense of the filtered period without `fixedId`); update `Docs/LLD/M2-LLD.md` §3.14 (D-41). Test: `src/domain/dashboard.test.ts`. Covers "Smart insights", "Spending insights", "Savings change insight", "Near limit insight", "Loan and one-off insights"; TC-M2-025…028, 029(a); QA TC-M2-P11, N07.
+- [x] 6.1 Add `insights` returning `{ key, vars }` messages to `src/domain/dashboard.ts` (card 6: open receivable with the earliest due date, none if no due date; card 7: largest expense of the filtered period without `fixedId`); update `Docs/LLD/M2-LLD.md` §3.14 (D-41). Test: `src/domain/dashboard.test.ts`. Covers "Smart insights", "Spending insights", "Savings change insight", "Near limit insight", "Loan and one-off insights"; TC-M2-025…028, 029(a); QA TC-M2-P11, N07.
 
 ## 7. Empty-state check, sample data, performance (plan Task 7)
 
