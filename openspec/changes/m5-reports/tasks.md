@@ -28,7 +28,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 7. Excel export (plan Task 7)
 
-- [ ] 7.1 Add `exceljs@4.4.0` (exact pin) and create `src/export/excel.ts` (`makeXlsx`, `excelDate`, `sheetName`): `t()` on app strings only, user text raw, Category via `catLabel(catId, model.categories)`, Group from the live category's `grp`, Type from a live record in `model.types` else "Uncategorised", separate "Status" and "Settled on" cells, `ctx.cur` from `prefs.currency`. Test: `src/export/excel.test.ts`, including a note equal to a dictionary key and a settled loan. Covers "Excel download", "Excel content rules", "Unknown category"; TC-M5-026, 027, 028, 029, 030, 109c; QA TC-M5-P05, P11.
+- [x] 7.1 Add `exceljs@4.4.0` (exact pin) and create `src/export/excel.ts` (`makeXlsx`, `excelDate`, `sheetName`): `t()` on app strings only, user text raw, Category via `catLabel(catId, model.categories)`, Group from the live category's `grp`, Type from a live record in `model.types` else "Uncategorised", separate "Status" and "Settled on" cells, `ctx.cur` from `prefs.currency`. Test: `src/export/excel.test.ts`, including a note equal to a dictionary key and a settled loan. Covers "Excel download", "Excel content rules", "Unknown category"; TC-M5-026, 027, 028, 029, 030, 109c; QA TC-M5-P05, P11.
 
 ## 8. Data loading, save, export messages (plan Task 8)
 
