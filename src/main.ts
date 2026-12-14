@@ -1,11 +1,12 @@
 // M7 boot, route guard and render loop (M7-LLD §3). Renders from local data first (NFR-01), then syncs.
-import { mount, tick } from 'svelte';
+import { flushSync, mount, tick } from 'svelte';
 import App from './App.svelte';
 import './ui/theme.css';
 import * as local from './store/local.ts';
 import * as sync from './store/sync.ts';
 import type { Meta } from './store/local.ts';
-import { authState, signOut } from './auth/google.ts';
+import { authState, initAuth } from './auth/google.ts';
+import { pendingSub } from './views/Login.svelte';
 import { onboardingStep } from './domain/onboarding.ts';
 import { localToday, postDue } from './domain/fixed.ts';
 import { setLangLocal, langHooks, translateDOM } from './i18n/translate.ts';
@@ -19,8 +20,10 @@ const base = (r: string) => r.split('?')[0];
 export const currentRoute = (): string => location.hash;
 
 export function guard(route: string, meta: Meta | null): string {
-  // M1 writes boot sub only once meta exists (ADR-007), so a new user on S2 is signed in through authState.
-  if (local.getBoot().sub == null && authState().user == null) return '#login';
+  // M1 writes boot sub only once meta exists (ADR-007). Until then only a user that Drive confirmed as new is
+  // signed in, so a render during restore, or after it failed, never jumps to S2 (OP-M1-2).
+  const user = authState().user;
+  if (local.getBoot().sub == null && (!user || user.sub !== pendingSub())) return '#login';
   const step = onboardingStep(meta);
   if (step === 'details') return '#welcome';
   if (step === 'income') return '#welcome/income';
@@ -66,8 +69,9 @@ export function render(): void {
 // A sync merge must not re-render under the user's fingers; render on the next blur instead.
 const isTyping = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '');
 
-function onChange(src?: 'sync') {
-  if (src === 'sync' && isTyping()) document.addEventListener('focusout', render, { once: true }); // same fn: re-adding is a no-op
+// A merge that changes the onboarding step renders at once: Enter on a stale S3 would save a second income.
+export function onChange(src?: 'sync') {
+  if (src === 'sync' && isTyping() && guard(currentRoute(), local.getMeta()) === currentRoute()) document.addEventListener('focusout', render, { once: true }); // same fn: re-adding is a no-op
   else render();
 }
 
@@ -79,13 +83,11 @@ function runPostDue() {
   void postDue(postedDay);
 }
 
-// shortcut: M1 plan Task 4 moves this into auth signOut(); phase-1 signOut() leaves boot.sub set (WF-07, OP-M7-12).
-export function signOutAll(): void {
-  sync.stop();
-  local.close();
-  local.clearBootSub();
-  signOut();
-  go('#login');
+// Start syncing the open account: post due fixed costs now and again after the first merge (M4-LLD §4.5).
+export function startSync(): void {
+  runPostDue();
+  sync.start(); // pull meta + current year (+ previous year in January)
+  const off = local.on('change', (src) => { if (src === 'sync') { off(); runPostDue(); } });
 }
 
 export async function boot(): Promise<void> {
@@ -102,14 +104,14 @@ export async function boot(): Promise<void> {
     if (document.visibilityState === 'visible' && localToday() !== postedDay) { runPostDue(); render(); } // new day: refresh `today` even if nothing posts
   });
   if (!b.sub) return render();
+  void initAuth().catch(() => {}); // a later tap on the chip must find Google already loaded (user gesture)
   await local.open(b.sub);
-  runPostDue();
   render();
-  sync.start(); // pull meta + current year (+ previous year in January)
-  const off = local.on('change', (src) => { if (src === 'sync') { off(); runPostDue(); } });
+  startSync();
 }
 
 if (import.meta.env.MODE !== 'test') {
   mount(App, { target: document.getElementById('app')! });
+  flushSync(); // App subscribes to render() in an effect: run it first, or a signed-out open on #login stays blank
   void boot();
 }

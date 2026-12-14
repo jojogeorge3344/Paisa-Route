@@ -1,5 +1,6 @@
 // E2E-10 smoke (sign in, sign out) with Google faked at the network layer.
 import { test, expect } from '@playwright/test';
+import { fakeDrive } from './seed.ts';
 
 const FAKE_GIS = `window.google = { accounts: { oauth2: {
   initTokenClient: (cfg) => ({ requestAccessToken: () => cfg.callback({ access_token: 't', expires_in: 3600 }) }),
@@ -7,6 +8,7 @@ const FAKE_GIS = `window.google = { accounts: { oauth2: {
 } } };`;
 
 test.beforeEach(async ({ page }) => {
+  await fakeDrive(page).install(); // sign-in checks Drive for existing data
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_GIS }));
   await page.route('https://www.googleapis.com/oauth2/v3/userinfo', (r) =>
     r.fulfill({ json: { sub: '1', email: 'tester@example.com', name: 'Tester' } }));

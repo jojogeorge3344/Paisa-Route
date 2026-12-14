@@ -300,3 +300,64 @@ describe('read API and sync helpers', () => {
     expect(await local.outboxFiles()).toEqual([]);
   });
 });
+
+describe('quick meta writes (TC-M6-118)', () => {
+  beforeEach(async () => { await local.open('A'); });
+  const cat = { id: 'c-x', name: 'X', typeId: 't-exp', updatedAt: 0, deviceId: '', deleted: false };
+  const remote = { ...cat, id: 'c-r', updatedAt: 5, deviceId: 'd-x' };
+  const reopen = async () => { local.close(); await local.open('A'); };
+  const check = async (assert: () => void) => { assert(); await reopen(); assert(); };
+
+  it('TC-M6-118 writes fired before the previous commit all survive', async () => {
+    await Promise.all([local.putPrefs({ theme: 'dark' }), local.putPrefs({ currency: '$' }), local.putProfile({ name: 'A' }),
+      local.putRecord('categories', cat), local.putMany({ types: [{ ...cat, id: 't-x', kind: 'expense' }] }), local.putPrefs({ miniSidebar: true })]);
+    await check(() => {
+      const m = local.getMeta()!;
+      expect(m.prefs).toMatchObject({ theme: 'dark', currency: '$', miniSidebar: true });
+      expect(m.profile!.name).toBe('A');
+      expect([m.categories[0].id, m.types[0].id]).toEqual(['c-x', 't-x']);
+    });
+  });
+
+  it('TC-M6-118 a sync merge and a local write in flight together keep both', async () => {
+    const merged = { schema: 1, types: [], categories: [remote], fixed: [], budgets: [] };
+    await Promise.all([local.putPrefs({ theme: 'dark' }), local.applyMerged('paisaflow-meta.json', merged), local.putRecord('categories', cat)]);
+    await check(() => {
+      expect(local.getMeta()!.prefs!.theme).toBe('dark');
+      expect(local.getMeta()!.categories.map((c) => c.id).sort()).toEqual(['c-r', 'c-x']);
+    });
+  });
+
+  it('TC-M6-118 a write made during a merge is stamped above the merged record', async () => {
+    const prefs = { theme: 'light' as const, updatedAt: NOW + 5000, deviceId: 'd-x' };
+    await Promise.all([local.applyMerged('paisaflow-meta.json', { schema: 1, types: [], categories: [], fixed: [], budgets: [], prefs }),
+      local.putPrefs({ theme: 'dark' })]);
+    expect(local.getMeta()!.prefs!.updatedAt).toBeGreaterThan(prefs.updatedAt);
+  });
+
+  it('TC-M6-118 a failed write rejects alone and leaves no trace in the next one', async () => {
+    const bad = local.putPrefs({ currency: '$', bad: () => 1 } as never);
+    const good = local.putPrefs({ theme: 'dark' });
+    await expect(bad).rejects.toMatchObject({ name: 'DataCloneError' });
+    await good;
+    await check(() => {
+      expect(local.getMeta()!.prefs!.theme).toBe('dark');
+      expect(local.getMeta()!.prefs).not.toHaveProperty('currency');
+    });
+  });
+
+  it('TC-M6-118 writes started before close() land in their own account', async () => {
+    const done = Promise.all([local.putPrefs({ theme: 'dark' }), local.putPrefs({ currency: '$' })]);
+    local.close();
+    await local.open('B');
+    await done;
+    await local.open('B');
+    expect((await new Promise<unknown>((res) => {
+      const r = indexedDB.open('paisaflow-B');
+      r.onsuccess = () => { const g = r.result.transaction('meta').objectStore('meta').get('meta'); g.onsuccess = () => { r.result.close(); res(g.result); }; };
+    }))).toBeUndefined();
+    local.close();
+    await local.open('A');
+    expect(local.getMeta()!.prefs).toMatchObject({ theme: 'dark', currency: '$' });
+  });
+});

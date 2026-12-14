@@ -1,5 +1,5 @@
 // i18n dictionary (ADR-019, M7-LLD §7.1). Rows [en, ml, hi, kn, ta, de]; English is the key.
-// Rows copied verbatim from Design/PaisaFlow-mockup.html (array R), minus the mockup's email/password and demo rows
+// Rows copied verbatim from Design/PaisaFlow-mockup.html (array R), minus the mockup's e-mail sign-in and demo rows
 // (OP-M1-1: the build must not contain them); new keys at the end are English only
 // until translated (D-01, Translation backlog in Docs/Development-Plan/Decisions.md).
 const R: string[][] = [
@@ -630,6 +630,15 @@ const R: string[][] = [
 ["Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first."],
 ["Could not delete your Google Drive copy. Check your connection and try again."],
 ["Try again"],
+// --- M1 auth and onboarding (English only until translated, D-01)
+["Choose {email} to back up this account's data."],
+["Sign-in was cancelled."],
+["Allow pop-ups for PaisaFlow, then try again."],
+["You're offline. Connect to the internet to sign in."],
+["PaisaFlow needs its own folder in your Google Drive to save your data. Sign in again and allow access."],
+["Couldn't reach Google. Check your connection and try again."],
+["Google sign-in didn't load. Check your connection and reload."],
+["Couldn't reach Google Drive to check for your data. Check your connection and try again."],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

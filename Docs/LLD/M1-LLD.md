@@ -54,11 +54,12 @@
 ### 3.1 `auth/google.ts`
 
 #### `initAuth() → Promise<void>`
-Wait for the GIS script (`google.accounts.oauth2`). Create one token client:
+Wait for the GIS script (`google.accounts.oauth2`); GIS_LOAD if it does not appear. No token client is created here: `request(opts)` creates one per token request and calls `requestAccessToken(opts)` in the same tick, so a tap keeps its user gesture:
 ```text
-client = google.accounts.oauth2.initTokenClient({
+google.accounts.oauth2.initTokenClient({
   client_id: GOOGLE_CLIENT_ID, scope: SCOPES, prompt: "select_account",
-  callback: resolve pending request, error_callback: reject pending request })
+  callback: resolve this request, error_callback: resolve this request with { error: type }
+}).requestAccessToken(opts)
 ```
 Until it resolves, the S1 button is disabled (it still reads "Sign in with Google").
 
@@ -74,6 +75,8 @@ state.user = { sub, email, name, picture }; state.state = "ready"
 return state.user
 ```
 Error mapping: `popup_closed`, `access_denied` → **CANCELLED**; `popup_failed_to_open` → **POPUP_BLOCKED**; userinfo network error → **NETWORK**.
+
+One GIS token client is created per request, so a late reply to a superseded request (a newer tap, or sign-out) cannot settle a newer one. A superseded request resolves to no token, stores nothing and changes no state (a superseded `signIn` rejects CANCELLED).
 
 #### `ensureToken({ interactive = false } = {}) → Promise<string | null>` (DP §4.3)
 ```text
@@ -176,8 +179,9 @@ if meta:                                                    // same device, or a
   return
 show "Restoring your data…"
 try: r = await sync.restore()                               // 15 s timeout; Drive list, then meta + every year file
-catch: show error DRIVE_UNREACHABLE + "Try again" (re-runs startSession, no new pop-up); return   // restore rejects on any Drive error, never {found:false}
-if r.found:
+catch: if no local meta: show error DRIVE_UNREACHABLE + "Try again" (re-runs startSession, no new pop-up); return   // restore rejects on any Drive error, never {found:false}
+       else: route as for r.found (meta is already in, §5)
+if r.found (or timed out / failed with meta in):
   meta = local.getMeta()
   local.setBoot({ sub: user.sub }); applyPrefs(meta.prefs); go("#dashboard"); sync.start()
 else:
@@ -238,6 +242,8 @@ Same validation; `putProfile({ ...profile, name, job, phoneCc, phone })` (income
 | | OFFLINE (*proposed*) | "You're offline. Connect to the internet to sign in." |
 | | NO_DRIVE_SCOPE (*proposed*) | "PaisaFlow needs its own folder in your Google Drive to save your data. Sign in again and allow access." |
 | | DRIVE_UNREACHABLE (*proposed*) + "Try again" button | "Couldn't reach Google Drive to check for your data. Check your connection and try again." |
+| | NETWORK (*proposed*, D-35) | "Couldn't reach Google. Check your connection and try again." |
+| | GIS_LOAD (*proposed*, D-35) | "Google sign-in didn't load. Check your connection and reload." |
 | Removed (OP-M1-1) | Email field, password, "Keep me signed in on this device", "Forgot password?", create account, reset code, demo box, sample users | — |
 
 ### 4.2 S2 Your details (`#welcome`, edit mode `#settings/details`)

@@ -1,6 +1,7 @@
 <!-- M7 app root (M7-LLD §3.4): route lives in $state; main.ts render() notifies through onRender. -->
 <script lang="ts">
   import Login from './views/Login.svelte';
+  import Onboarding from './views/Onboarding.svelte';
   import Shell from './ui/Shell.svelte';
   import Placeholder from './ui/Placeholder.svelte';
   import Budget from './views/Budget.svelte';
@@ -11,7 +12,7 @@
   import Types from './views/settings/Types.svelte';
   import Prefs from './views/settings/Prefs.svelte';
   import Toast from './ui/Toast.svelte';
-  import { currentRoute, onRender, render } from './main.ts';
+  import { currentRoute, onRender } from './main.ts';
   import { getMeta } from './store/local.ts';
   import { getLang } from './i18n/translate.ts';
   import { onboardingStep } from './domain/onboarding.ts';
@@ -28,7 +29,9 @@
 {#if v}
   {#key look}
     {#if route === '#login'}
-      <div class="center"><Login onSignedIn={() => render()} /></div>
+      <Login />
+    {:else if base === '#welcome' || base === '#welcome/income'}
+      <div class="center">{#key base}<Onboarding />{/key}</div>
     {:else if onboarded}
       <Shell {route} {meta}>
         {#if base === '#budget'}<Budget {route} {meta} />
@@ -38,6 +41,7 @@
         {:else if base === '#settings/types'}<Types {meta} />
         {:else if base === '#settings/prefs'}<Prefs {meta} />
         {:else if base === '#settings/lang'}<Lang />
+        {:else if base === '#settings/details'}<Onboarding edit />
         {:else}<Placeholder {route} />{/if}
       </Shell>
     {:else}

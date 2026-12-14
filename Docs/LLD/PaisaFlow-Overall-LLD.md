@@ -119,7 +119,7 @@ Loan status is stored as `open` or `settled`. Screens show **Pending**, **Overdu
 | `#settings/fixed`, `/categories`, `/types`, `/prefs`, `/lang` | S8–S12 | `views/settings/*.svelte` (M6) |
 | `#settings/details` | S2 in edit mode | `views/Onboarding.svelte` (M1) |
 
-`main.ts` `guard(route, meta)` sends signed-out users to `#login`, then uses M1 `onboardingStep(meta)` to send unfinished users to S2 or S3, and everyone else to the requested route (default `#dashboard`).
+`main.ts` `guard(route, meta)` sends signed-out users (no boot `sub`, and not the `pendingSub()` user) to `#login`, then uses M1 `onboardingStep(meta)` to send unfinished users to S2 or S3, and everyone else to the requested route (default `#dashboard`).
 
 ## 7. Cross-module contracts
 
@@ -142,7 +142,10 @@ flowchart LR
 |---|---|---|---|
 | M1 `auth/google.ts` | `ensureToken({interactive})` | M7 sync, M6 backup | Resolves an access token, or `null` when none can be had (never rejects; M1-LLD §3.1); token kept in memory only |
 | M1 `auth/google.ts` | `invalidateToken()` | M7 sync | Drops the cached token after a Drive 401 so the next `ensureToken` asks again |
-| M1 `auth/google.ts` | `signIn()`, `signOut()`, `authState()` | M7 `main.ts`, M6 delete my data | ADR-006 |
+| M1 `auth/google.ts` | `signIn()`, `signOut(): Promise<void>`, `authState(): { user, state }` | M7 `main.ts`, `ui/Shell.svelte`, M6 delete my data | ADR-006; `state` is `signedOut`, `ready` or `needsTap`; `signOut` flushes the outbox for at most 3 s |
+| M1 `auth/google.ts` | `renewInteractive(): Promise<string \| null>` | `ensureToken({interactive:true})` | Call inside a tap; requests the token before any await |
+| M1 `auth/google.ts` | `onAuthState(fn) → unsubscribe` | M7 `ui/SyncChip.svelte` | Calls `fn({ user, state, error? })` at once and on every change; `error: 'WRONG_ACCOUNT'` (D-36) |
+| M1 `views/Login.svelte` | `startSession(user)`, `pendingSub()` | S1, M7 `guard` | `pendingSub` is the account Drive confirmed as new (S2 before any boot `sub`) |
 | M1 `auth/google.ts` | `revoke(): Promise<void>` | M6 delete my data | GIS `oauth2.revoke` on the in-memory token, then drops it; never rejects; no-op without a token (ADR-006) |
 | M1 `domain/onboarding.ts` | `onboardingStep(meta)` | M7 `guard` | Returns `details`, `income` or `done` |
 | M3 `domain/budget.ts` | `budgetFor(meta, entries, ym)`, `fixedFor(meta, ym)` | M2, M5, M6 | Pure; plan with `limits`, `salary`, `flexible` |
@@ -163,7 +166,8 @@ flowchart LR
 | M7 `store/local.ts` | `knownYears()`, `dataVersion()` | M2, M5 | Years on device or in Drive; change counter for caches |
 | M7 `store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `destroy` | M1, M6 | ADR-007 |
 | M7 `store/sync.ts` | `restore()`, `start()`, `now({interactive})` | M1, M6 | `restore` rejects on any Drive error; `{found:false}` only after a successful list |
-| M7 `store/sync.ts` | `stop(): Promise<void>` | M6 delete my data, M7 `main.ts` | Timers and listeners off at once; resolves after the run in flight settles (errors swallowed); no further files are synced (ADR-017 step 3) |
+| M7 `main.ts` | `startSync(): void` | `boot()`, M1 `startSession` and S2 Continue | `postDue`, `sync.start()`, `postDue` once more after the first merge |
+| M7 `store/sync.ts` | `stop(): Promise<void>` | M6 delete my data, M7 `main.ts` | Timers and listeners off at once; resolves after the run in flight settles (errors swallowed); no further files are synced (ADR-017 step 3); the next run does not wait for it, and a run never writes into another account's database |
 | M7 `store/sync.ts` | `ensureYears(years)` | M2, M5, M6 | Resolves `{ ok, missing, reason }`; never throws |
 | M7 `store/sync.ts` | `removeAll({interactive?})` | M6 delete my data | Deletes every file in `appDataFolder` (404 = removed); rejects with `DriveError` on any other failure |
 | M7 `store/sync.ts` | `mergeFile`, `applyMerged` (local) | M6 restore from file | Merge without restamping (ADR-016, ADR-018) |

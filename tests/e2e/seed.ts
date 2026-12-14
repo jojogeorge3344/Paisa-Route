@@ -1,12 +1,20 @@
 // Shared E2E harness (D-28): Google sign-in and Drive faked with page.route (ADR-022); never real Google.
 import type { Page, Route } from '@playwright/test';
 
-// GIS fake: "ok" answers every token request; "failFirst" fails the first (silent) one, as a blocked pop-up does.
-export function gisScript(mode: 'ok' | 'failFirst') {
-  return `window.google = { accounts: { oauth2: {
-    initTokenClient: (cfg) => { let n = 0; return { requestAccessToken: () => cfg.callback(
-      ${mode === 'failFirst'} && n++ === 0 ? { error: 'popup_failed_to_open' } : { access_token: 't', expires_in: 3600 }) }; },
-    hasGrantedAllScopes: () => true,
+// GIS fake: "ok" answers every token request; "failFirst" fails the first silent one, as a blocked pop-up does.
+// errorType → error_callback; granted: false → Drive box unticked; silentFailures: how many prompt '' requests fail.
+// Each request's options are recorded in window.__tokenRequests.
+export interface Gis { errorType?: string; granted?: boolean; silentFailures?: number; token?: string }
+export function gisScript(mode: 'ok' | 'failFirst', o: Gis = {}) {
+  return `let n = 0; window.__tokenRequests = []; window.google = { accounts: { oauth2: {
+    initTokenClient: (cfg) => ({ requestAccessToken: (opts) => {
+      window.__tokenRequests.push(opts);
+      const type = ${JSON.stringify(o.errorType ?? '')};
+      if (type) return cfg.error_callback({ type });
+      if (opts?.prompt === '' && n++ < ${o.silentFailures ?? (mode === 'failFirst' ? 1 : 0)}) return cfg.callback({ error: 'popup_failed_to_open' });
+      cfg.callback({ access_token: '${o.token ?? 't'}', expires_in: 3600 });
+    } }),
+    hasGrantedAllScopes: () => ${o.granted ?? true},
     revoke: (tok, done) => { (window.__revoked ??= []).push(tok); done(); },
   } } };`;
 }
@@ -40,8 +48,22 @@ export function fakeDrive(page: Page, seed: Record<string, unknown> = {}, files:
   return { files, calls, install: () => page.route('https://www.googleapis.com/drive/**', handler).then(() => page.route('https://www.googleapis.com/upload/**', handler)) };
 }
 
-export const signedIn = (page: Page, lang = 'en') =>
-  page.addInitScript((l) => { if (!localStorage.getItem('paisaflow-boot')) localStorage.setItem('paisaflow-boot', JSON.stringify({ sub: '1', lang: l, theme: 'light' })); }, lang);
+// Silent token renewal checks the account through userinfo (M1 D4).
+export const fakeUserinfo = (page: Page, user: object = { sub: '1', email: 'tester@example.com', name: 'Tester One' }) =>
+  page.route('https://www.googleapis.com/oauth2/v3/userinfo', (r) => r.fulfill({ json: user }));
+
+export const signedIn = (page: Page, lang = 'en') => fakeUserinfo(page).then(() =>
+  page.addInitScript((l) => { if (!localStorage.getItem('paisaflow-boot')) localStorage.setItem('paisaflow-boot', JSON.stringify({ sub: '1', lang: l, theme: 'light' })); }, lang));
+
+// Signed-out device with Google and an empty (or seeded) fake Drive: the M1 journeys start on S1.
+export const NEW_USER = { sub: '1098', email: 'akhil@gmail.com', name: 'Akhil  Raj ' };
+export async function fakeGoogle(page: Page, o: { gis?: Gis; user?: object; drive?: Record<string, unknown> } = {}) {
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: gisScript('ok', o.gis) }));
+  await fakeUserinfo(page, o.user ?? NEW_USER);
+  const drive = fakeDrive(page, o.drive);
+  await drive.install();
+  return drive;
+}
 
 export const ONBOARDED_PROFILE = { name: 'Tester One', email: 'tester@example.com', job: 'Salaried employee', phoneCc: '+91', phone: '9876543210',
   monthlyIncome: 50000, onboardedAt: '2026-12-13T10:00:00Z', updatedAt: 5, deviceId: 'd-x' };
@@ -53,7 +75,6 @@ export const ONBOARDED_PROFILE = { name: 'Tester One', email: 'tester@example.co
 export interface SeedOpts { driveFiles?: Record<string, unknown>; files?: DriveFiles; withSeeds?: boolean }
 export async function seed(page: Page, meta: object, entriesByYear: Record<number, object[]> = {}, hash = '#dashboard', opts: SeedOpts = {}) {
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: gisScript('ok') }));
-  await page.route('https://www.googleapis.com/oauth2/v3/userinfo', (r) => r.fulfill({ json: { sub: '1', email: 'tester@example.com' } }));
   const drive = fakeDrive(page, opts.driveFiles, opts.files);
   await drive.install();
   await signedIn(page);

@@ -1,5 +1,6 @@
 // M7 local store (M7-LLD §4): the only writer (L4). IndexedDB `paisaflow-<sub>` + memory copies.
 // Every write: stamp → one readwrite transaction (data, device, outbox) → memory → emit 'change'.
+// Meta is read, changed and put inside that transaction, never built from the memory copy (it lags the commit).
 import { META_FILE, SCHEMA, entriesFile, yearOfFile } from '../config.ts';
 import { mergeOne, type MetaFile, type EntriesFile } from './sync.ts';
 
@@ -174,31 +175,51 @@ function queueIn(t: IDBTransaction, file: string) {
   t.objectStore('outbox').put({ file, seq });
 }
 
-async function writeMeta(next: Meta) {
-  await tx(['meta', 'device', 'outbox'], (t) => {
-    t.objectStore('meta').put(next, 'meta');
+// Read-modify-write of meta in one transaction. IndexedDB runs overlapping readwrite transactions in the order
+// they were created, so each writer builds on the last committed meta and an aborted one leaves no trace.
+// `change` returns null to leave meta alone; `rest` queues the transaction's other puts.
+async function metaTx(stores: string[], change: (cur: Meta) => Meta | null, rest: (t: IDBTransaction) => void): Promise<Meta | null> {
+  let next: Meta | null = null;
+  let failed: unknown;
+  await tx(['meta', ...stores], (t) => {
+    rest(t);
+    const s = t.objectStore('meta');
+    const get = s.get('meta');
+    get.onsuccess = () => {
+      try {
+        next = change((get.result as Meta | undefined) ?? emptyMeta());
+        if (next) s.put(next, 'meta');
+      } catch (e) { // e.g. a value IndexedDB cannot clone: nothing in this transaction may commit
+        failed = e;
+        t.abort();
+      }
+    };
+  }).catch((e) => { throw failed ?? e; });
+  if (next) meta = next;
+  return next;
+}
+
+async function writeMeta(change: (cur: Meta) => Meta) {
+  await metaTx(['device', 'outbox'], change, (t) => {
     t.objectStore('device').put(device, 'device');
     queueIn(t, META_FILE);
   });
-  meta = next;
   emit('change');
 }
 
 export const putProfile = (patch: Partial<Profile>) => {
-  const m = meta ?? emptyMeta();
-  return writeMeta({ ...m, profile: stamp({ ...m.profile, ...patch }) });
+  const s = stamp(patch);
+  return writeMeta((m) => ({ ...m, profile: { ...m.profile, ...s } }));
 };
 
 export const putPrefs = (patch: Partial<Prefs>) => {
-  const m = meta ?? emptyMeta();
-  return writeMeta({ ...m, prefs: stamp({ ...m.prefs, ...patch }) });
+  const s = stamp(patch);
+  return writeMeta((m) => ({ ...m, prefs: { ...m.prefs, ...s } }));
 };
 
 export function putRecord<L extends MetaList>(list: L, rec: Meta[L][number]): Promise<void> {
-  const m = meta ?? emptyMeta();
   const s = stamp(rec);
-  const arr = (m[list] as Rec[]).filter((r) => r.id !== s.id);
-  return writeMeta({ ...m, [list]: [...arr, s] });
+  return writeMeta((m) => ({ ...m, [list]: [...(m[list] as Rec[]).filter((r) => r.id !== s.id), s] }));
 }
 
 async function writeEntries(recs: Entry[]) {
@@ -215,23 +236,23 @@ export const putEntry = (rec: Entry) => writeEntries([stamp(rec)]);
 
 // M6 cascades (M6-LLD §5.2, §6): meta records and entries stamped and queued in one transaction, one change event.
 export async function putMany(recs: { [L in MetaList]?: Meta[L][number][] }, es: Entry[] = []): Promise<void> {
-  const m = meta ?? emptyMeta();
-  let next: Meta | null = null;
-  for (const k of LISTS) {
-    const add = (recs[k] ?? []).map((r) => stamp(r as Rec));
-    if (!add.length) continue;
-    const ids = new Set(add.map((r) => r.id));
-    next = { ...(next ?? m), [k]: [...((next ?? m)[k] as Rec[]).filter((r) => !ids.has(r.id)), ...add] };
-  }
+  const adds = LISTS.map((k) => [k, (recs[k] ?? []).map((r) => stamp(r as Rec))] as const).filter(([, add]) => add.length);
   const ents = es.map(stamp);
-  await tx(['meta', 'entries', 'device', 'outbox'], (t) => {
+  const change = (m: Meta) => {
+    if (!adds.length) return null;
+    const next: Meta = { ...m };
+    for (const [k, add] of adds) {
+      const ids = new Set(add.map((r) => r.id));
+      (next[k] as Rec[]) = [...(next[k] as Rec[]).filter((r) => !ids.has(r.id)), ...add];
+    }
+    return next;
+  };
+  await metaTx(['entries', 'device', 'outbox'], change, (t) => {
     for (const r of ents) t.objectStore('entries').put(r);
-    if (next) t.objectStore('meta').put(next, 'meta');
     t.objectStore('device').put(device, 'device');
-    if (next) queueIn(t, META_FILE);
+    if (adds.length) queueIn(t, META_FILE);
     for (const f of new Set(ents.map(fileOf))) queueIn(t, f);
   });
-  if (next) meta = next;
   for (const r of ents) entries.set(r.id, r);
   emit('change');
 }
@@ -309,42 +330,39 @@ export function fileSnapshot(name: string): MetaFile | EntriesFile | null {
 // Writes only records where the incoming one wins against the *current* stored record (TC-M7-028).
 // Never stamps, never queues: callers that need an upload call queue(name) themselves.
 export async function applyMerged(name: string, merged: MetaFile | EntriesFile): Promise<void> {
-  let maxT = 0;
-  const seen = (r: { updatedAt?: number } | null | undefined) => { maxT = Math.max(maxT, r?.updatedAt ?? 0); };
-  let next: Meta | null = null;
+  const incoming: ({ updatedAt?: number } | undefined)[] = 'entries' in merged ? merged.entries
+    : [merged.profile, merged.prefs, ...LISTS.flatMap((k) => (merged[k] ?? []) as Rec[])];
+  const d = getDevice();
+  // Before the await: a write made while this one is in flight must be stamped above what it merges over.
+  d.lastSeen = incoming.reduce((max, r) => Math.max(max, r?.updatedAt ?? 0), d.lastSeen);
   const put: Entry[] = [];
   if ('entries' in merged) {
     for (const r of merged.entries) {
-      seen(r);
       const cur = entries.get(r.id);
       if (mergeOne(cur, r) !== cur) put.push(r);
     }
-  } else {
-    const m: Meta = { ...(meta ?? emptyMeta()) };
+  }
+  const change = (cur: Meta) => {
+    if ('entries' in merged) return null;
+    const m: Meta = { ...cur };
     let wrote = false;
     for (const k of ['profile', 'prefs'] as const) {
-      seen(merged[k]);
       if (merged[k] && mergeOne(m[k], merged[k]) !== m[k]) { (m[k] as unknown) = merged[k]; wrote = true; }
     }
     for (const k of LISTS) {
       const list = [...m[k]] as Rec[];
       for (const r of (merged[k] ?? []) as Rec[]) {
-        seen(r);
         const i = list.findIndex((x) => x.id === r.id);
         if (mergeOne(list[i], r) !== list[i]) { if (i < 0) list.push(r); else list[i] = r; wrote = true; }
       }
       (m[k] as Rec[]) = list;
     }
-    if (wrote) next = m;
-  }
-  const d = { ...getDevice(), lastSeen: Math.max(getDevice().lastSeen, maxT) };
-  await tx(['meta', 'entries', 'device'], (t) => {
-    if (next) t.objectStore('meta').put(next, 'meta');
+    return wrote ? m : null;
+  };
+  const next = await metaTx(['entries', 'device'], change, (t) => {
     for (const r of put) t.objectStore('entries').put(r);
     t.objectStore('device').put(d, 'device');
   });
-  if (device) device.lastSeen = Math.max(device.lastSeen, d.lastSeen);
-  if (next) meta = next;
   for (const r of put) entries.set(r.id, r);
   if (next || put.length) emit('change', 'sync');
 }

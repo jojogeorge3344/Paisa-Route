@@ -494,3 +494,78 @@ describe('restore, ensureYears, removeAll', () => {
     await expect(sync.removeAll()).rejects.toMatchObject({ status: 500 });
   });
 });
+
+// M1 D12: the 3 s sign-out cap lets a run outlive its account.
+describe('a run of the previous account', () => {
+  // One fake appDataFolder per account, picked by the bearer token; account 1's first request is held.
+  async function switchSetup(answer: 'data' | 401) {
+    const a = fakeDrive(), b = fakeDrive();
+    a.put(META, { schema: 1, types: [], categories: [], fixed: [], budgets: [], profile: { ...onboarded, updatedAt: 5, deviceId: 'd-a' } }, 'a-meta');
+    a.put(E26, { schema: 1, year: 2026, entries: [ent('e-a', '2026-12-05', { updatedAt: 5, deviceId: 'd-a' })] }, 'a-e26');
+    b.put(E26, { schema: 1, year: 2026, entries: [ent('e-b', '2026-12-06', { updatedAt: 5, deviceId: 'd-b' })] }, 'b-e26');
+    const sent: { token: string; url: string }[] = [];
+    let release = () => {};
+    let hold = true;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+      const tok = new Headers(init.headers).get('Authorization')!.slice(7);
+      sent.push({ token: tok, url: String(url) });
+      if (hold && String(url).includes('a-meta')) {
+        hold = false;
+        await new Promise<void>((r) => { release = r; });
+        if (answer === 401) return new Response('{}', { status: 401 });
+      }
+      return (tok === 'tok' ? a : b).fetch(url, init);
+    }));
+    const { local, sync } = await device('1');
+    const first = sync.now();
+    await vi.waitFor(() => expect(hold).toBe(false));
+    void sync.stop();
+    local.close();
+    await local.open('2');
+    auth.ensureToken.mockResolvedValue('tok2');
+    await sync.now(); // does not wait for account 1's held request
+    expect(local.getEntry('e-b')).toBeDefined();
+    expect(sync.status().state).toBe('saved');
+    const before = sent.length;
+    release();
+    await first;
+    return { a, b, local, sync, sent, before };
+  }
+
+  it('TC-M1-112 syncs no further file, starts no run and writes nothing into the next account', async () => {
+    const { b, local, sync, sent, before } = await switchSetup('data');
+    expect(sent.length).toBe(before);
+    expect(local.getEntry('e-a')).toBeUndefined();
+    expect(local.getMeta()?.profile).toBeUndefined();
+    expect(JSON.stringify([...b.files.values()])).not.toContain('e-a');
+    expect(sync.status().state).toBe('saved');
+  });
+
+  it('TC-M1-112 a late 401 never sends an old request with the new account\'s token', async () => {
+    const { sent, before, sync } = await switchSetup(401);
+    expect(sent.length).toBe(before);
+    expect(sent.filter((c) => c.token === 'tok2' && c.url.includes('a-'))).toEqual([]);
+    expect(auth.invalidateToken).not.toHaveBeenCalled();
+    expect(sync.status().state).toBe('saved');
+  });
+
+  it('TC-M1-112 a restore that outlives sign-out does not set the chip to Saved', async () => {
+    drive.put(META, metaFile());
+    const year = drive.put(E26, efile(2026));
+    let release: (() => void) | undefined;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes(`${year}?alt=media`)) await new Promise<void>((r) => { release = r; });
+      return drive.fetch(url, init);
+    }));
+    const { local, sync } = await device('1');
+    const restoring = sync.restore();
+    await vi.waitFor(() => expect(release).toBeDefined());
+    local.close();
+    await local.open('2');
+    const seen = vi.fn();
+    sync.on('status', seen);
+    release!();
+    await restoring;
+    expect(seen).not.toHaveBeenCalled();
+  });
+});
