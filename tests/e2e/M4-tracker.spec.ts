@@ -27,6 +27,8 @@ async function openTracker(page: Page, entries: object[] = [], meta: object = ME
   await expect(page.getByRole('heading', { name: 'Financial Tracker' })).toBeVisible();
   return drive;
 }
+// Drive unreachable: else a sync (boot pull or 3 s debounce) uploads the write and empties the outbox before it is read.
+const offDrive = (page: Page) => page.route('https://www.googleapis.com/{drive,upload}/**', (r) => r.abort());
 const form = (page: Page) => page.locator('#entryForm');
 const total = (page: Page, label: string) => page.locator(`[data-total="${label}"] .v`);
 const row = (page: Page, id: string) => page.locator(`.er[data-id="${id}"]`);
@@ -56,6 +58,7 @@ const add = (page: Page) => form(page).getByRole('button', { name: 'Add entry' }
 test('TC-M4-101 TC-M4-P01 add expense', async ({ page }) => {
   await openTracker(page);
   await page.locator('.cal').getByRole('button', { name: '10', exact: true }).click();
+  await offDrive(page);
   await fill(page, { cat: 'c-food', amount: '450', note: ' Dinner ' });
   await add(page);
   await expect(toastText(page, 'Entry added')).toBeVisible();
@@ -232,6 +235,7 @@ test('month arrows while editing keep the entry date', async ({ page }) => {
 test('TC-M4-104 TC-M4-P06 edit into next year moves the entry', async ({ page }) => {
   await openTracker(page, [ent({ id: 'e-dec30', date: '2026-12-30', amount: 800 })]);
   await row(page, 'e-dec30').getByRole('button', { name: 'Edit entry' }).click();
+  await offDrive(page);
   await fill(page, { date: '2027-01-02' });
   await form(page).getByRole('button', { name: 'Save changes' }).click();
   await expect(toastText(page, 'Entry updated')).toBeVisible();
