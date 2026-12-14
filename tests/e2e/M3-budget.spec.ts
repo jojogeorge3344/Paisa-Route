@@ -127,7 +127,7 @@ test('TC-M3-N06 TC-M3-104 changing month discards unsaved edits', async ({ page 
 });
 
 const LOCAL = '/src/store/local.ts';
-test('TC-M3-101 text-box month input (Firefox, desktop Safari) takes only YYYY-MM', async ({ page }) => {
+test('M3-LLD §4 Month picker: text-box input (Firefox, desktop Safari) takes only YYYY-MM', async ({ page }) => {
   await openBudget(page);
   const month = page.locator('input[type="month"]');
   await month.evaluate((el) => ((el as HTMLInputElement).type = 'text'));
