@@ -28,7 +28,7 @@
   import { localToday } from '../domain/fixed.ts';
   import { catLabel } from '../domain/settings.ts';
   import { t, money, ymLabel, dLabel, names } from '../i18n/translate.ts';
-  import { dataVersion, entriesBetween, getDevice, getEntry, knownYears, putEntry, putRecord, type Meta } from '../store/local.ts';
+  import { dataVersion, entriesBetween, getDevice, getEntry, getMeta, knownYears, putEntry, putRecord, type Meta } from '../store/local.ts';
   import { ensureYears, on } from '../store/sync.ts';
   import { onRender } from '../main.ts';
   import { ic, toast } from '../ui/ui.ts';
@@ -57,14 +57,16 @@
       all: entriesBetween('0000-01-01', '9999-12-31').map(normaliseStatus) };
   };
   let data = $state.raw(read());
+  // Sign-out closes the database while this view is still mounted; meta is null from then on.
+  const reread = () => { if (getMeta()) data = read(); };
   let busy = $state(false); // sample load: ~200 writes, recompute once at the end
   $effect(() => onRender(() => {
-    if (busy) return;
+    if (busy || !getMeta()) return;
     data = read();
     loadYears();
   }));
   // A pull that brings nothing new emits no change, only the status (lastSync is not reactive).
-  $effect(() => on('status', (st) => { if (st.state === 'saved' && !busy && !data.loaded.length) data = read(); }));
+  $effect(() => on('status', (st) => { if (st.state === 'saved' && !busy && !data.loaded.length) reread(); }));
 
   const m = $derived<Meta>(meta ?? { types: [], categories: [], fixed: [], budgets: [] });
   const nf = $derived(normFilter(s.f, data.today, m));
@@ -111,7 +113,7 @@
   // Re-read when a request brought data in: a sync 'change' may be deferred while an input has focus, or absent.
   $effect(() => {
     void s.done;
-    untrack(() => { if (dataVersion() !== data.version) data = read(); });
+    untrack(() => { if (dataVersion() !== data.version) reread(); });
   });
 
   // §4.3 (DSH-08): re-check, then per-record writes; what was written before a failure stays.
@@ -129,7 +131,7 @@
       toast("Couldn't save. Try again.");
     }
     busy = false;
-    data = read();
+    reread();
   }
 
   const monthName = (ym: string) => `${names().mon[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;

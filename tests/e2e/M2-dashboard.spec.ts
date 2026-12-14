@@ -89,3 +89,15 @@ test('Safe rendering: a name with markup stays text (ADR-020)', async ({ page })
   await expect(page.locator('[data-loans="receivable"]')).toContainText('<b>Ravi</b>');
   await expect(page.locator('b', { hasText: /^Ravi$/ })).toHaveCount(0);
 });
+
+test('sign out from the dashboard: no uncaught error, the login heading takes focus', async ({ page }, info) => {
+  await open(page, DEC());
+  await expect(kpi(page, 'Income')).toHaveText('₹50,000');
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.locator('.side').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/#login$/);
+  await expect(page.locator('h1')).toBeFocused();
+  expect(errors).toEqual([]);
+});

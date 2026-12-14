@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   fileIds: {} as Record<string, string>, lastSync: {} as Record<string, number>, status: new Set<(s: { state: string }) => void>(),
 }));
 const local = vi.hoisted(() => ({
-  entriesBetween: vi.fn(() => [...h.entries]), knownYears: vi.fn(() => [...h.known]), getMeta: vi.fn(() => null),
+  entriesBetween: vi.fn(() => [...h.entries]), knownYears: vi.fn(() => [...h.known]), getMeta: vi.fn(() => ({})), // non-null: the store is open
   getDevice: vi.fn(() => ({ sub: 's' + h.sub, fileIds: h.fileIds, lastSync: h.lastSync })), getEntry: vi.fn((id: string) => h.records.get(id)),
   dataVersion: vi.fn(() => h.version),
   putEntry: vi.fn(), putRecord: vi.fn(), putPrefs: vi.fn(), setBoot: vi.fn(),
