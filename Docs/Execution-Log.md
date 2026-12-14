@@ -11,14 +11,19 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 | M7 Platform, Storage & Sync | done | done (`m7-platform-storage-sync`) | done | done | done | done (Vitest 118/118) | done (Playwright 26 passed, 2 skipped by viewport) | done (GREEN, r1) | merged (#10) | — | — | done |
 | M3 Budget Planner | done | done (`m3-budget-planner`) | done | done | done | done (Vitest 160/160) | done (Playwright 64 passed, 2 skipped by viewport; M3 specs 38/38) | done (GREEN, r1) | merged (#11) | — | — | done |
 | M4 Financial Tracker | done | done (`m4-financial-tracker`) | done | done | done | done (Vitest 212/212) | done (Playwright 130 passed, 2 skipped by viewport; M4 specs 64/64) | done (GREEN, r1) | merged (#12) | — | — | done |
-| M6 Settings | done | done (`m6-settings`) | done | done | done | done (Vitest 359/359) | done (Playwright 214 passed, 2 skipped by viewport; M6 specs 80/80) | done (GREEN, r1) | open | — | — | — |
-| M1 Auth & Onboarding | — | — | — | — | — | — | — | — | — | — | — | — |
+| M6 Settings | done | done (`m6-settings`) | done | done | done | done (Vitest 359/359) | done (Playwright 214 passed, 2 skipped by viewport; M6 specs 80/80) | done (GREEN, r1) | merged (#13) | — | — | done |
+| M1 Auth & Onboarding | done | done (`m1-auth-onboarding`) | done | done | done | done (Vitest 414/414) | done (Playwright 300 passed, 2 skipped by viewport; M1 specs 86/86) | done (GREEN, r7) | open | — | — | — |
 | M2 Dashboard | — | — | — | — | — | — | — | — | — | — | — | — |
 | M5 Reports | — | — | — | — | — | — | — | — | — | — | — | — |
 
 ## Notes
 
 Blockers, review findings and verification results per module, newest first.
+
+### M1 Auth & Onboarding
+
+- QA r7 GREEN: check 0 errors; Vitest 414/414; Playwright 300 passed, 2 skipped (viewport), 0 failed; M1 e2e 86/86. pytest not run (backend/ unchanged). Verify-pre-pr r2: PASS.
+- Open: manual TC-M1-201, 203, 204, 206; partial TC-M1-202, 205; GOOGLE_CLIENT_ID still the placeholder, so real Google sign-in is untested; translations of 8 new keys (D-01).
 
 ### M6 Settings
 
