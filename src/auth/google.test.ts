@@ -4,7 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const store = vi.hoisted(() => ({
   boot: { sub: null as string | null }, meta: null as null | { profile: { email: string } },
 }));
-vi.mock('../store/local.ts', () => ({ getBoot: () => store.boot, getMeta: () => store.meta }));
+const local = vi.hoisted(() => ({ outboxFiles: vi.fn(), clearBootSub: vi.fn(), close: vi.fn(), destroy: vi.fn() }));
+const sync = vi.hoisted(() => ({ now: vi.fn(), stop: vi.fn() }));
+vi.mock('../store/local.ts', () => ({ getBoot: () => store.boot, getMeta: () => store.meta, ...local }));
+vi.mock('../store/sync.ts', () => sync);
 
 type Reply = { access_token?: string; expires_in?: number; error?: string; errorType?: string } | null;
 const tokenReply = (access_token = 't', expires_in = 3600): Reply => ({ access_token, expires_in });
@@ -30,6 +33,11 @@ function fakeGis(replies: Reply[], { granted = true } = {}) {
   vi.stubGlobal('google', google);
   vi.stubGlobal('window', { google });
   vi.stubGlobal('navigator', { onLine: true });
+  vi.stubGlobal('location', { hash: '#dashboard' });
+  local.outboxFiles.mockReset().mockResolvedValue([]);
+  local.clearBootSub.mockClear(); local.close.mockClear(); local.destroy.mockClear();
+  sync.now.mockReset().mockResolvedValue(undefined);
+  sync.stop.mockReset().mockReturnValue(new Promise(() => {})); // signOut must never wait for it
   return { calls, held, revoke };
 }
 
@@ -58,7 +66,7 @@ describe('signIn', () => {
     const auth = await freshAuth();
     expect(await auth.signIn()).toEqual({ sub: '1', email: 'a@b.c', name: 'A', picture: undefined });
     expect(auth.authState().state).toBe('ready');
-    auth.signOut();
+    await auth.signOut();
     expect(auth.authState()).toEqual({ user: null, state: 'signedOut' });
   });
 
@@ -107,7 +115,7 @@ describe('signIn', () => {
     await auth.signIn();
     expect(fn).toHaveBeenLastCalledWith({ user: expect.objectContaining({ sub: '1' }), state: 'ready' });
     off();
-    auth.signOut();
+    await auth.signOut();
     expect(fn).toHaveBeenCalledTimes(2);
   });
 });
@@ -268,5 +276,74 @@ describe('revoke (M6 Delete my data, ADR-006)', () => {
     await auth.revoke();
     await auth.revoke(); // no token: GIS not called again
     expect(revoke).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('signOut (M1-LLD §3.1, WF-07)', () => {
+  beforeEach(() => { vi.unstubAllGlobals(); store.boot = { sub: null }; vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-13T10:00:00')); });
+  afterEach(() => vi.useRealTimers());
+
+  it('TC-M1-111 / TC-M1-P11 clears token and boot sub, keeps the database, no revoke, hash ""', async () => {
+    const { auth, revoke } = await signedInAuth(3600, [tokenReply('t2')]);
+    await auth.signOut(); // sync.stop() never resolves here
+    expect(local.clearBootSub).toHaveBeenCalled();
+    expect(local.close).toHaveBeenCalled();
+    expect(local.destroy).not.toHaveBeenCalled();
+    expect(sync.stop).toHaveBeenCalled();
+    expect(sync.now).not.toHaveBeenCalled(); // empty outbox
+    expect(revoke).not.toHaveBeenCalled();
+    expect(auth.authState()).toEqual({ user: null, state: 'signedOut' });
+    expect(location.hash).toBe('');
+    await auth.revoke();
+    expect(revoke).not.toHaveBeenCalled(); // token already cleared
+  });
+
+  it('TC-M1-111 flushes the outbox before stopping sync while the token is valid', async () => {
+    const { auth } = await signedInAuth(3600, []);
+    local.outboxFiles.mockResolvedValue([{ file: 'paisaflow-meta.json', seq: 1 }]);
+    await auth.signOut();
+    expect(sync.now.mock.invocationCallOrder[0]).toBeLessThan(sync.stop.mock.invocationCallOrder[0]);
+    expect(local.close).toHaveBeenCalled();
+  });
+
+  it('TC-M1-111 does not wait longer than 3 s for a hung upload', async () => {
+    const { auth } = await signedInAuth(3600, []);
+    local.outboxFiles.mockResolvedValue([{ file: 'paisaflow-meta.json', seq: 1 }]);
+    sync.now.mockReturnValue(new Promise(() => {}));
+    let done = false;
+    void auth.signOut().then(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+    expect(auth.authState().state).toBe('signedOut');
+  });
+
+  it('TC-M1-111 an expired token is not renewed just to flush; a closed database is fine', async () => {
+    const { auth, calls } = await signedInAuth(0, []);
+    local.outboxFiles.mockRejectedValue(new Error('Database not open'));
+    await expect(auth.signOut()).resolves.toBeUndefined();
+    expect(calls).toHaveLength(1);
+    expect(sync.now).not.toHaveBeenCalled();
+  });
+
+  it('TC-M1-111 a renewal resolving after signOut stays signedOut and resolves null', async () => {
+    const { auth, held } = await signedInAuth(0, [null]);
+    const pending = auth.ensureToken();
+    await auth.signOut();
+    held[0]({ access_token: 'late', expires_in: 3600 });
+    await expect(pending).resolves.toBeNull();
+    expect(auth.authState()).toEqual({ user: null, state: 'signedOut' });
+  });
+
+  it('TC-M1-112 a late reply to the old renewal cannot settle the next sign-in', async () => {
+    const { auth, held } = await signedInAuth(0, [null, null], ['1', '2']);
+    void auth.ensureToken();
+    await auth.signOut();
+    const signing = auth.signIn();
+    held[0]({ access_token: 'old', expires_in: 3600 });
+    held[1]({ access_token: 'new', expires_in: 3600 });
+    await expect(signing).resolves.toMatchObject({ sub: '2' });
+    expect(await auth.ensureToken()).toBe('new');
   });
 });

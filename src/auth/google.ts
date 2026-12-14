@@ -3,6 +3,7 @@
 import { GOOGLE_CLIENT_ID, SCOPES, DRIVE_SCOPE } from '../config.ts';
 import type { TokenResponse } from './gis.d.ts';
 import * as local from '../store/local.ts';
+import * as sync from '../store/sync.ts';
 
 export type AuthErrorCode = 'CANCELLED' | 'POPUP_BLOCKED' | 'OFFLINE' | 'NO_DRIVE_SCOPE' | 'NETWORK' | 'GIS_LOAD' | 'WRONG_ACCOUNT';
 export type AuthStateName = 'signedOut' | 'ready' | 'needsTap';
@@ -181,10 +182,21 @@ export function authState() {
   return { user, state };
 }
 
-export function signOut() {
+// WF-07: a last upload (at most 3 s), then forget the session. The database is kept (ADR-007); no revoke.
+export async function signOut(): Promise<void> {
+  if (token && expiresAt - Date.now() >= 60_000) { // never open a renewal just to flush
+    try {
+      if ((await local.outboxFiles()).length) await Promise.race([sync.now(), new Promise((r) => setTimeout(r, 3000))]);
+    } catch { /* the outbox stays in the database and uploads at the next sign-in */ }
+  }
+  void sync.stop(); // not awaited: it may be the hung upload
+  supersede();
   invalidateToken();
   user = null;
   setState('signedOut');
+  local.clearBootSub();
+  local.close();
+  location.hash = '';
 }
 
 // M6 Delete my data only (M1-LLD §3.1): revoke the grant at Google, then forget the token. Never rejects.

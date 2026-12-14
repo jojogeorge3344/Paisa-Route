@@ -95,7 +95,7 @@
   function openDelete() { back = document.activeElement as HTMLElement | null; typed = ''; retry = false; delOpen = true; }
   function closeDelete() { if (running) return; delOpen = false; back?.focus?.(); }
   function deleted() {
-    auth.signOut(); // else the route guard sends a still-signed-in user to #welcome (C3)
+    void auth.signOut(); // else the route guard sends a still-signed-in user to #welcome (C3)
     delOpen = false;
     toast('Your data was deleted');
     go('#login');

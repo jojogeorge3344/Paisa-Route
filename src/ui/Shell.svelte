@@ -6,7 +6,8 @@
   import SyncChip from './SyncChip.svelte';
   import * as sync from '../store/sync.ts';
   import { putPrefs, type Meta } from '../store/local.ts';
-  import { go, signOutAll } from '../main.ts';
+  import { go } from '../main.ts';
+  import { signOut } from '../auth/google.ts';
 
   let { route, meta, children }: { route: string; meta: Meta | null; children: Snippet } = $props();
 
@@ -70,7 +71,7 @@
         <div class="user"><div class="av" aria-hidden="true" data-nt>{initials}</div>
           <div class="uinfo" style="flex:1"><div style="font-size:14px;font-weight:600" data-nt>{p?.name ?? ''}</div>
             <div style="font-size:12px;color:var(--mute)" data-nt>{p?.email ?? ''}</div></div>
-          <button class="btn sm ubtn" type="button" onclick={signOutAll}>{t('Sign out')}</button></div>
+          <button class="btn sm ubtn" type="button" onclick={() => void signOut()}>{t('Sign out')}</button></div>
       </div>
     </aside>
   </div>

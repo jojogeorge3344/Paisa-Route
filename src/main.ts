@@ -5,7 +5,7 @@ import './ui/theme.css';
 import * as local from './store/local.ts';
 import * as sync from './store/sync.ts';
 import type { Meta } from './store/local.ts';
-import { authState, signOut } from './auth/google.ts';
+import { authState } from './auth/google.ts';
 import { onboardingStep } from './domain/onboarding.ts';
 import { localToday, postDue } from './domain/fixed.ts';
 import { setLangLocal, langHooks, translateDOM } from './i18n/translate.ts';
@@ -77,15 +77,6 @@ let postedDay = '';
 function runPostDue() {
   postedDay = localToday();
   void postDue(postedDay);
-}
-
-// shortcut: M1 plan Task 4 moves this into auth signOut(); phase-1 signOut() leaves boot.sub set (WF-07, OP-M7-12).
-export function signOutAll(): void {
-  sync.stop();
-  local.close();
-  local.clearBootSub();
-  signOut();
-  go('#login');
 }
 
 export async function boot(): Promise<void> {

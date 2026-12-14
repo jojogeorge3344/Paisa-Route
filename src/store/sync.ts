@@ -86,7 +86,11 @@ export function chipText(s: Status, lang?: string): string {
   }
 }
 
-type Ctx = { token: string; renewed: boolean; listed?: { id: string; name: string }[] };
+type Ctx = { token: string; renewed: boolean; sub: string; listed?: { id: string; name: string }[] };
+
+// A run can outlive sign-out: it must not write into, or borrow the token of, another account.
+const sameAccount = (sub: string) => { try { return local.getDevice().sub === sub; } catch { return false; } };
+function check(ctx: Ctx) { if (!sameAccount(ctx.sub)) throw new Error('account changed'); }
 
 const getToken = (interactive: boolean) => ensureToken({ interactive }).catch(() => null);
 
@@ -96,9 +100,11 @@ async function call<T>(ctx: Ctx, fn: (token: string) => Promise<T>): Promise<T> 
     return await fn(ctx.token);
   } catch (e) {
     if (!(e instanceof DriveError) || e.status !== 401 || ctx.renewed) throw e;
+    check(ctx);
     ctx.renewed = true;
     invalidateToken();
     const tok = await getToken(false);
+    check(ctx);
     if (!tok) throw e;
     ctx.token = tok;
     return fn(tok);
@@ -111,6 +117,7 @@ async function listFiles(ctx: Ctx) {
     ctx.listed = (await call(ctx, (tok) => drive.list(tok))).filter((f) => f.name.startsWith('paisaflow-'));
     const ids: Record<string, string> = {};
     for (const f of [...ctx.listed].sort((a, b) => (a.id < b.id ? 1 : -1))) ids[f.name] = f.id;
+    check(ctx);
     await local.saveDevice({ fileIds: ids });
   }
   return ctx.listed;
@@ -130,6 +137,7 @@ const withoutSync = (f: MetaFile | EntriesFile) => ({ ...f, sync: undefined });
 
 async function syncOne(name: string, ctx: Ctx, retry404 = true): Promise<void> {
   try {
+    check(ctx);
     const seq0 = (await local.outboxFiles()).find((o) => o.file === name)?.seq ?? null;
     const ids = await resolveIds(name, ctx);
     let remote: MetaFile | EntriesFile | null = null;
@@ -138,27 +146,34 @@ async function syncOne(name: string, ctx: Ctx, retry404 = true): Promise<void> {
       if (!d || typeof d !== 'object') throw new DriveError(500, 'invalidJson');
       remote = mergeFile(remote ?? emptyFile(name), d as MetaFile | EntriesFile); // duplicates folded; SchemaError on a newer format
     }
+    check(ctx);
     const snap = local.fileSnapshot(name);
     const merged = mergeFile(snap ?? emptyFile(name), remote);
     await local.applyMerged(name, merged); // rejects → nothing uploaded (§10)
     // Nothing onboarded yet (ADR-008) or nothing to say: never upload an empty file.
     const empty = !snap || ('entries' in merged && !merged.entries.length && !remote);
+    check(ctx);
     if (!empty && (!remote || ids.length > 1 || canon(withoutSync(merged)) !== canon(withoutSync(remote)))) {
       const out = { ...merged, sync: { lastWriter: local.getDevice().deviceId, writtenAt: Date.now() } };
       if (!ids.length) {
         const { id } = await call(ctx, (tok) => drive.create(tok, name, out));
+        check(ctx);
         await local.saveDevice({ fileIds: { ...local.getDevice().fileIds, [name]: id } });
       } else await call(ctx, (tok) => drive.update(tok, ids[0], out));
     }
     for (const id of ids.slice(1)) {
       await call(ctx, (tok) => drive.remove(tok, id)).catch((e) => { if (!(e instanceof DriveError && e.status === 404)) throw e; });
     }
+    check(ctx);
     if (ids.length > 1) await local.saveDevice({ fileIds: { ...local.getDevice().fileIds, [name]: ids[0] } });
+    check(ctx);
     await local.clearOutbox(name, seq0);
+    check(ctx);
     await local.saveDevice({ lastSync: { ...local.getDevice().lastSync, [name]: Date.now() } });
   } catch (e) {
     // Cached id gone (user deleted app data): list again once and re-upload the local copy (§6.7).
     if (!(retry404 && e instanceof DriveError && e.status === 404)) throw e;
+    check(ctx);
     const { [name]: _gone, ...rest } = local.getDevice().fileIds;
     await local.saveDevice({ fileIds: rest });
     ctx.listed = undefined;
@@ -182,42 +197,50 @@ function fail(e: unknown): boolean {
 let running: Promise<void> | null = null;
 const again = new Set<string>();
 let againInteractive = false;
-let halted = false; // stop() during a run: finish the current file batch, start no more
+let generation = 0; // bumped by stop(): a detached run takes no more files and leaves the newer run alone
 
 // Single-flight: files asked for during a run are synced when it ends; one token per run; files one at a time.
 function run(files: string[], interactive = false): Promise<void> {
   for (const f of files) again.add(f);
   againInteractive ||= interactive;
   if (running) return running;
-  halted = false;
+  const mine = generation;
   running = (async () => {
     try {
-      while (again.size && !halted) {
+      while (mine === generation && again.size) {
         const fs = [...again], ia = againInteractive;
         again.clear();
         againInteractive = false;
-        await runOnce(fs, ia);
+        await runOnce(fs, ia, mine);
       }
     } finally {
-      running = null;
+      if (mine === generation) running = null;
     }
   })();
   return running;
 }
 
-async function runOnce(files: string[], interactive: boolean) {
+async function runOnce(files: string[], interactive: boolean, mine: number) {
   if (!navigator.onLine) return setState('offline', { pending: (await local.outboxFiles()).length });
+  const sub = local.getDevice().sub;
   const token = await getToken(interactive);
-  if (!token) return setState('token', { pending: (await local.outboxFiles()).length });
+  const detached = () => mine !== generation || !sameAccount(sub);
+  if (!token) return detached() ? undefined : setState('token', { pending: (await local.outboxFiles()).length });
+  if (detached()) return;
   setState('saving');
-  const ctx: Ctx = { token, renewed: false };
+  const ctx: Ctx = { token, renewed: false, sub };
   try {
-    for (const f of files) await syncOne(f, ctx);
+    for (const f of files) {
+      if (mine !== generation) return;
+      await syncOne(f, ctx);
+    }
+    if (detached()) return;
     clearTimeout(retryTimer);
     const left = await local.outboxFiles();
     for (const o of left) if (files.includes(o.file)) again.add(o.file); // edited during the run (TC-M7-027)
     setState('saved', { lastOk: Date.now(), attempt: 0, pending: left.length });
   } catch (e) {
+    if (detached()) return;
     if (fail(e)) backoff(files);
     setState(st.state, { pending: (await local.outboxFiles()).length });
   }
@@ -290,9 +313,10 @@ export function stop(): Promise<void> {
   clearInterval(pullTimer);
   offs.splice(0).forEach((off) => off());
   again.clear();
-  if (!running) return Promise.resolve();
-  halted = true;
-  return running.catch(() => {});
+  const run = running;
+  running = null; // the next run starts even while this one is still waiting for Drive
+  generation++;
+  return run ? run.catch(() => {}) : Promise.resolve();
 }
 
 export function schedule(): void {
@@ -310,9 +334,10 @@ export async function now(opts: { interactive?: boolean } = {}): Promise<void> {
 // M1 first run on a device: rejects on any token/list/meta failure, {found:false} only after a good list (ADR-008).
 export async function restore(): Promise<{ found: boolean }> {
   if (!navigator.onLine) throw new DriveError(0, 'network');
+  const sub = local.getDevice().sub;
   const token = await getToken(false);
   if (!token) throw new DriveError(0, 'network');
-  const ctx: Ctx = { token, renewed: false };
+  const ctx: Ctx = { token, renewed: false, sub };
   const files = await listFiles(ctx);
   if (!files.some((f) => f.name === META_FILE)) return { found: false };
   await syncOne(META_FILE, ctx);
@@ -335,11 +360,13 @@ export async function ensureYears(years: number[]): Promise<{ ok: boolean; missi
 // M6 Delete my data: every file in appDataFolder (other devices' too); 404 counts as removed. Caller stops sync first.
 export async function removeAll(opts: { interactive?: boolean } = {}): Promise<void> {
   if (!navigator.onLine) throw new DriveError(0, 'network');
+  const sub = local.getDevice().sub;
   const token = await getToken(!!opts.interactive);
   if (!token) throw new DriveError(401, 'authError');
-  const ctx: Ctx = { token, renewed: false };
+  const ctx: Ctx = { token, renewed: false, sub };
   for (const f of await call(ctx, (tok) => drive.list(tok))) {
     await call(ctx, (tok) => drive.remove(tok, f.id)).catch((e) => { if (!(e instanceof DriveError && e.status === 404)) throw e; });
   }
+  check(ctx);
   await local.saveDevice({ fileIds: {} });
 }
