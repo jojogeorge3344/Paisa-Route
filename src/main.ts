@@ -5,7 +5,8 @@ import './ui/theme.css';
 import * as local from './store/local.ts';
 import * as sync from './store/sync.ts';
 import type { Meta } from './store/local.ts';
-import { authState } from './auth/google.ts';
+import { authState, initAuth } from './auth/google.ts';
+import { pendingSub } from './views/Login.svelte';
 import { onboardingStep } from './domain/onboarding.ts';
 import { localToday, postDue } from './domain/fixed.ts';
 import { setLangLocal, langHooks, translateDOM } from './i18n/translate.ts';
@@ -19,8 +20,10 @@ const base = (r: string) => r.split('?')[0];
 export const currentRoute = (): string => location.hash;
 
 export function guard(route: string, meta: Meta | null): string {
-  // M1 writes boot sub only once meta exists (ADR-007), so a new user on S2 is signed in through authState.
-  if (local.getBoot().sub == null && authState().user == null) return '#login';
+  // M1 writes boot sub only once meta exists (ADR-007). Until then only a user that Drive confirmed as new is
+  // signed in, so a render during restore, or after it failed, never jumps to S2 (OP-M1-2).
+  const user = authState().user;
+  if (local.getBoot().sub == null && (!user || user.sub !== pendingSub())) return '#login';
   const step = onboardingStep(meta);
   if (step === 'details') return '#welcome';
   if (step === 'income') return '#welcome/income';
@@ -79,6 +82,13 @@ function runPostDue() {
   void postDue(postedDay);
 }
 
+// Start syncing the open account: post due fixed costs now and again after the first merge (M4-LLD §4.5).
+export function startSync(): void {
+  runPostDue();
+  sync.start(); // pull meta + current year (+ previous year in January)
+  const off = local.on('change', (src) => { if (src === 'sync') { off(); runPostDue(); } });
+}
+
 export async function boot(): Promise<void> {
   const b = local.getBoot();
   applyTheme(b.theme);
@@ -93,11 +103,10 @@ export async function boot(): Promise<void> {
     if (document.visibilityState === 'visible' && localToday() !== postedDay) { runPostDue(); render(); } // new day: refresh `today` even if nothing posts
   });
   if (!b.sub) return render();
+  void initAuth().catch(() => {}); // a later tap on the chip must find Google already loaded (user gesture)
   await local.open(b.sub);
-  runPostDue();
   render();
-  sync.start(); // pull meta + current year (+ previous year in January)
-  const off = local.on('change', (src) => { if (src === 'sync') { off(); runPostDue(); } });
+  startSync();
 }
 
 if (import.meta.env.MODE !== 'test') {

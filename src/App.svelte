@@ -11,7 +11,7 @@
   import Types from './views/settings/Types.svelte';
   import Prefs from './views/settings/Prefs.svelte';
   import Toast from './ui/Toast.svelte';
-  import { currentRoute, onRender, render } from './main.ts';
+  import { currentRoute, onRender } from './main.ts';
   import { getMeta } from './store/local.ts';
   import { getLang } from './i18n/translate.ts';
   import { onboardingStep } from './domain/onboarding.ts';
@@ -28,7 +28,7 @@
 {#if v}
   {#key look}
     {#if route === '#login'}
-      <Login onSignedIn={() => render()} />
+      <Login />
     {:else if onboarded}
       <Shell {route} {meta}>
         {#if base === '#budget'}<Budget {route} {meta} />

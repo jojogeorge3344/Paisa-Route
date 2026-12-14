@@ -4,8 +4,6 @@
   import { t, LANGS, getLang, setLang } from '../i18n/translate.ts';
   import { ic, setTheme } from '../ui/ui.ts';
 
-  let { onSignedIn }: { onSignedIn: (user: User) => void } = $props();
-
   const MESSAGES: Record<Exclude<AuthErrorCode, 'WRONG_ACCOUNT'>, string> = {
     CANCELLED: 'Sign-in was cancelled.',
     POPUP_BLOCKED: 'Allow pop-ups for PaisaFlow, then try again.',
@@ -19,7 +17,6 @@
 
   let ready = $state(false);
   let busy = $state(false);
-  let error = $state('');
   let menu = $state(false);
   let wrap: HTMLElement;
 
@@ -32,7 +29,7 @@
     error = '';
     busy = true;
     try {
-      onSignedIn(await signIn());
+      await startSession(await signIn());
     } catch (e) {
       show(e);
     } finally {
@@ -56,7 +53,62 @@
 </script>
 
 <script module lang="ts">
+  import * as local from '../store/local.ts';
+  import * as sync from '../store/sync.ts';
+  import type { Prefs } from '../store/local.ts';
+  import { setLangLocal } from '../i18n/translate.ts';
+  import { applyTheme } from '../ui/ui.ts';
+  import { go, startSync } from '../main.ts';
+
+  const RESTORE_MS = 15_000;
+  // Module state: the app remounts S1 on a theme or language change (a tap, or a merged meta).
   let refocus: 'theme' | 'lang' | null = null;
+  let restoring = $state(false);
+  let error = $state('');
+  let retry = $state<User | null>(null);
+  let pending: User | null = null; // signed in, and Drive confirmed there is no meta yet (S2)
+
+  export const pendingSub = (): string | null => pending?.sub ?? null;
+
+  function applyPrefs({ lang, theme }: Prefs = {}) { // never re-saves prefs
+    if (lang) setLangLocal(lang);
+    if (theme) applyTheme(theme);
+    local.setBoot({ ...(lang ? { lang } : {}), ...(theme ? { theme } : {}) });
+  }
+
+  const within = <T,>(ms: number, p: Promise<T>) => new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error('timeout')), ms);
+    p.then(resolve, reject).finally(() => clearTimeout(id));
+  });
+
+  // After sign-in (M1-LLD §3.4): open this account's data, restore it from Drive, or start onboarding.
+  export async function startSession(user: User): Promise<void> {
+    pending = null;
+    retry = null;
+    error = '';
+    await local.open(user.sub);
+    if (!local.getMeta()) {
+      restoring = true;
+      try {
+        if (!(await within(RESTORE_MS, sync.restore())).found) {
+          pending = user;
+          return go('#welcome'); // boot sub is written at S2 Continue (ADR-007)
+        }
+      } catch {
+        retry = user;
+        error = "Couldn't reach Google Drive to check for your data. Check your connection and try again.";
+        return;
+      } finally {
+        restoring = false;
+      }
+    }
+    const p = local.getMeta()?.profile;
+    if (p && (p.email !== user.email || p.picture !== user.picture)) await local.putProfile({ email: user.email, picture: user.picture });
+    local.setBoot({ sub: user.sub });
+    applyPrefs(local.getMeta()?.prefs);
+    go('#dashboard'); // the route guard redirects to S2 / S3 if needed
+    startSync();
+  }
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && menu) closeMenu(true); }}
@@ -90,10 +142,15 @@
       <div class="mark"><div class="logo" aria-hidden="true">₹</div><b data-nt>PaisaFlow</b></div>
       <h1 tabindex="-1">{t('Welcome to PaisaFlow')}</h1>
       <p class="mu">{t('Sign in with your Google account. New here? The same button creates your account.')}</p>
-      <button class="gbtn" type="button" disabled={!ready || busy} onclick={onClick}>
-        <span class="gmark" aria-hidden="true">G</span><span>{t('Sign in with Google')}</span>
-      </button>
+      {#if restoring}
+        <div class="wait" role="status"><span class="spin" aria-hidden="true"></span><span>{t('Restoring your data…')}</span></div>
+      {:else if !retry}
+        <button class="gbtn" type="button" disabled={!ready || busy} onclick={onClick}>
+          <span class="gmark" aria-hidden="true">G</span><span>{t('Sign in with Google')}</span>
+        </button>
+      {/if}
       <p class="err" role="alert">{error && t(error)}</p>
+      {#if retry}<button class="btn pri" type="button" onclick={() => startSession(retry!).catch(show)}>{t('Try again')}</button>{/if}
       <p class="mu small">{t('Your data is saved to your account, so it comes back on any phone or computer where you sign in.')}</p>
     </section>
   </div>
@@ -127,6 +184,7 @@
   .auth { width: min(430px, 100%); display: flex; flex-direction: column; gap: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 30px; box-shadow: var(--shadow); }
   .auth h1 { font-size: 28px; }
   .auth p { margin: 0; }
+  .wait { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; }
   @media (max-width: 899px) { .s1 { grid-template-columns: 1fr; } .lart { display: none; } }
   @media (max-width: 560px) { .auth { padding: 22px; border-radius: 20px; } }
 </style>

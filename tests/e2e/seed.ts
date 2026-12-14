@@ -4,7 +4,7 @@ import type { Page, Route } from '@playwright/test';
 // GIS fake: "ok" answers every token request; "failFirst" fails the first silent one, as a blocked pop-up does.
 // errorType → error_callback; granted: false → Drive box unticked; silentFailures: how many prompt '' requests fail.
 // Each request's options are recorded in window.__tokenRequests.
-export interface Gis { errorType?: string; granted?: boolean; silentFailures?: number }
+export interface Gis { errorType?: string; granted?: boolean; silentFailures?: number; token?: string }
 export function gisScript(mode: 'ok' | 'failFirst', o: Gis = {}) {
   return `let n = 0; window.__tokenRequests = []; window.google = { accounts: { oauth2: {
     initTokenClient: (cfg) => ({ requestAccessToken: (opts) => {
@@ -12,7 +12,7 @@ export function gisScript(mode: 'ok' | 'failFirst', o: Gis = {}) {
       const type = ${JSON.stringify(o.errorType ?? '')};
       if (type) return cfg.error_callback({ type });
       if (opts?.prompt === '' && n++ < ${o.silentFailures ?? (mode === 'failFirst' ? 1 : 0)}) return cfg.callback({ error: 'popup_failed_to_open' });
-      cfg.callback({ access_token: 'ya29.FAKE-TOKEN', expires_in: 3600 });
+      cfg.callback({ access_token: '${o.token ?? 't'}', expires_in: 3600 });
     } }),
     hasGrantedAllScopes: () => ${o.granted ?? true},
     revoke: (tok, done) => { (window.__revoked ??= []).push(tok); done(); },
