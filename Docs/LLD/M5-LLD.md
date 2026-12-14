@@ -97,7 +97,7 @@ per[ym] for ym in period.months:
     spent, fixed, wants, saved = incomeM − spent, rate as above
     byCat, top = largest byCat entry or null
 rank    = per where spent > 0, sorted by spent descending; p.rank = index + 1
-salChanges = per[i] where salary > 0 and per[i−1].salary > 0 and salary ≠ per[i−1].salary
+salChanges = per[i] where salary > 0 and salary ≠ prev > 0; prev = salary of the last earlier month with salary > 0
 spanDays = days(from..to) inclusive
 effDays  = max(1, days(from..min(to, today)) inclusive)          // future days do not dilute the average
 avgDay   = spent ÷ effDays

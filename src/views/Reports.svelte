@@ -219,7 +219,7 @@
     }
     if (id === 'pBud') {
       const limits = m.budget!.limits, ids = Object.keys(limits).filter((c) => m.categories.some((x) => x.id === c && isLive(x) && x.kind === 'expense'));
-      const spent = ids.map((c) => m.exp.reduce((n, e) => n + (e.catId === c ? e.amount : 0), 0));
+      const byCat = Object.fromEntries(m.cats), spent = ids.map((c) => byCat[c] ?? 0);
       return { type: 'bar', data: { labels: ids.map(name), datasets: [bar('Budget', ids.map((c) => limits[c]), '#D9E2FF'),
         bar('Spent', spent, ids.map((c, i) => (spent[i] > limits[c] ? HOT : SPENT)))] }, options: opts({ indexAxis: 'y', scales: sideways() }) };
     }

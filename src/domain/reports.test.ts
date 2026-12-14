@@ -102,6 +102,10 @@ describe('statement, loans and budget', () => {
     expect(m.salChanges).toEqual([{ ym: '2026-12', from: 50000, to: 55000 }]);
     expect(m.per[2]).toMatchObject({ salary: 55000, extra: 5000, income: 60000, saved: 60000, rate: 100 });
   });
+  it('TC-M5-013 a month without salary does not hide a change', () => {
+    const m = run(MM('2026-10', '2026-12'), [sal(50000, '2026-10-01'), sal(55000)]);
+    expect(m.salChanges).toEqual([{ ym: '2026-12', from: 50000, to: 55000 }]);
+  });
   it('TC-M5-014 weekday totals and top 5 leave out fixed expenses', () => {
     const m = run(W('2026-12-13'), [exp(500, '2026-12-07'), exp(2000, '2026-12-12'), exp(15000, '2026-12-08', 'c-rent', { fixedId: 'f-1' })]);
     expect(m.dow).toEqual([500, 0, 0, 0, 0, 2000, 0]);

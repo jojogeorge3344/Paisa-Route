@@ -170,8 +170,10 @@ function compute(params: ReportParams, data: ReportData, today: string): Model {
   });
   const rank = per.filter((m) => m.spent > 0).sort((a, b) => b.spent - a.spent);
   rank.forEach((m, i) => (m.rank = i + 1));
-  const salChanges = per.flatMap((m, i) => {
-    const prev = per[i - 1]?.salary;
+  let lastSalary = 0; // a month without salary is skipped, not treated as a change
+  const salChanges = per.flatMap((m) => {
+    const prev = lastSalary;
+    lastSalary = m.salary || prev;
     return prev && m.salary && m.salary !== prev ? [{ ym: m.ym, from: prev, to: m.salary }] : [];
   });
 
