@@ -1,5 +1,5 @@
 // M5 PDF export (M5-LLD §4, ADR-013): model in, Blob out; it never reads the store, saves or shows messages.
-import { chartSpecs, fmtFor, highlights, isEmpty, liveName, loanStatus, subOf, titleOf, type ChartId, type Model } from '../domain/reports.ts';
+import { chartSpecs, fmtFor, highlights, isEmpty, isGone, liveName, loanStatus, subOf, titleOf, type ChartId, type Model } from '../domain/reports.ts';
 import { loanState } from '../domain/entries.ts';
 
 export type ChartLike = { stop(): unknown; update(mode: 'none'): unknown;
@@ -7,6 +7,7 @@ export type ChartLike = { stop(): unknown; update(mode: 'none'): unknown;
 export interface ExportCtx { lang: string; cur: string; profileName: string; today: string; charts?: Partial<Record<ChartId, ChartLike>> }
 
 type RGB = [number, number, number];
+type Cell = string | { content: string; styles: { textColor: RGB } };
 const INK: RGB = [11, 18, 38], BLUE: RGB = [18, 64, 224], MUTE: RGB = [91, 103, 130], LINE: RGB = [232, 236, 244];
 const GREEN: RGB = [10, 122, 80], RED: RGB = [180, 24, 63], AMBER: RGB = [138, 75, 0], WHITE: RGB = [255, 255, 255];
 
@@ -36,7 +37,10 @@ export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
   });
   const fmt = fmtFor(ctx.lang === 'de' ? 'de' : 'en');
   const T = (s: string) => pdfText(fmt.t(s)), date = (d: string) => pdfText(fmt.date(d)), rs = (n: number) => pdfMoney(n, ctx.cur);
-  const cat = (id: string | null | undefined) => pdfText(liveName(model.categories, id, fmt));
+  const cat = (id: string | null | undefined): Cell => {
+    const name = pdfText(liveName(model.categories, id, fmt));
+    return isGone(model.categories, id) ? { content: name, styles: { textColor: MUTE } } : name;
+  };
   const loansType = model.params.type === 'loans';
 
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -90,7 +94,7 @@ export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
   const R = { halign: 'right' as const };
   const room = () => { if (y > H - 120) { doc.addPage(); y = 50; } };
   const note = (s: string) => { room(); text(s, 40, y, 10, false, MUTE); y += 28; };
-  const table = (title: string, head: string[], body: string[][], opts: Record<string, unknown> = {}) => {
+  const table = (title: string, head: string[], body: Cell[][], opts: Record<string, unknown> = {}) => {
     room();
     text(title, 40, y, 11.5, true);
     autoTable(doc, { startY: y + 8, head: [head.map(T)], body, showFoot: 'lastPage', margin: { left: 40, right: 40, bottom: 40 },

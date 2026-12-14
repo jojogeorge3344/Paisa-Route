@@ -1,6 +1,6 @@
 // M5 Excel export (M5-LLD §5, ADR-014): model in, Blob out. t() runs on app strings only; user text is written raw.
 import type { Worksheet } from 'exceljs';
-import { fmtFor, highlights, liveName, subOf, titleOf, type Model } from '../domain/reports.ts';
+import { fmtFor, highlights, isGone, liveName, subOf, titleOf, type Model } from '../domain/reports.ts';
 import { isLive } from '../domain/budget.ts';
 import { loanState } from '../domain/entries.ts';
 import { catLabel } from '../domain/settings.ts';
@@ -71,6 +71,7 @@ export async function makeXlsx(model: Model, ctx: ExportCtx): Promise<Blob> {
     const ws = sheet(name, cols.length);
     table(ws, 4, cols, rows, foot);
     ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: cols.length } };
+    return ws;
   };
 
   const { loan, type: loansType } = { loan: model.loan, type: model.params.type === 'loans' };
@@ -85,16 +86,23 @@ export async function makeXlsx(model: Model, ctx: ExportCtx): Promise<Blob> {
   summary.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: 2 } };
 
   const cat = (id: string | null | undefined) => catLabel(id ?? '', model.categories);
+  // ids follow the rows from row 5; false marks a row that names no category.
+  const grey = (ws: Worksheet, col: number, ids: (string | null | undefined | false)[]) => ids.forEach((id, i) => {
+    if (id === false || !isGone(model.categories, id)) return;
+    const c = ws.getCell(5 + i, col);
+    c.font = { ...c.font, color: { argb: 'FF5B6782' } };
+  });
   if (!loansType) {
     if (model.multiMonth) {
       const total = (key: 'salary' | 'extra' | 'wants') => model.per.reduce((n, m) => n + m[key], 0);
       const top = model.cats[0];
-      list('Statement', [['Month', 'text'], ['Rank by spend', 'int'], ['Salary', 'money'], ['Extra income', 'money'], ['Fixed costs', 'money'],
+      const statement = list('Statement', [['Month', 'text'], ['Rank by spend', 'int'], ['Salary', 'money'], ['Extra income', 'money'], ['Fixed costs', 'money'],
         ['Spent', 'money'], ['Unwanted spends', 'money'], ['Saved', 'money'], ['Savings rate', 'pct'], ['Top category', 'text', true], ['Top category amount', 'money']],
         model.per.map((m) => [fmt.ym(m.ym), m.rank ?? '', m.salary, m.extra, m.fixed, m.spent, m.wants, m.saved, m.rate / 100,
           m.top ? cat(m.top[0]) : '', m.top?.[1] ?? 0]),
         [T('Total'), '', total('salary'), total('extra'), model.fixedSp, model.spent, total('wants'), model.saved, model.rate / 100,
           top ? cat(top[0]) : '', top?.[1] ?? 0]);
+      grey(statement, 10, [...model.per.map((m) => m.top ? m.top[0] : false), top ? top[0] : false]);
     }
     const GROUPS: Record<string, string> = { need: 'Need', want: 'Want', save: 'Saving' };
     const group = (id: string) => {
@@ -102,14 +110,16 @@ export async function makeXlsx(model: Model, ctx: ExportCtx): Promise<Blob> {
       return grp && GROUPS[grp] ? T(GROUPS[grp]) : '';
     };
     const b = model.budget, share = (v: number, of: number) => (of ? v / of : 0);
-    list('Categories', [['Category', 'text'], ['Group', 'text'], ['Spent', 'money'], ['Share of spending', 'pct'], ['Budget', 'money'], ['Budget used', 'pct']],
+    const categories = list('Categories', [['Category', 'text'], ['Group', 'text'], ['Spent', 'money'], ['Share of spending', 'pct'], ['Budget', 'money'], ['Budget used', 'pct']],
       model.cats.map(([id, v]) => {
         const lim = b?.limits[id] ?? 0;
         return [cat(id), group(id), v, share(v, model.spent), lim || '', lim ? v / lim : ''];
       }),
       [T('Total'), '', model.spent, share(model.spent, model.spent), b?.spendLimit ?? '', b?.spendLimit ? model.spent / b.spendLimit : '']);
-    list('Entries', [['Date', 'date'], ['Category', 'text'], ['Type', 'text'], ['Note', 'text', true], ['Person', 'text'], ['Fixed', 'text'], ['Amount', 'money']],
+    grey(categories, 1, model.cats.map(([id]) => id));
+    const entries = list('Entries', [['Date', 'date'], ['Category', 'text'], ['Type', 'text'], ['Note', 'text', true], ['Person', 'text'], ['Fixed', 'text'], ['Amount', 'money']],
       model.list.map((e) => [e.date, cat(e.catId), liveName(model.types, e.typeId, fmt), e.note ?? '', e.person ?? '', e.fixedId ? T('Yes') : '', e.amount]));
+    grey(entries, 2, model.list.map((e) => e.catId));
   }
   const STATUS = { settled: 'Settled', overdue: 'Overdue', pending: 'Pending' };
   list('Loans', [['Date', 'date'], ['Person', 'text'], ['Type', 'text'], ['Note', 'text', true], ['Amount', 'money'], ['Due date', 'date'], ['Status', 'text'], ['Settled on', 'date']],

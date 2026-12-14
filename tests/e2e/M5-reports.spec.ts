@@ -133,8 +133,13 @@ test('TC-M5-N04 TC-M5-109 no loans: zero tiles and "No loans yet."', async ({ pa
 });
 
 test('TC-M5-109 a deleted category is Uncategorised', async ({ page }) => {
-  await open(page, [exp('2026-12-02', 'c-gone', 700)]);
-  await expect(paper(page).locator('table').first()).toContainText('Uncategorised');
+  await open(page, [exp('2026-12-02', 'c-gone', 700), exp('2026-12-03', 'c-food', 100)]);
+  // Grey in the breakdown, top 5 and transactions; a live category is not.
+  const grey = 'rgb(91, 103, 130)';
+  const cells = paper(page).locator('table').getByText('Uncategorised', { exact: true });
+  await expect(cells).toHaveCount(3);
+  for (const cell of await cells.all()) await expect(cell).toHaveCSS('color', grey);
+  await expect(paper(page).locator('table').getByText('Food', { exact: true }).first()).not.toHaveCSS('color', grey);
 });
 
 test('TC-M5-N11 TC-M5-102 an older year that cannot be downloaded leaves a note and the local data', async ({ page }) => {

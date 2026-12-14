@@ -94,6 +94,19 @@ describe('Excel export', () => {
     expect(at(5, 2)).toBe('Uncategorised');
     expect(at(5, 3)).toBe('Uncategorised');
   });
+  it('TC-M5-109 an unknown category is grey wherever it is named, a live one is not', async () => {
+    const wb = await read(model(MM('2026-11', '2026-12'), [exp(900, '2026-12-02', 'c-gone'), exp(5, '2026-11-03', 'c-food')]));
+    const grey = (name: string, header: string) => {
+      const ws = sheet(wb, name), n = colNo(ws, header);
+      return Array.from({ length: ws.rowCount - 4 }, (_, i) => ws.getRow(5 + i).getCell(n))
+        .map((c) => [c.value, c.font?.color?.argb === 'FF5B6782']);
+    };
+    // The month with no entries names no category; the total row names the top one.
+    expect(grey('Statement', 'Top category')).toEqual([['Food', false], ['Uncategorised', true], ['Uncategorised', true]]);
+    expect(grey('Categories', 'Category')).toEqual([['Uncategorised', true], ['Food', false], ['Total', false]]);
+    expect(grey('Entries', 'Category').filter(([, g]) => g).map(([v]) => v)).toEqual(['Uncategorised']);
+    expect(sheet(wb, 'Statement').getRow(7).getCell(colNo(sheet(wb, 'Statement'), 'Top category')).font.bold).toBe(true);
+  });
   it('TC-M5-P05 categories carry group, share and budget with a Total row; an empty report still exports', async () => {
     const c = sheet(await read(monthly()), 'Categories');
     const food = values(c, 'Category').indexOf('Food');

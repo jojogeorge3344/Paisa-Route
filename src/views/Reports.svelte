@@ -83,7 +83,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Chart, ChartConfiguration } from 'chart.js';
-  import { REPORT_TYPES, buildReport, chartSpecs, isEmpty, fmtFor, highlights, liveName, loanStatus, subOf, titleOf, type ChartId } from '../domain/reports.ts';
+  import { REPORT_TYPES, buildReport, chartSpecs, isEmpty, isGone, fmtFor, highlights, liveName, loanStatus, subOf, titleOf, type ChartId } from '../domain/reports.ts';
   import { isLive, isYm } from '../domain/budget.ts';
   import { isRealDate, loanState } from '../domain/entries.ts';
   import { localToday } from '../domain/fixed.ts';
@@ -141,6 +141,7 @@
   const shown = $derived(!!model && (loansType || !isEmpty(model)));
 
   const name = (id: string | null | undefined) => catLabel(id ?? '', model!.categories);
+  const greyed = (id: string | null | undefined) => (isGone(model!.categories, id) ? 'color:#5B6782' : undefined);
   const color = (id: string) => {
     const c = model!.categories.find((x) => x.id === id && isLive(x))?.color;
     return !c ? '#9AA4B8' : c.startsWith('--') ? cssv(c) : c;
@@ -342,10 +343,10 @@
                 <tbody>{#each model.per as p (p.ym)}
                   <tr><td style="white-space:nowrap">{fmt.ym(p.ym)}</td><td class="r">{p.rank ? '#' + p.rank : '—'}</td><td class="r num">{money(p.salary)}</td>
                     <td class="r num">{p.extra ? money(p.extra) : '—'}</td><td class="r num">{money(p.fixed)}</td><td class="r num">{money(p.spent)}</td>
-                    <td class="r num" style="white-space:nowrap">{money(p.saved)} · {p.rate}%</td><td data-nt>{p.top ? `${name(p.top[0])} · ${money(p.top[1])}` : '—'}</td></tr>
+                    <td class="r num" style="white-space:nowrap">{money(p.saved)} · {p.rate}%</td><td data-nt style={p.top ? greyed(p.top[0]) : undefined}>{p.top ? `${name(p.top[0])} · ${money(p.top[1])}` : '—'}</td></tr>
                 {/each}</tbody>
                 <tfoot><tr><td>{fmt.t('Total')}</td><td></td><td class="r">{money(total('salary'))}</td><td class="r">{money(total('extra'))}</td><td class="r">{money(model.fixedSp)}</td>
-                  <td class="r">{money(model.spent)}</td><td class="r">{money(model.saved)}</td><td data-nt>{model.cats[0] ? name(model.cats[0][0]) : ''}</td></tr></tfoot>
+                  <td class="r">{money(model.spent)}</td><td class="r">{money(model.saved)}</td><td data-nt style={model.cats[0] ? greyed(model.cats[0][0]) : undefined}>{model.cats[0] ? name(model.cats[0][0]) : ''}</td></tr></tfoot>
               </table></div></div>
             {:else}
               {@const b = model.budget}
@@ -354,7 +355,7 @@
                   {#if b}<th class="r">{fmt.t('Budget')}</th><th class="r">{fmt.t('Used')}</th>{/if}</tr></thead>
                 <tbody>{#each model.cats as [id, v] (id)}
                   {@const lim = b?.limits[id] ?? 0}
-                  <tr><td><span style="display:inline-flex;gap:8px;align-items:center"><i class="dot" style="background:{color(id)}"></i><span data-nt>{name(id)}</span></span></td>
+                  <tr><td><span style="display:inline-flex;gap:8px;align-items:center"><i class="dot" style="background:{color(id)}"></i><span data-nt style={greyed(id)}>{name(id)}</span></span></td>
                     <td class="r num">{money(v)}</td><td class="r">{pct(v, model.spent)}</td>
                     {#if b}<td class="r num">{lim ? money(lim) : '—'}</td><td class="r" style={lim && v > lim ? 'color:#B4183F' : undefined}>{lim ? pct(v, lim) : '—'}</td>{/if}</tr>
                 {/each}</tbody>
@@ -365,7 +366,7 @@
             {#if model.top5.length}
               <div><h4>{fmt.t('Top 5 one-off expenses')}</h4><div class="scroll"><table>
                 <thead><tr><th>{fmt.t('Date')}</th><th>{fmt.t('Category')}</th><th>{fmt.t('Note')}</th><th class="r">{fmt.t('Amount')}</th></tr></thead>
-                <tbody>{#each model.top5 as e (e.id)}<tr><td style="white-space:nowrap">{fmt.date(e.date)}</td><td data-nt>{name(e.catId)}</td><td data-nt>{e.note}</td><td class="r num">{money(e.amount)}</td></tr>{/each}</tbody>
+                <tbody>{#each model.top5 as e (e.id)}<tr><td style="white-space:nowrap">{fmt.date(e.date)}</td><td data-nt style={greyed(e.catId)}>{name(e.catId)}</td><td data-nt>{e.note}</td><td class="r num">{money(e.amount)}</td></tr>{/each}</tbody>
               </table></div></div>
             {/if}
           {/if}
@@ -384,7 +385,7 @@
           {#if model.params.tx && !loansType && model.list.length}
             <div><h4>{fmt.t('Transactions')} ({model.list.length})</h4><div class="scroll" style="max-height:520px;overflow-y:auto"><table>
               <thead><tr><th>{fmt.t('Date')}</th><th>{fmt.t('Category')}</th><th>{fmt.t('Note')}</th><th>{fmt.t('Type')}</th><th class="r">{fmt.t('Amount')}</th></tr></thead>
-              <tbody>{#each model.list as e (e.id)}<tr><td style="white-space:nowrap">{fmt.date(e.date)}</td><td data-nt>{name(e.catId)}</td><td data-nt>{e.note}</td>
+              <tbody>{#each model.list as e (e.id)}<tr><td style="white-space:nowrap">{fmt.date(e.date)}</td><td data-nt style={greyed(e.catId)}>{name(e.catId)}</td><td data-nt>{e.note}</td>
                 <td data-nt>{liveName(model.types, e.typeId, fmt)}</td><td class="r num">{money(e.amount)}</td></tr>{/each}</tbody>
             </table></div></div>
           {/if}

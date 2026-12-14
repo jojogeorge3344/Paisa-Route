@@ -79,6 +79,18 @@ describe('PDF export', () => {
   it('TC-M5-109 a deleted category is Uncategorised, in the PDF language', async () => {
     expect(await pdf(model(M('2026-12'), [exp(100, '2026-12-02', 'c-gone')]))).toContain('Uncategorised');
   });
+  it('TC-M5-109 an unknown category is grey in every table, a live one is not', async () => {
+    const colours = (raw: string, s: string) => raw.split(`(${s}) Tj`).slice(0, -1)
+      .map((_, i, before) => before.slice(0, i + 1).join('').match(/[\d. ]+ (?:rg|g)\n/g)!.at(-1)!.trim());
+    const gone = [exp(900, '2026-12-02', 'c-gone'), exp(5, '2026-12-03', 'c-food')];
+    for (const m of [model(M('2026-12'), gone), model(MM('2026-11', '2026-12'), gone)]) {
+      const raw = await pdf(m), grey = colours(raw, 'Uncategorised');
+      expect(grey.length).toBeGreaterThanOrEqual(3); // breakdown or statement and its total, top 5, transactions
+      expect(new Set(grey).size).toBe(1);
+      expect(grey[0]).toMatch(/^0\.3[56]\d* 0\.40\d* 0\.5[01]\d* rg$/);
+      expect(colours(raw, 'Food')).not.toContain(grey[0]);
+    }
+  });
   it('TC-M5-103 transactions are included only when ticked', async () => {
     expect(await pdf(model(M('2026-12'), worked()))).toContain('Transactions \\(5\\)');
     expect(await pdf(model(p({ tx: false }), worked()))).not.toContain('Transactions');

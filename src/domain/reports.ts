@@ -111,7 +111,10 @@ export function loanStatus(e: Entry, today: string, fmt: Fmt = EN): string {
   return e.due ? `${label} · ${fmt.t('due')} ${fmt.date(e.due)}` : label;
 }
 
-// A name comes only from a live record (FRD §11.2).
+// No live record: shown as "Uncategorised", in grey (FRD §11.2).
+export const isGone = (list: { id: string; deleted?: boolean }[], id: string | null | undefined) => !list.some((r) => r.id === id && isLive(r));
+
+// A name comes only from a live record.
 export const liveName = (list: { id: string; name: string; deleted?: boolean }[], id: string | null | undefined, fmt: Pick<Fmt, 't'> = EN) =>
   list.find((r) => r.id === id && isLive(r))?.name ?? fmt.t('Uncategorised');
 

@@ -53,7 +53,7 @@ Write each unit test before the function it covers. Unit tests call `domain/repo
 | TC-M5-106 | FRD §8.2 | Click Excel; picker stub rejects with `AbortError` | Note "Download cancelled." |
 | TC-M5-107 | FRD §8.2 | (a) Picker stub rejects `{ name: 'NotAllowedError' }` (b) `makeXlsx` throws (c) jsPDF script fails to load (d) ExcelJS script fails to load | (a) "Could not save the file here (NotAllowedError)." (b) "Could not save the file here (build)."; buttons enabled again (c) "PDF library did not load. Check your connection and reload." (d) "Excel library did not load. Check your connection and reload." |
 | TC-M5-108 | FRD §8.2 | No `showSaveFilePicker` (Android path); click Excel | Anchor with `download` = file name clicked; note "Excel file saved."; object URL revoked later |
-| TC-M5-109 | FRD §8.1, §11.2 | (a) Monthly period with no entries (b) Loans & dues with no loan entries (c) entry whose category was deleted | (a) "No entries in this period."; no charts; PDF still has header and page numbers (b) KPI tiles at ₹0 and "No loans yet." (c) shown as "Uncategorised" in preview, PDF and Excel |
+| TC-M5-109 | FRD §8.1, §11.2 | (a) Monthly period with no entries (b) Loans & dues with no loan entries (c) entry whose category was deleted | (a) "No entries in this period."; no charts; PDF still has header and page numbers (b) KPI tiles at ₹0 and "No loans yet." (c) shown as "Uncategorised", in grey, in preview, PDF and Excel |
 
 ## 3. Manual tests
 
