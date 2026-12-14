@@ -73,7 +73,7 @@ range: [from, to]                       // already ordered by normFilter
 ```
 
 ### 3.4 `yearsOf([from, to]) → string[]`
-Every year from `from.slice(0,4)` to `to.slice(0,4)`. The view calls `sync.ensureYears(ys)` once with every `y` (as a number) that is in `local.knownYears()` and not yet ensured this session (DP §6.4). The current year is never asked for: the sync pull fetches it and it counts as loaded (§4.1(5)).
+Every year from `from.slice(0,4)` to `to.slice(0,4)`. The view calls `sync.ensureYears(ys)` once with every `y` (as a number) that is in `local.knownYears()` and not yet ensured this session (DP §6.4). The current year is never asked for: the sync pull fetches it and it counts as loaded once synced here, if it is in Drive (§4.1(5)).
 
 ### 3.5 `yearOptions(entries, knownYears, today) → string[]`
 Distinct `date.slice(0,4)` of live entries ∪ `knownYears` ∪ current year, sorted descending. FRD §5 "Years that have data + current"; `knownYears` covers year files still only in Drive.
