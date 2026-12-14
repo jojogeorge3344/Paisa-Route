@@ -87,7 +87,7 @@ describe('PDF export', () => {
       const raw = await pdf(m), grey = colours(raw, 'Uncategorised');
       expect(grey.length).toBeGreaterThanOrEqual(3); // breakdown or statement and its total, top 5, transactions
       expect(new Set(grey).size).toBe(1);
-      expect(grey[0]).toMatch(/^0\.3[56]\d* 0\.40\d* 0\.5[01]\d* rg$/);
+      expect(grey[0]).toMatch(/^0\.60\d* 0\.64\d* 0\.72\d* rg$/);
       expect(colours(raw, 'Food')).not.toContain(grey[0]);
     }
   });

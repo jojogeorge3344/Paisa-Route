@@ -9,7 +9,7 @@ export interface ExportCtx { lang: string; cur: string; profileName: string; tod
 type RGB = [number, number, number];
 type Cell = string | { content: string; styles: { textColor: RGB } };
 const INK: RGB = [11, 18, 38], BLUE: RGB = [18, 64, 224], MUTE: RGB = [91, 103, 130], LINE: RGB = [232, 236, 244];
-const GREEN: RGB = [10, 122, 80], RED: RGB = [180, 24, 63], AMBER: RGB = [138, 75, 0], WHITE: RGB = [255, 255, 255];
+const GREEN: RGB = [10, 122, 80], GONE: RGB = [154, 164, 184], RED: RGB = [180, 24, 63], AMBER: RGB = [138, 75, 0], WHITE: RGB = [255, 255, 255];
 
 // Helvetica is WinAnsi: no Indic scripts and no ₹ (OP-M5-4).
 export const pdfText = (s: string): string =>
@@ -39,7 +39,7 @@ export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
   const T = (s: string) => pdfText(fmt.t(s)), date = (d: string) => pdfText(fmt.date(d)), rs = (n: number) => pdfMoney(n, ctx.cur);
   const cat = (id: string | null | undefined): Cell => {
     const name = pdfText(liveName(model.categories, id, fmt));
-    return isGone(model.categories, id) ? { content: name, styles: { textColor: MUTE } } : name;
+    return isGone(model.categories, id) ? { content: name, styles: { textColor: GONE } } : name; // lighter than MUTE: body text is already dark grey
   };
   const loansType = model.params.type === 'loans';
 

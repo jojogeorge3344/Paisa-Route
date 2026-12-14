@@ -270,7 +270,7 @@ catch e:
 | jsPDF / ExcelJS script fails to load | Note "PDF library did not load. Check your connection and reload." / "Excel library did not load. Check your connection and reload." (mockup text, OP-M5-6) |
 | `makePdf` / `makeXlsx` throws | Note "Could not save the file here (build)." and `console.error`; buttons re-enabled |
 | Older year cannot be downloaded (offline, 401/403) | Build from local years; note text proposed in OP-M5-6; no error toast from M5 (sync status comes from M7) |
-| Entry with a deleted / unknown category | Name "Uncategorised" (FRD §11.2) in grey: table and sheet cells #5B6782, category dot and chart slice #9AA4B8. The Highlights sentence that quotes it is not greyed |
+| Entry with a deleted / unknown category | Name "Uncategorised" (FRD §11.2) in grey: preview and sheet cells #5B6782; PDF cells (their body text is already dark grey), category dot and chart slice #9AA4B8. The Highlights sentence that quotes it is not greyed |
 | `spent = 0` | Shares and "% of spending" are 0, no division by zero; charts not drawn when there are no entries |
 | Canvas missing for a chart spec | `chartImage` returns null; chart skipped in the PDF |
 | Language other than en / de | PDF in English; screen and Excel stay in the chosen language |
