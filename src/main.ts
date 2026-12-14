@@ -69,8 +69,9 @@ export function render(): void {
 // A sync merge must not re-render under the user's fingers; render on the next blur instead.
 const isTyping = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '');
 
-function onChange(src?: 'sync') {
-  if (src === 'sync' && isTyping()) document.addEventListener('focusout', render, { once: true }); // same fn: re-adding is a no-op
+// A merge that changes the onboarding step renders at once: Enter on a stale S3 would save a second income.
+export function onChange(src?: 'sync') {
+  if (src === 'sync' && isTyping() && guard(currentRoute(), local.getMeta()) === currentRoute()) document.addEventListener('focusout', render, { once: true }); // same fn: re-adding is a no-op
   else render();
 }
 

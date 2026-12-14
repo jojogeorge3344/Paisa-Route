@@ -8,7 +8,11 @@ vi.mock('./auth/google.ts', () => ({ authState: () => ({ user: auth.user }), sig
 const pending = vi.hoisted(() => ({ sub: null as null | string })); // the user Drive confirmed as new
 vi.mock('./views/Login.svelte', () => ({ default: {}, pendingSub: () => pending.sub }));
 
-const { guard } = await import('./main.ts');
+// A real store is not needed: render() only reads meta and the boot pointer.
+const data = vi.hoisted(() => ({ meta: null as unknown }));
+vi.mock('./store/local.ts', async (orig) => ({ ...(await orig<typeof import('./store/local.ts')>()), getMeta: () => data.meta }));
+
+const { guard, onChange } = await import('./main.ts');
 
 const metaFor = (step: string): Meta | null => step === 'details' ? null : {
   types: [], categories: [], fixed: [], budgets: [],
@@ -34,5 +38,35 @@ describe('guard', () => {
     localStorage.setItem('paisaflow-boot', JSON.stringify({ sub, lang: 'en', theme: 'light' }));
     auth.user = user;
     expect(guard(route as string, metaFor(step as string))).toBe(expected);
+  });
+});
+
+describe('onChange (sync merge while a field is focused)', () => {
+  // Minimal DOM: a focused input, a hash and location.replace.
+  function focused(hash: string) {
+    const listeners: string[] = [];
+    const location = { hash, replace: vi.fn((r: string) => { location.hash = r; }) };
+    vi.stubGlobal('location', location);
+    vi.stubGlobal('document', { activeElement: { tagName: 'INPUT' }, addEventListener: (ev: string) => listeners.push(ev),
+      documentElement: { dataset: {} }, getElementById: () => null, querySelector: () => null });
+    vi.stubGlobal('scrollTo', () => {});
+    localStorage.setItem('paisaflow-boot', JSON.stringify({ sub: '1', lang: 'en', theme: 'light' }));
+    return { location, listeners };
+  }
+
+  it('TC-M1-106b step becomes done → renders at once to #dashboard', () => {
+    const { location, listeners } = focused('#welcome/income');
+    data.meta = metaFor('done');
+    onChange('sync');
+    expect(location.hash).toBe('#dashboard');
+    expect(listeners).toEqual([]);
+  });
+
+  it('TC-M1-106b a merge that keeps the route waits for the field to lose focus', () => {
+    const { location, listeners } = focused('#welcome/income');
+    data.meta = metaFor('income');
+    onChange('sync');
+    expect(location.replace).not.toHaveBeenCalled();
+    expect(listeners).toEqual(['focusout']);
   });
 });

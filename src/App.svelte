@@ -31,7 +31,7 @@
     {#if route === '#login'}
       <Login />
     {:else if base === '#welcome' || base === '#welcome/income'}
-      <div class="center">{#if base === '#welcome'}<Onboarding />{:else}<Placeholder {route} />{/if}</div>
+      <div class="center">{#key base}<Onboarding />{/key}</div>
     {:else if onboarded}
       <Shell {route} {meta}>
         {#if base === '#budget'}<Budget {route} {meta} />
