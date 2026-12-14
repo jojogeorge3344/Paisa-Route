@@ -663,6 +663,16 @@ const R: string[][] = [
 ["{total} · {names}"],
 ["{m1}: {a}% · {m2}: {b}%"],
 ["{amount} · {cat} · {date}"],
+// --- M5 reports (M5-LLD §6; English only until translated, D-01)
+["From month"],
+["To month"],
+["PDF"],
+["Excel"],
+["All time"],
+["of"],
+["Statement"],
+["Some older entries are not on this device yet. Connect to the internet to include them."],
+["Excel has separate sheets for summary, statement, categories, entries and loans."],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

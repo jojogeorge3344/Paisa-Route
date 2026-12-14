@@ -26,7 +26,7 @@ export function chartImage(c: ChartLike | undefined): string | null {
 }
 
 export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]).catch((cause) => {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable/es')]).catch((cause) => {
     throw Object.assign(new Error('PDF library did not load', { cause }), { name: 'LibLoadError' });
   });
   const fmt = fmtFor(ctx.lang === 'de' ? 'de' : 'en');
@@ -81,6 +81,7 @@ export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
     if (wide || col) { col = 0; y += ch + 40; } else col = 1;
   }
   if (col) y += 190;
+  if (y > 180) y += 8; // keep the first table heading off the chart cards
 
   const R = { halign: 'right' as const };
   const room = () => { if (y > H - 120) { doc.addPage(); y = 50; } };

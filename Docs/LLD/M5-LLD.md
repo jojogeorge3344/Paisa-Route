@@ -11,7 +11,7 @@
 | `src/domain/reports.ts` | `REPORT_TYPES`, `periodFor`, `yearsFor`, `buildReport`, `highlights`, `chartSpecs`, `loanStatus`, `fileName` |
 | `src/export/pdf.ts` | `makePdf(model, ctx) → Promise<Blob>`, `pdfText`, `pdfMoney` |
 | `src/export/excel.ts` | `makeXlsx(model, ctx) → Promise<Blob>`, `excelDate`, `sheetName` |
-| `src/views/Reports.svelte` | `renderReports(root, state)`, `saveFile(name, blob, kind)`, event handlers |
+| `src/views/Reports.svelte` | S7 component (`meta` prop); `<script module>`: `defaultParams(today)`, `loadReportData(params, today, retry) → { data, missing, later }`, `saveFile(name, blob, kind) → note`, `exportReport(kind, model, ctx) → note` |
 
 ## 2. Data shapes
 
@@ -157,7 +157,7 @@ return base + "." + ext                                     // ext = pdf | xlsx
 
 ### 4.1 `makePdf(model, ctx) → Promise<Blob>`
 ```text
-{ jsPDF } = await import('jspdf'); await import('jspdf-autotable')   // lazy chunk, once (ADR-024)
+{ jsPDF } = await import('jspdf'); autoTable = (await import('jspdf-autotable/es')).default   // lazy chunk, once (ADR-024)
 L   = ctx.lang === 'de' ? 'de' : 'en';  T = key => pdfText(t(key, L))
 doc = new jsPDF({ unit: 'pt', format: 'a4' })            // 595 × 842 pt, margins 40 pt
 header: blue band (18,64,224) 92 pt high; title 20 pt bold white; line 2 = "<sub> · <profileName> · generated <today>";
@@ -180,7 +180,7 @@ return doc.output('blob')
 ```
 
 ### 4.2 `chartImage(chart) → dataURL | null`
-`chart.stop(); chart.update('none'); return chart.canvas.toDataURL('image/png')`. `stop()` ends any running animation and `update('none')` draws the final frame, so the image is never half-drawn (FRD §8.2 "captured after animation stops"). Image is scaled to fit the box keeping aspect ratio.
+`chart.stop(); chart.update('none'); return chart.canvas.toDataURL('image/png')` (null when the chart or its canvas is gone). `stop()` ends any running animation and `update('none')` draws the final frame, so the image is never half-drawn (FRD §8.2 "captured after animation stops"). Image is scaled to fit the box keeping aspect ratio.
 
 ### 4.3 `pdfText(s) → string`
 Replace `→` with `to`, `−` `–` `—` with `-`, then every character above U+00FF (except `€`) with `?`. Standard Helvetica (WinAnsi) can show English and German (ä ö ü ß) but not Indic scripts or ₹ (OP-M5-4).
@@ -240,7 +240,8 @@ Column width = `clamp(10, longest text in header, rows or foot + 3, wrap ? 46 : 
 | Category | Hidden for Multi-month and Loans & dues; "All categories" + expense categories; for type Category a single category is required (default the first expense category) | — |
 | User selector | **Not rendered** (REP-02 superseded by ADR-001) | — |
 | Include all transactions | Checkbox, default on; hidden for Loans & dues; adds the Transactions table to the PDF | — |
-| Preview | Re-render ≤ 300 ms after any control change | "No entries in this period." / "No loans yet." |
+| Empty or invalid month / date (Month, Any day in the week, From, To, From month, To month; a year outside 2000–2100 counts as invalid) | Ignored: the last valid value (or the default) stays in use; the input is not rewritten | none |
+| Preview | Re-render ≤ 300 ms after any control change. Local data first; older years re-render when `sync.ensureYears` resolves. A failed year is asked again only when the settings change; the current year only if its file is on Drive and never arrived | "No entries in this period." / "No loans yet." / older-entries note |
 | PDF button | Disable both buttons → `makePdf` → `saveFile(fileName(model,'pdf'), blob, 'pdf')` | "PDF saved." |
 | Excel button | Same with `makeXlsx` | "Excel file saved." |
 | Note under buttons | `aria-live="polite"`; idle text: none in FRD; proposed "Excel has separate sheets for summary, statement, categories, entries and loans." (OP-M5-6) | see 6.1 |
