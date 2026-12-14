@@ -3,6 +3,7 @@ import type { Category, Entry, Meta, TypeRec } from '../store/local.ts';
 import { budgetFor, isLive, type Plan } from './budget.ts';
 import { loanState } from './entries.ts';
 import { pad } from './fixed.ts';
+import { LANGS, t as translate } from '../i18n/translate.ts';
 
 export type ReportType = 'monthly' | 'weekly' | 'range' | 'multi' | 'yearly' | 'category' | 'loans';
 export interface ReportParams {
@@ -53,6 +54,18 @@ function monthsOf(from: string, to: string): string[] {
     if (++m > 12) { m = 1; y++; }
   }
   return out;
+}
+
+// Month, date and weekday names in one language (D-44); English needs no Intl.
+export function fmtFor(lang: string): Fmt {
+  if (lang === 'en') return EN;
+  const locale = LANGS.find((l) => l[0] === lang)?.[3] ?? 'en-IN';
+  const by = (o: Intl.DateTimeFormatOptions) => {
+    const f = new Intl.DateTimeFormat(locale, { ...o, timeZone: 'UTC' });
+    return (d: string) => f.format(utc(d));
+  };
+  const month = by({ month: 'short', year: 'numeric' }), day = by({ day: 'numeric', month: 'short', year: 'numeric' }), week = by({ weekday: 'long' });
+  return { t: (s) => translate(s, {}, lang), ym: (ym) => month(ym + '-01'), date: day, dow: (d) => week(iso(Date.UTC(2024, 0, 1 + d))) }; // 2024-01-01 is a Monday
 }
 
 // LLD §3.2 (FRD §8.1).

@@ -7,6 +7,7 @@ import { E, L, M, MM, R, T, W, Y, exp, lent, owed, loans4, meta, octNovDec, plan
 // A unique version per call, so the model cache never returns another test's model.
 let v = 0;
 const run = (params: ReportParams, entries: Entry[], m: Meta = meta()) => buildReport(params, { meta: m, entries, version: ++v, sub: 's1' }, T);
+declare const process: { env: Record<string, string | undefined> }; // no @types/node in this project
 const tz = process.env.TZ;
 afterEach(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; });
 
