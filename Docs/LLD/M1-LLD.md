@@ -54,11 +54,12 @@
 ### 3.1 `auth/google.ts`
 
 #### `initAuth() → Promise<void>`
-Wait for the GIS script (`google.accounts.oauth2`). Create one token client:
+Wait for the GIS script (`google.accounts.oauth2`); GIS_LOAD if it does not appear. No token client is created here: `request(opts)` creates one per token request and calls `requestAccessToken(opts)` in the same tick, so a tap keeps its user gesture:
 ```text
-client = google.accounts.oauth2.initTokenClient({
+google.accounts.oauth2.initTokenClient({
   client_id: GOOGLE_CLIENT_ID, scope: SCOPES, prompt: "select_account",
-  callback: resolve pending request, error_callback: reject pending request })
+  callback: resolve this request, error_callback: resolve this request with { error: type }
+}).requestAccessToken(opts)
 ```
 Until it resolves, the S1 button is disabled (it still reads "Sign in with Google").
 

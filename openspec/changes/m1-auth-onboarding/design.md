@@ -90,7 +90,7 @@ Where a decision below differs from the plan text, the decision wins.
 - [Restore timeout leaves an empty `paisaflow-<sub>` DB] → acceptable: no boot `sub` means it reads as signed out (R8).
 - [S3 fails between budget and `putProfile`] → budget id `b-YYYY-MM` is deterministic; retry overwrites (TC-M1-115).
 - [Async `signOut` after Delete my data] → must tolerate a closed/destroyed DB; token is null so no flush (G16, check in QA).
-- [GIS has one callback per token client] → a late reply to a superseded request could settle the newer one (D7). The `sub` check still drops another account's token; the worst case is a failed tap that the user repeats. Check in task 4.1 whether a token client per request is needed.
+- [GIS has one callback per token client] → a late reply to a superseded request could settle the newer one (D7). The `sub` check still drops another account's token; the worst case is a failed tap that the user repeats. Resolved in task 4.1: one token client per request.
 - [Token leak] → token only in `google.ts` memory, never logged; TC-M1-N14 scans storage.
 
 ## Migration Plan
