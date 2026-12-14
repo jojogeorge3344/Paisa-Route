@@ -95,9 +95,11 @@
           return go('#welcome'); // boot sub is written at S2 Continue (ADR-007)
         }
       } catch {
-        retry = user;
-        error = "Couldn't reach Google Drive to check for your data. Check your connection and try again.";
-        return;
+        if (!local.getMeta()) { // with meta in, route anyway; missing years load later (§5)
+          retry = user;
+          error = "Couldn't reach Google Drive to check for your data. Check your connection and try again.";
+          return;
+        }
       } finally {
         restoring = false;
       }

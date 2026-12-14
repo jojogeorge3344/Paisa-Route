@@ -343,7 +343,7 @@ export async function restore(): Promise<{ found: boolean }> {
   await syncOne(META_FILE, ctx);
   const years = [...new Set(files.map((f) => yearOfFile(f.name)).filter((y): y is number => !!y))].sort((a, b) => b - a);
   for (const y of years) await syncOne(entriesFile(y), ctx).catch(() => {}); // a missed year loads later via ensureYears
-  setState('saved', { lastOk: Date.now(), attempt: 0 });
+  if (sameAccount(sub)) setState('saved', { lastOk: Date.now(), attempt: 0 });
   return { found: true };
 }
 

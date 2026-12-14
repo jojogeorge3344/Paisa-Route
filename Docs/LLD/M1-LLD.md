@@ -179,8 +179,9 @@ if meta:                                                    // same device, or a
   return
 show "Restoring your data…"
 try: r = await sync.restore()                               // 15 s timeout; Drive list, then meta + every year file
-catch: show error DRIVE_UNREACHABLE + "Try again" (re-runs startSession, no new pop-up); return   // restore rejects on any Drive error, never {found:false}
-if r.found:
+catch: if no local meta: show error DRIVE_UNREACHABLE + "Try again" (re-runs startSession, no new pop-up); return   // restore rejects on any Drive error, never {found:false}
+       else: route as for r.found (meta is already in, §5)
+if r.found (or timed out / failed with meta in):
   meta = local.getMeta()
   local.setBoot({ sub: user.sub }); applyPrefs(meta.prefs); go("#dashboard"); sync.start()
 else:

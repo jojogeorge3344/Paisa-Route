@@ -548,4 +548,24 @@ describe('a run of the previous account', () => {
     expect(auth.invalidateToken).not.toHaveBeenCalled();
     expect(sync.status().state).toBe('saved');
   });
+
+  it('TC-M1-112 a restore that outlives sign-out does not set the chip to Saved', async () => {
+    drive.put(META, metaFile());
+    const year = drive.put(E26, efile(2026));
+    let release: (() => void) | undefined;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes(`${year}?alt=media`)) await new Promise<void>((r) => { release = r; });
+      return drive.fetch(url, init);
+    }));
+    const { local, sync } = await device('1');
+    const restoring = sync.restore();
+    await vi.waitFor(() => expect(release).toBeDefined());
+    local.close();
+    await local.open('2');
+    const seen = vi.fn();
+    sync.on('status', seen);
+    release!();
+    await restoring;
+    expect(seen).not.toHaveBeenCalled();
+  });
 });

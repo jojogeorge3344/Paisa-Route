@@ -165,6 +165,20 @@ test('TC-M1-107 Drive check over 15 s → message and Try again', async ({ page 
   expect((await boot(page)).sub ?? null).toBeNull();
 });
 
+test('TC-M1-105 year file over 15 s → #dashboard anyway, meta is in', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-13T10:00:00') });
+  await fakeGoogle(page, { drive: { ...onboarded(), 'paisaflow-entries-2025.json': { schema: 1, year: 2025, entries: [] } } });
+  let reached!: () => void;
+  const held = new Promise<void>((r) => { reached = r; });
+  await page.route(/\/drive\/.*\/files\/f2\?alt=media/, () => reached()); // the year file never answers
+  await signIn(page);
+  await held;
+  await page.clock.fastForward(15_000);
+  await expect(dashboard(page)).toBeVisible();
+  await expect(page.getByText(DRIVE_DOWN)).toHaveCount(0);
+  expect((await boot(page)).sub).toBe('1098');
+});
+
 test('TC-M1-116 Drive prefs.lang de overrides boot ml', async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('paisaflow-boot')) localStorage.setItem('paisaflow-boot', JSON.stringify({ sub: null, lang: 'ml', theme: 'light' })); });
   await fakeGoogle(page, { drive: onboarded({ lang: 'de' }) });
