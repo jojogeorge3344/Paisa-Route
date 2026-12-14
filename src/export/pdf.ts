@@ -77,7 +77,7 @@ export async function makePdf(model: Model, ctx: ExportCtx): Promise<Blob> {
     doc.roundedRect(x, y, cw, ch + 26, 8, 8, 'S');
     text(T(title), x + 10, y + 16, 9.5, true);
     const k = Math.min((cw - 20) / c.width, (ch - 6) / c.height);
-    doc.addImage(img, 'PNG', x + 10, y + 22, c.width * k, c.height * k);
+    doc.addImage(img, 'PNG', x + 10, y + 22, c.width * k, c.height * k, undefined, 'FAST'); // FAST: deflate, else a report is megabytes
     if (wide || col) { col = 0; y += ch + 40; } else col = 1;
   }
   if (col) y += 190;

@@ -166,6 +166,7 @@ flowchart LR
 | M7 `store/local.ts` | `entriesBetween(from, to)`, `entriesInYear(y)`, `getEntry(id)` | M2–M6 | Live records only, except `getEntry` which also returns tombstones |
 | M7 `store/local.ts` | `insertIfAbsent(rec)` | M4 | One transaction; tombstone counts as present; no restamp |
 | M7 `store/local.ts` | `knownYears()`, `dataVersion()` | M2, M5 | Years on device or in Drive; change counter for caches |
+| M7 `store/local.ts` | `getDevice()` | M2, M5 | `sub` keys per-account view memory and caches; `fileIds` / `lastSync` tell whether a year file has arrived |
 | M7 `store/local.ts` | `getBoot`, `setBoot`, `clearBootSub`, `open`, `destroy` | M1, M6 | ADR-007 |
 | M7 `store/sync.ts` | `restore()`, `start()`, `now({interactive})` | M1, M6 | `restore` rejects on any Drive error; `{found:false}` only after a successful list |
 | M7 `main.ts` | `onRender(fn) → off` | M2, M3, M4 views | `fn` runs on every app render (route, local write, sync merge); views re-read local data in it |
@@ -174,7 +175,7 @@ flowchart LR
 | M7 `store/sync.ts` | `ensureYears(years)` | M2, M5, M6 | Resolves `{ ok, missing, reason }`; never throws |
 | M7 `store/sync.ts` | `removeAll({interactive?})` | M6 delete my data | Deletes every file in `appDataFolder` (404 = removed); rejects with `DriveError` on any other failure |
 | M7 `store/sync.ts` | `mergeFile`, `applyMerged` (local) | M6 restore from file | Merge without restamping (ADR-016, ADR-018) |
-| M7 `i18n/translate.ts` | `t`, `money`, `ymLabel`, `dLabel`, `LANGS` | all views, M5 export | ADR-019 |
+| M7 `i18n/translate.ts` | `t(text, vars?, lang?)`, `money`, `ymLabel`, `dLabel`, `names`, `getLang`, `LANGS` | all views, M5 export | ADR-019; M5 passes `lang` for the PDF and Excel and builds its own month names with year (`domain/reports.ts` `fmtFor`) |
 | M7 `ui/*.svelte` | `esc`, `toast`, `confirmDialog`, `emptyState`, `pill`, `syncChip` | all views | L5 |
 
 ## 8. Shared constants (`src/config.ts`)
