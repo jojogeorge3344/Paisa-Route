@@ -21,3 +21,4 @@ export const SEED_IDS: ReadonlySet<string> = new Set(['t-exp', 't-inc', 't-rcv',
 
 // Dashboard (M2-LLD §1, Overall LLD §8): longer ranges chart by month; a budget row turns amber from ALERT_PCT.
 export const TREND_MAX_DAYS = 400;
+export const ALERT_PCT = 80;

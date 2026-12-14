@@ -141,16 +141,18 @@ rows = for each c in keys(plan.limits) with category kind = "expense"
          fixed = plan.fixedByCat[c] > 0
          near  = not over and not fixed and pct >= ALERT_PCT   // amber
 sort rows by pct descending (over rows with limit 0 first)
-sub = "Salary ₹X · fixed ₹Y · flexible ₹Z" from plan
+sub = { salary, fixed: plan.fixedTotal, flexible } (numbers; the view formats "Salary ₹X · fixed ₹Y · flexible ₹Z")
 ```
 
-### 3.13 `fixedComingUp(meta, entries, today) → Fixed[]` (DSH-06)
+### 3.13 `fixedComingUp(meta, entries, today, existing) → { fixed, date }[]` (DSH-06, D-21)
 ```text
 ym = ymOf(today)                                   // "this month", whatever the filter
-posted = set of e.fixedId for live entries with fixedId and ymOf(e.date) = ym
-return fixedFor(meta, ym) without ids in posted, sorted by day, then name
+rows = upcomingFixed(meta, entries with ymOf(date) = ym, ym, today, existing)
+       // fixedFor(meta, ym) without costs that have a live entry this month, or any record
+       // (tombstone included, via existing = local.getEntry) under e-fix-<fixedId>-<ym>
+sort by date (the day clamped to the month's end), then name
 ```
-The deterministic id `e-fix-<fixedId>-<ym>` (ADR-012) means one posted entry per fixed cost and month.
+A cost whose entry for this month the user deleted is not listed: it will not be added again (ADR-012).
 
 ### 3.14 `insights(ctx, today) → Insight[]` (DSH-07)
 `ctx = { f, all, sel, cats, usage, plan }`. Candidates in this order; return the first **4**.

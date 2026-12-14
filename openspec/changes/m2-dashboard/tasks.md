@@ -20,7 +20,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 5. Budget used and fixed coming up (plan Task 5)
 
-- [ ] 5.1 Add `budgetUsage` and `fixedComingUp(meta, entries, today, existing)` (on `upcomingFixed`) to `src/domain/dashboard.ts`, `ALERT_PCT` to `src/config.ts`. `fixedComingUp` passes `upcomingFixed` only entries with `ymOf(date) = ymOf(today)` and returns `{ fixed, date }` rows. Update `Docs/LLD/M2-LLD.md` §3.12 (numeric `sub`) and §3.13 (tombstones). Test: `src/domain/dashboard.test.ts`, including the deleted auto-post case, a cost posted last month only (still listed), a day-31 cost in February (date on the 28th), a type-filtered row spend and a limit 0 row sorting first. Covers "Budget used by category", "Budget colours", "Budget widget outside Month view", "Fixed, coming up"; TC-M2-019…024; QA TC-M2-P09, P10, N06.
+- [x] 5.1 Add `budgetUsage` and `fixedComingUp(meta, entries, today, existing)` (on `upcomingFixed`) to `src/domain/dashboard.ts`, `ALERT_PCT` to `src/config.ts`. `fixedComingUp` passes `upcomingFixed` only entries with `ymOf(date) = ymOf(today)` and returns `{ fixed, date }` rows. Update `Docs/LLD/M2-LLD.md` §3.12 (numeric `sub`) and §3.13 (tombstones). Test: `src/domain/dashboard.test.ts`, including the deleted auto-post case, a cost posted last month only (still listed), a day-31 cost in February (date on the 28th), a type-filtered row spend and a limit 0 row sorting first. Covers "Budget used by category", "Budget colours", "Budget widget outside Month view", "Fixed, coming up"; TC-M2-019…024; QA TC-M2-P09, P10, N06.
 
 ## 6. Smart insights (plan Task 6)
 

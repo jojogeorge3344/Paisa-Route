@@ -1,8 +1,8 @@
 // M2 S4 maths (M2-LLD §3, ADR-009). Pure (L2): data in, data out; `today` is always passed in.
-import type { Category, Entry, Meta } from '../store/local.ts';
-import { TREND_MAX_DAYS } from '../config.ts';
-import { daysInMonth, isLive } from './budget.ts';
-import { localToday, pad } from './fixed.ts';
+import type { Category, Entry, Fixed, Meta } from '../store/local.ts';
+import { ALERT_PCT, TREND_MAX_DAYS } from '../config.ts';
+import { budgetFor, daysInMonth, isLive } from './budget.ts';
+import { localToday, pad, upcomingFixed } from './fixed.ts';
 import { catLabel } from './settings.ts';
 import { loanState } from './entries.ts';
 
@@ -113,4 +113,31 @@ export function trend(sel: Entry[], f: Filter): Series {
     else if (e.kind === 'expense') spent[i] += e.amount;
   }
   return { unit, labels, income, spent, saved: income.map((v, i) => v - spent[i]) };
+}
+
+export type UsageRow = { catId: string; limit: number; spent: number; pct: number; over: boolean; near: boolean; fixed: boolean };
+export type Usage = { sub: { salary: number; fixed: number; flexible: number }; rows: UsageRow[] };
+
+// §3.12 (ADR-010): limits come from the unfiltered month; row spending honours the filters.
+export function budgetUsage(meta: Meta, entries: Entry[], sel: Entry[], f: Filter): Usage | null {
+  if (f.mode !== 'month') return null;
+  const plan = budgetFor(meta, entries.filter((e) => isLive(e) && e.date.startsWith(f.ym)), f.ym);
+  const expense = new Set(meta.categories.filter((c) => isLive(c) && c.kind === 'expense').map((c) => c.id));
+  const rows = Object.entries(plan.limits).filter(([c]) => expense.has(c) && (!f.cats.length || f.cats.includes(c))).map(([catId, limit]) => {
+    const spent = sum(ofKind(sel, 'expense').filter((e) => e.catId === catId));
+    const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+    const over = spent > limit, fixed = plan.fixedByCat[catId] > 0;
+    return { catId, limit, spent, pct, over, near: !over && !fixed && pct >= ALERT_PCT, fixed };
+  });
+  const rank = (r: UsageRow) => (r.over && !r.limit ? Infinity : r.pct);
+  rows.sort((a, b) => (rank(a) === rank(b) ? 0 : rank(b) - rank(a)));
+  return { sub: { salary: plan.salary, fixed: plan.fixedTotal, flexible: plan.flexible }, rows };
+}
+
+// §3.13 (D-21, ADR-012): existing() sees tombstones, so a cost the user deleted for this month is not promised again.
+export function fixedComingUp(meta: Meta, entries: Entry[], today: string, existing: (id: string) => Entry | undefined = () => undefined):
+  { fixed: Fixed; date: string }[] {
+  const ym = today.slice(0, 7);
+  return upcomingFixed(meta, entries.filter((e) => e.date.startsWith(ym)), ym, today, existing)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.fixed.name.localeCompare(b.fixed.name));
 }

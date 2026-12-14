@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from './settings.ts';
-import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState, byCategory, trend } from './dashboard.ts';
+import { normFilter, periodOf, yearsOf, yearOptions, select, kpis, loans, loanState, byCategory, trend, budgetUsage, fixedComingUp } from './dashboard.ts';
 
 const TODAY = '2026-12-13';
 const meta: Meta = { ...seedMeta(), fixed: [], budgets: [] };
@@ -114,5 +114,61 @@ describe('category rows and trend', () => {
     expect(r.saved[2]).toBe(6);
     expect(trend([], F({ mode: 'range', from: '2025-12-30', to: '2026-01-02' })).labels)
       .toEqual(['2025-12-30', '2025-12-31', '2026-01-01', '2026-01-02']);
+  });
+});
+
+const fx = (id: string, day: number, extra: object = {}) => ({ id, name: id, catId: 'c-rent', amount: 15000, day, from: '2026-01', until: null,
+  active: true, updatedAt: 1, deviceId: 'd', deleted: false, ...extra });
+const plan = (salary: number, ym = '2026-12') => ({ id: 'b-' + ym, ym, salary, w: { 'c-food': 18, 'c-petrol': 0, 'c-car-service': 0,
+  'c-mobile-recharge': 0, 'c-electricity': 0, 'c-shopping': 0, 'c-entertainment': 0, 'c-medical-misc': 0, 'c-emergency-fund': 0, 'c-sip': 0 },
+  updatedAt: 1, deviceId: 'd', deleted: false });
+const budgetMeta = (salary = 50000): Meta => ({ ...meta, budgets: [plan(salary)], fixed: [fx('f-1', 5)] });
+const usageOf = (es: Entry[], m = budgetMeta(), patch: object = {}) => {
+  const f = normFilter(patch, TODAY, m);
+  return budgetUsage(m, es, select(es, f), f);
+};
+
+describe('budget used', () => {
+  const rent = () => E('2026-12-05', 'expense', 15000, 'c-rent', { fixedId: 'f-1' });
+  it('TC-M2-019 TC-M2-P09 over and fixed rows', () => {
+    const u = usageOf([E(TODAY, 'expense', 7000), rent()])!;
+    expect(u.rows[0]).toEqual({ catId: 'c-food', limit: 6300, spent: 7000, pct: 111, over: true, near: false, fixed: false });
+    expect(u.rows[1]).toEqual({ catId: 'c-rent', limit: 15000, spent: 15000, pct: 100, over: false, near: false, fixed: true });
+    expect(u.sub).toEqual({ salary: 50000, fixed: 15000, flexible: 35000 });
+  });
+  it('TC-M2-020 near the limit', () => expect(usageOf([E(TODAY, 'expense', 5100)])!.rows.find((r) => r.catId === 'c-food'))
+    .toMatchObject({ pct: 81, near: true, over: false }));
+  it('TC-M2-021 TC-M2-N06 Year and Date range give no rows', () => {
+    expect(usageOf([], budgetMeta(), { mode: 'year' })).toBeNull();
+    expect(usageOf([], budgetMeta(), { mode: 'range' })).toBeNull();
+  });
+  it('TC-M2-022 category and type filters apply to spending only', () => {
+    const u = usageOf([E(TODAY, 'expense', 7000)], budgetMeta(), { cats: ['c-food'] })!;
+    expect([u.rows.map((r) => r.catId), u.sub.salary]).toEqual([['c-food'], 50000]);
+    const typed = usageOf([E(TODAY, 'expense', 7000)], budgetMeta(), { type: 't-inc' })!.rows.find((r) => r.catId === 'c-food');
+    expect(typed).toMatchObject({ spent: 0, limit: 6300 });
+  });
+  it('TC-M2-023 salary 0 gives limit 0, over, sorted first', () => {
+    expect(usageOf([E(TODAY, 'expense', 500)], { ...budgetMeta(0), fixed: [] })!.rows[0]).toMatchObject({ catId: 'c-food', limit: 0, pct: 0, over: true });
+    // flexible 0: Food has limit 0; Rent (fixed) is at 111% and must come after it
+    const u = usageOf([E(TODAY, 'expense', 500), E(TODAY, 'expense', 16650, 'c-rent')], budgetMeta(15000))!;
+    expect(u.rows.slice(0, 2).map((r) => [r.catId, r.pct])).toEqual([['c-food', 0], ['c-rent', 111]]);
+  });
+});
+
+describe('fixed, coming up', () => {
+  const m: Meta = { ...meta, fixed: [fx('f-1', 5), fx('f-2', 20), fx('f-3', 8, { active: false }), fx('f-4', 9, { until: '2026-11' })] };
+  const ids = (x: ReturnType<typeof fixedComingUp>) => x.map((r) => r.fixed.id);
+  const posted = E('2026-12-05', 'expense', 15000, 'c-rent', { id: 'e-fix-f-1-2026-12', fixedId: 'f-1' });
+  it('TC-M2-024 TC-M2-P10 only the unposted active cost of this month', () => expect(ids(fixedComingUp(m, [posted], TODAY))).toEqual(['f-2']));
+  it('TC-M2-024 a deleted auto-post is not listed; last month only is listed', () => {
+    const gone = { ...posted, deleted: true };
+    expect(ids(fixedComingUp(m, [], TODAY, (id) => (id === gone.id ? gone : undefined)))).toEqual(['f-2']);
+    const last = { ...posted, id: 'e-fix-f-1-2026-11', date: '2026-11-05' };
+    expect(ids(fixedComingUp(m, [last], TODAY))).toEqual(['f-1', 'f-2']);
+  });
+  it('TC-M2-024 day 31 in February is dated the 28th, then by name', () => {
+    const r = fixedComingUp({ ...meta, fixed: [fx('z', 31), fx('a', 28)] }, [], '2027-02-10');
+    expect(r.map((x) => [x.fixed.id, x.date])).toEqual([['a', '2027-02-28'], ['z', '2027-02-28']]);
   });
 });
