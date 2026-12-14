@@ -274,6 +274,7 @@ describe('Dashboard years and empty state', () => {
     const done = deferred();
     h.known = [2024, 2026];
     await open();
+    expect(ensureYears).toHaveBeenCalledWith([2024]);
     year(2024);
     expect(text('[aria-live]')).toContain('Loading 2024…');
     expect(asked(2024)).toBe(1);
@@ -299,7 +300,7 @@ describe('Dashboard years and empty state', () => {
     const done = deferred();
     h.known = [2025, 2026];
     await open();
-    expect(ensureYears).toHaveBeenCalledWith([2025, 2026]);
+    expect(ensureYears).toHaveBeenCalledWith([2025]);
     expect(text('[aria-live]')).toContain('Loading 2025…');
     h.entries = [{ ...loan('receivable', 700, 'Old', null), date: '2025-04-01' }];
     h.version++;
@@ -308,7 +309,7 @@ describe('Dashboard years and empty state', () => {
     expect(kpi('To receive')).toBe('₹700');
   });
   it('a failed background year is asked again on a filter change, not on a data change', async () => {
-    ensureYears.mockResolvedValueOnce({ ok: false, missing: [2025, 2026], reason: 'offline' });
+    ensureYears.mockResolvedValueOnce({ ok: false, missing: [2025], reason: 'offline' });
     h.known = [2025, 2026];
     await open();
     rerender();
@@ -320,7 +321,7 @@ describe('Dashboard years and empty state', () => {
     change('From', '2025-12-20');
     change('To', '2026-01-10');
     await settle();
-    expect(ensureYears.mock.calls[1]).toEqual([[2025, 2026]]);
+    expect(ensureYears.mock.calls[1]).toEqual([[2025]]);
     expect(text('[aria-live]')).toBe('');
   });
   it('TC-M2-029 no empty state while a year is only in Drive', async () => {

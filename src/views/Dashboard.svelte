@@ -79,10 +79,10 @@
 
   const empty = $derived(!hasData(data.all, data.known, [+data.today.slice(0, 4), ...s.loaded]));
 
-  // The shown period, plus every older year for the loan totals (OP-M2-2). A failed year waits for a filter change.
+  // The shown period, plus every older year for the loan totals (OP-M2-2), never the current one (the sync pull gets it). A failed year waits for a filter change.
   function loadYears(retry = false) {
     const shown = yearsOf(period).map(Number), now = +data.today.slice(0, 4);
-    const want = data.known.filter((y) => (y < now || shown.includes(y))
+    const want = data.known.filter((y) => y !== now && (y < now || shown.includes(y))
       && !s.loaded.includes(y) && !s.pending.includes(y) && (retry || !s.failed.includes(y)));
     if (!want.length) return;
     s.pending.push(...want);
