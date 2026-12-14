@@ -105,7 +105,7 @@ DP §5.4 stores `open`; FRD calls it Pending. Only the stored value `open` is te
 
 ### 3.9 `loans(entries, kind, today) → LoanSummary` (DSH-05)
 ```text
-open  = live entries with e.kind = kind ("receivable" | "payable") and status = "open"
+open  = live entries with e.kind = kind ("receivable" | "payable") and status ≠ "settled" (entries.ts openLoans, OP-M4-1)
         // all time; ignores period, category and type filters (FRD "not period-bound")
 total = Σ amount, count = open.length
 list  = open sorted by due ascending, entries without due last, then by date

@@ -71,7 +71,7 @@ export function loanState(e: Entry, today: string): 'pending' | 'overdue' | 'set
 }
 
 // Open = live loan not settled (a stray 'pending' or null counts as open, OP-M4-1).
-const openLoans = (all: Entry[], kind: string) => all.filter((e) => isLive(e) && e.kind === kind && e.status !== 'settled');
+export const openLoans = (all: Entry[], kind: string) => all.filter((e) => isLive(e) && e.kind === kind && e.status !== 'settled');
 const sum = (es: Entry[]) => es.reduce((s, e) => s + e.amount, 0);
 
 // LLD §3.9: nextDue = earliest due among open loans, else null (D-25).

@@ -87,6 +87,8 @@ describe('loans', () => {
     expect(r.list.map((x) => [x.due, x.state])).toEqual([['2026-12-10', 'overdue'], ['2026-12-15', 'pending'], [null, 'pending']]);
     expect(loans([loan('2026-05-01', 1, null), loan('2026-04-01', 2, null)], 'receivable', TODAY).list.map((x) => x.amount)).toEqual([2, 1]);
   });
+  it('OP-M4-1 a stray status that is not settled is still open', () =>
+    expect(loans([loan(TODAY, 1, null, { status: 'pending' }), loan(TODAY, 2, null, { status: null })], 'receivable', TODAY).total).toBe(3));
   it('TC-M2-014 nothing to pay', () => expect(loans([loan(TODAY, 1, null)], 'payable', TODAY)).toEqual({ total: 0, count: 0, next: null, list: [] }));
 });
 

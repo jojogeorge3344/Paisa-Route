@@ -4,7 +4,7 @@ import { ALERT_PCT, TREND_MAX_DAYS } from '../config.ts';
 import { budgetFor, daysInMonth, isLive, spentByCat, type Plan } from './budget.ts';
 import { fixedEntryId, localToday, pad, postDate, upcomingFixed } from './fixed.ts';
 import { catLabel } from './settings.ts';
-import { loanState, newEntryId } from './entries.ts';
+import { loanState, newEntryId, openLoans } from './entries.ts';
 
 export { isLive, loanState };
 
@@ -60,7 +60,7 @@ export type LoanSummary = { total: number; count: number; next: { due: string; o
 
 // §3.9: all time, whatever the filters (FRD "not period-bound").
 export function loans(entries: Entry[], kind: 'receivable' | 'payable', today: string): LoanSummary {
-  const open = ofKind(entries, kind).filter((e) => e.status === 'open')
+  const open = openLoans(entries, kind)
     .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.date.localeCompare(b.date));
   const list = open.map((e) => ({ id: e.id, person: e.person ?? '', amount: e.amount, due: e.due || null,
     state: loanState(e, today) as LoanRow['state'] }));
