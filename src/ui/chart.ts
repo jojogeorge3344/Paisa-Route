@@ -15,8 +15,10 @@ export async function chart(canvas: HTMLCanvasElement, cfg: ChartConfiguration):
   for (const d of cfg.data.datasets) if (d.label) d.label = t(d.label);
   const o = (cfg.options ??= {}) as Record<string, any>;
   if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) o.animation = false;
-  o.plugins = { ...o.plugins, tooltip: { callbacks: { label: (c: { dataset: { label?: string }; label: string; raw: unknown }) =>
-    `${c.dataset.label ?? c.label}: ${money(Number(c.raw))}` } } };
-  if (o.scales?.y) o.scales.y.ticks = { callback: (v: number) => money(Number(v)) };
+  // Money formatting is the default; a caller's own tick and tooltip options win.
+  const tip = o.plugins?.tooltip;
+  o.plugins = { ...o.plugins, tooltip: { ...tip, callbacks: { label: (c: { dataset: { label?: string }; label: string; raw: unknown }) =>
+    `${c.dataset.label ?? c.label}: ${money(Number(c.raw))}`, ...tip?.callbacks } } };
+  if (o.scales?.y) o.scales.y.ticks = { callback: (v: number) => money(Number(v)), ...o.scales.y.ticks };
   return new ChartJs(canvas, cfg);
 }

@@ -22,7 +22,7 @@
   import { untrack } from 'svelte';
   import { byCategory, budgetUsage, fixedComingUp, hasData, insights, kpis, loans, normFilter, periodOf, sampleData, select, trend, yearOptions,
     yearsOf, type Insight, type LoanSummary } from '../domain/dashboard.ts';
-  import { budgetFor } from '../domain/budget.ts';
+  import { budgetFor, isYm } from '../domain/budget.ts';
   import { normaliseStatus } from '../domain/entries.ts';
   import { localToday } from '../domain/fixed.ts';
   import { catLabel } from '../domain/settings.ts';
@@ -138,7 +138,7 @@
   }
   // Firefox and desktop Safari show type=month as a text box; anything but YYYY-MM or empty is put back.
   function pickMonth(el: HTMLInputElement) {
-    if (/^(\d{4}-(0[1-9]|1[0-2]))?$/.test(el.value)) s.f.ym = el.value;
+    if (!el.value || isYm(el.value)) s.f.ym = el.value;
     else el.value = s.f.ym;
   }
   // A cleared input already counts as its default; show it once the user leaves the field.

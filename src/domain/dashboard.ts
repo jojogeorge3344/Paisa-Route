@@ -1,7 +1,7 @@
 // M2 S4 maths (M2-LLD §3, ADR-009). Pure (L2): data in, data out; `today` is always passed in.
 import type { Category, Entry, Fixed, Meta } from '../store/local.ts';
 import { ALERT_PCT, TREND_MAX_DAYS } from '../config.ts';
-import { budgetFor, daysInMonth, isLive, type Plan } from './budget.ts';
+import { budgetFor, daysInMonth, isLive, spentByCat, type Plan } from './budget.ts';
 import { fixedEntryId, localToday, pad, postDate, upcomingFixed } from './fixed.ts';
 import { catLabel } from './settings.ts';
 import { loanState, newEntryId } from './entries.ts';
@@ -88,12 +88,18 @@ export type Series = { unit: 'day' | 'month'; labels: string[]; income: number[]
 // Local date fields only (D-20): toISOString() would shift the day.
 const dayOf = (s: string, add = 0) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10) + add);
 
+const addMonths = (ym: string, n: number): string => {
+  const m = +ym.slice(0, 4) * 12 + +ym.slice(5, 7) - 1 + n;
+  return `${Math.floor(m / 12)}-${pad((m % 12) + 1)}`;
+};
+
 function keysOf([a, b]: [string, string], unit: Series['unit']): string[] {
   const out: string[] = [];
   if (unit === 'day') for (let d = a; d <= b; d = localToday(dayOf(d, 1))) out.push(d);
   else {
-    const n = (s: string) => +s.slice(0, 4) * 12 + +s.slice(5, 7) - 1;
-    for (let m = n(a); m <= n(b); m++) out.push(`${Math.floor(m / 12)}-${pad((m % 12) + 1)}`);
+    // Counted, not compared as strings: "10000-01" sorts before "9999-12".
+    const count = (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + +b.slice(5, 7) - +a.slice(5, 7);
+    for (let i = 0; i <= count; i++) out.push(addMonths(a, i));
   }
   return out;
 }
@@ -123,8 +129,9 @@ export function budgetUsage(meta: Meta, entries: Entry[], sel: Entry[], f: Filte
   if (f.mode !== 'month') return null;
   const plan = budgetFor(meta, entries.filter((e) => isLive(e) && e.date.startsWith(f.ym)), f.ym);
   const expense = new Set(meta.categories.filter((c) => isLive(c) && c.kind === 'expense').map((c) => c.id));
+  const spentOf = spentByCat(sel, f.ym);
   const rows = Object.entries(plan.limits).filter(([c]) => expense.has(c) && (!f.cats.length || f.cats.includes(c))).map(([catId, limit]) => {
-    const spent = sum(ofKind(sel, 'expense').filter((e) => e.catId === catId));
+    const spent = spentOf[catId] ?? 0;
     const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
     const over = spent > limit, fixed = plan.fixedByCat[catId] > 0;
     return { catId, limit, spent, pct, over, near: !over && !fixed && pct >= ALERT_PCT, fixed };
@@ -166,8 +173,7 @@ export function insights({ f, all, sel, cats, usage, plan, categories, fmt }: In
     msg('{total} · {names}', { total: fmt.money(plan.fixedTotal), names: plan.fixed.map((x) => x.name).join(', ') }));
 
   // OP-M2-8: the last two completed months, unfiltered.
-  const back = (n: number) => { const m = +today.slice(0, 4) * 12 + +today.slice(5, 7) - 1 - n; return `${Math.floor(m / 12)}-${pad((m % 12) + 1)}`; };
-  const [a, b] = [back(1), back(2)].map((ym) => ({ ym, ...kpis(all.filter((e) => e.date.startsWith(ym))) }));
+  const [a, b] = [addMonths(today, -1), addMonths(today, -2)].map((ym) => ({ ym, ...kpis(all.filter((e) => e.date.startsWith(ym))) }));
   if (a.income > 0 && b.income > 0) add('savings', msg(a.rate > b.rate ? 'Savings up' : a.rate < b.rate ? 'Savings down' : 'Savings steady'),
     msg('{m1}: {a}% · {m2}: {b}%', { m1: fmt.ym(a.ym), a: a.rate, m2: fmt.ym(b.ym), b: b.rate }));
 
@@ -202,8 +208,7 @@ export function sampleData(today: string, meta: Meta, rnd: () => number = seeded
   const live = new Map(meta.categories.filter(isLive).map((c) => [c.id, c]));
   const R = (a: number, b: number) => Math.round((a + rnd() * (b - a)) / 10) * 10;
   const pick = (list: string[]) => list[Math.floor(rnd() * list.length)];
-  const cur = +today.slice(0, 4) * 12 + +today.slice(5, 7) - 1;
-  const ymAt = (k: number) => `${Math.floor((cur + k) / 12)}-${pad(((cur + k) % 12) + 1)}`;
+  const ymAt = (k: number) => addMonths(today, k);
   const on = (k: number, day: number) => `${ymAt(k)}-${pad(day)}`;
   const from = (days: number) => localToday(dayOf(today, days));
   const entries: Entry[] = [];

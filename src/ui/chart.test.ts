@@ -31,6 +31,18 @@ describe('chart builder', () => {
     await expect(chart(document.createElement('canvas'), cfg())).resolves.toBeNull();
     expect(h.made).toHaveLength(0);
   });
+  it("review: the caller's y tick and tooltip options are kept", async () => {
+    const title = () => 'T', label = () => 'L';
+    const c = await chart(canvas(), { ...cfg(), options: { scales: { y: { ticks: { stepSize: 5 } } },
+      plugins: { tooltip: { enabled: false, callbacks: { title } } } } });
+    const o = (c as unknown as { cfg: any }).cfg.options;
+    expect(o.scales.y.ticks).toMatchObject({ stepSize: 5 });
+    expect(o.scales.y.ticks.callback(1500)).toBe('₹1,500');
+    expect(o.plugins.tooltip).toMatchObject({ enabled: false, callbacks: { title } });
+    expect(o.plugins.tooltip.callbacks.label({ dataset: {}, label: 'Food', raw: 5 })).toBe('Food: ₹5');
+    const own = await chart(canvas(), { ...cfg(), options: { plugins: { tooltip: { callbacks: { label } } } } });
+    expect((own as unknown as { cfg: any }).cfg.options.plugins.tooltip.callbacks.label).toBe(label);
+  });
   it('TC-M2-109 theme colour, translated series, money ticks, no animation under reduced motion', async () => {
     document.documentElement.style.setProperty('--mute', '#abcdef');
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
