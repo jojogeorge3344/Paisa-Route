@@ -4,7 +4,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 1. Filter state and selection (plan Task 1)
 
-- [ ] 1.1 Create `src/domain/dashboard.ts` with `Filter`, `isLive`, `normFilter(f, today, meta)`, `periodOf`, `yearsOf`, `yearOptions`, `select`; update `Docs/LLD/M2-LLD.md` §3.2 (`meta` param, D-41). Test: `src/domain/dashboard.test.ts`. Covers "View by period", "Year options", "Category and type filters"; TC-M2-001…007; QA TC-M2-P01, P03, P04, N01.
+- [x] 1.1 Create `src/domain/dashboard.ts` with `Filter`, `isLive`, `normFilter(f, today, meta)`, `periodOf`, `yearsOf`, `yearOptions`, `select`; update `Docs/LLD/M2-LLD.md` §3.2 (`meta` param, D-41). Test: `src/domain/dashboard.test.ts`. Covers "View by period", "Year options", "Category and type filters"; TC-M2-001…007; QA TC-M2-P01, P03, P04, N01.
 
 ## 2. KPIs (plan Task 2)
 

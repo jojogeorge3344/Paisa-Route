@@ -1,0 +1,53 @@
+// M2 S4 maths (M2-LLD §3, Test-Spec TC-M2-001…031). today = 2026-12-13.
+import { describe, it, expect } from 'vitest';
+import type { Entry, Meta } from '../store/local.ts';
+import { seedMeta } from './settings.ts';
+import { normFilter, periodOf, yearsOf, yearOptions, select } from './dashboard.ts';
+
+const TODAY = '2026-12-13';
+const meta: Meta = { ...seedMeta(), fixed: [], budgets: [] };
+let seq = 0;
+const E = (date: string, kind: string, amount: number, catId: string | null = 'c-food', extra: Partial<Entry> = {}): Entry => ({
+  id: 'e-' + ++seq, date, kind, amount, catId, typeId: meta.categories.find((c) => c.id === catId)?.typeId ?? 't-exp',
+  updatedAt: 1, deviceId: 'd', deleted: false, ...extra,
+});
+const F = (patch: object = {}) => normFilter(patch, TODAY, meta);
+
+describe('filters', () => {
+  it('TC-M2-001 TC-M2-P01 TC-M2-N01 defaults and reversed range swapped', () => {
+    expect(F()).toEqual({ mode: 'month', ym: '2026-12', from: '2026-12-01', to: TODAY, year: '2026', cats: [], type: 'all' });
+    expect(F({ mode: 'range', from: '2026-12-20', to: '2026-12-05' })).toMatchObject({ from: '2026-12-05', to: '2026-12-20' });
+    expect(F({ ym: '', from: '', to: '', year: '' })).toEqual(F());
+  });
+  it('TC-M2-002 periodOf', () => {
+    expect(periodOf(F({ ym: '2026-02' }))).toEqual(['2026-02-01', '2026-02-28']);
+    expect(periodOf(F({ ym: '2028-02' }))).toEqual(['2028-02-01', '2028-02-29']);
+    expect(periodOf(F({ mode: 'year' }))).toEqual(['2026-01-01', '2026-12-31']);
+    expect(yearsOf(['2025-12-20', '2026-01-10'])).toEqual(['2025', '2026']);
+  });
+  it('TC-M2-003 TC-M2-P04 year options', () => {
+    const es = [E('2024-05-01', 'expense', 1), E('2026-05-01', 'expense', 1), E('2022-05-01', 'expense', 1, 'c-food', { deleted: true })];
+    expect(yearOptions(es, [2025], TODAY)).toEqual(['2026', '2025', '2024']);
+    expect(yearOptions([], [], TODAY)).toEqual(['2026']);
+  });
+  it('TC-M2-004 TC-M2-P03 category chips', () => {
+    const es = [E(TODAY, 'expense', 1), E(TODAY, 'expense', 2, 'c-petrol'), E(TODAY, 'expense', 3, 'c-shopping')];
+    expect(select(es, F())).toHaveLength(3);
+    expect(select(es, F({ cats: ['c-food', 'c-petrol'] })).map((e) => e.amount)).toEqual([1, 2]);
+  });
+  it('TC-M2-005 type', () => {
+    const es = [E(TODAY, 'expense', 1), E(TODAY, 'income', 2, 'c-salary')];
+    expect(select(es, F({ type: 't-exp' })).map((e) => e.amount)).toEqual([1]);
+    expect(select(es, F({ type: 'all' }))).toHaveLength(2);
+  });
+  it('TC-M2-006 deleted category and type drop out', () => {
+    const m: Meta = { ...meta, categories: meta.categories.map((c) => (c.id === 'c-food' ? { ...c, deleted: true } : c)),
+      types: meta.types.map((x) => (x.id === 't-sav' ? { ...x, deleted: true } : x)) };
+    expect(normFilter({ cats: ['c-food', 'c-rent'], type: 't-sav' }, TODAY, m)).toMatchObject({ cats: ['c-rent'], type: 'all' });
+  });
+  it('TC-M2-007 month boundaries, tombstones excluded', () => {
+    const es = ['2026-11-30', '2026-12-01', '2026-12-31', '2027-01-01'].map((d) => E(d, 'expense', 1));
+    es.push(E('2026-12-10', 'expense', 1, 'c-food', { deleted: true }));
+    expect(select(es, F()).map((e) => e.date)).toEqual(['2026-12-01', '2026-12-31']);
+  });
+});

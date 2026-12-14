@@ -52,7 +52,9 @@ All functions are pure. `today` is the local date `YYYY-MM-DD`; `ymOf(d) = d.sli
 ### 3.1 `isLive(r) → boolean`
 `r.deleted !== true`. Every function below drops records that are not live.
 
-### 3.2 `normFilter(f, today) → Filter`
+### 3.2 `normFilter(f, today, meta) → Filter`
+`meta` supplies the live categories and types (D-41). An empty string counts as missing.
+
 ```text
 missing ym   -> ymOf(today)
 missing from -> ymOf(today) + "-01"
