@@ -29,3 +29,4 @@ Related: [HLD](../HLD/index.md) · [LLD](../LLD/index.md) · [ADR](../ADR/index.
 | Overall (all modules) | [ADR-022-vitest-and-playwright.md](ADR-022-vitest-and-playwright.md) | ADR-022: Vitest for unit and integration tests, Playwright for E2E | Accepted |
 | Overall (all modules) | [ADR-023-python-fastapi-extras-backend.md](ADR-023-python-fastapi-extras-backend.md) | ADR-023: Python FastAPI backend for extras only | Accepted |
 | Overall (all modules) | [ADR-024-svelte-5-typescript-spa.md](ADR-024-svelte-5-typescript-spa.md) | ADR-024: Svelte 5 + TypeScript SPA built with Vite | Accepted |
+| M5 Reports | [ADR-025-export-library-upgrade.md](ADR-025-export-library-upgrade.md) | ADR-025: Upgrade jsPDF and AutoTable; accept the remaining ExcelJS advisories | Accepted |

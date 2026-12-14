@@ -384,7 +384,7 @@ style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style;
 font-src 'self';
 object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
 ```
-`frame-ancestors` only works as an HTTP header. No inline `<script>`; all JavaScript in files. Chart.js 4.4.1, jsPDF 2.5.1, jspdf-autotable 3.8.2 and ExcelJS 4.4.0 are npm dependencies bundled same-origin by Vite (no CDN, ADR-024). The Google client id is public; there is no client secret or API key in the repo (DP §11).
+`frame-ancestors` only works as an HTTP header. No inline `<script>`; all JavaScript in files. Chart.js 4.4.1, jsPDF 4.2.1, jspdf-autotable 5.0.9 and ExcelJS 4.4.0 are npm dependencies bundled same-origin by Vite (no CDN, ADR-024). The Google client id is public; there is no client secret or API key in the repo (DP §11).
 
 ### 9.3 Android
 `manifest.webmanifest` per HLD §7; `.well-known/assetlinks.json`:

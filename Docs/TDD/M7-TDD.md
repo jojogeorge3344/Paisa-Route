@@ -72,7 +72,7 @@ Provide the shared platform every screen runs on: boot, hash routing, auth guard
 | Google Identity Services script | Token client (loaded from `accounts.google.com`, the only remote script) |
 | Google Drive REST API v3 | `appDataFolder` files (DP §6.5) |
 | Browser APIs | IndexedDB, Service Worker, Cache Storage, `fetch`, `Intl.DateTimeFormat`, `crypto.randomUUID`, `visibilitychange`, `online` / `offline`, `matchMedia` |
-| Bundled libraries | Chart.js 4.4.1, jsPDF 2.5.1, jspdf-autotable 3.8.2, ExcelJS 4.4.0 (versions as pinned in the mockup), Space Grotesk and Inter fonts |
+| Bundled libraries | Chart.js 4.4.1, jsPDF 4.2.1, jspdf-autotable 5.0.9, ExcelJS 4.4.0 (versions as pinned in the mockup), Space Grotesk and Inter fonts |
 
 | Used by | For |
 |---|---|

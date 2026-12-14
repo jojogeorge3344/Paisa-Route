@@ -9,7 +9,7 @@
 - New pure domain module `src/domain/reports.ts`: seven report types, periods, figures, highlights, chart list, file names.
 - New exporters `src/export/pdf.ts` and `src/export/excel.ts`, with libraries loaded on first use.
 - New screen `src/views/Reports.svelte` (S7), mounted by `src/App.svelte` at `#reports`: report settings, preview with charts, PDF and Excel buttons, on-demand loading of older years.
-- New exact-pinned dependencies `jspdf@2.5.1`, `jspdf-autotable@3.8.2`, `exceljs@4.4.0` (ADR-013, ADR-014).
+- New exact-pinned dependencies `jspdf@4.2.1`, `jspdf-autotable@5.0.9`, `exceljs@4.4.0` (ADR-013, ADR-014).
 - Docs in the same change: M5-LLD, Overall LLD §7 where a signature differs, the translation backlog, QA rows whose Expected Result changes.
 
 ## Capabilities

@@ -75,7 +75,7 @@ Where these override the plan or LLD text, follow these.
 - [`showSaveFilePicker` needs a recent tap; a slow first export can give "Could not save the file here (18)."] → keep the LLD behaviour; a second tap works once the chunk is cached; check in TC-M5-201.
 - [About 1.4 MB of lazy chunks is precached by the service worker at install] → accepted.
 - [CSP probe was a static grep only] → e2e fails on CSP console messages; smoke both downloads once on `vite build` + `vite preview`; stop if a library needs `unsafe-eval`.
-- [`jspdf@2.5.1` may have `npm audit` advisories (not run)] → pinned by ADR-013/020; run the audit after install and report; no `html()` calls.
+- [`npm audit` findings in the export libraries] → see ADR-025; no `html()` calls.
 - [Dark theme gives chart images light labels on a white PDF] → visual check, close to OP-M5-5.
 - [Android TWA download unconfirmed] → manual gate TC-M5-205 (OP-M5-1).
 - [TC-M5-P02 expects "1 Feb – 29 Feb 2028" but the Monthly header reads "Feb 2028"] → LLD wins; P02 is checked on the period.

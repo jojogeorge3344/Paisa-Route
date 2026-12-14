@@ -5,7 +5,7 @@
 **Goal:** Build S7 Reports: seven report types, on-screen preview, and PDF/Excel download, all from one pure report model.
 **Architecture:** `domain/reports.ts` is pure; its `buildReport(params, data, today)` returns one `Model` that the preview, `export/pdf.ts` and `export/excel.ts` all read. The exporters lazy-`import()` their library and return a `Blob`. `views/Reports.svelte` loads data (`ensureYears` → `entriesBetween`), renders the preview and Chart.js canvases, and saves files.
 **Tech Stack:** Svelte 5 + TS (ADR-024), Vitest/Playwright (ADR-022), Chart.js 4.4.1 (ADR-009, added by M2). Add exact-pinned `dependencies`, which ADR-013/014/020 pin and require bundled locally:
-- `jspdf@2.5.1` and `jspdf-autotable@3.8.2` (Task 6)
+- `jspdf@4.2.1` and `jspdf-autotable@5.0.9` (Task 6)
 - `exceljs@4.4.0` (Task 7)
 
 **Spec:** `Docs/LLD/M5-LLD.md` · `Docs/Test-Spec/M5-Test-Spec.md` · `Docs/Testcase/MD/M5-Reports-Testcases.md` · `Docs/TDD/M5-TDD.md` · Overall TDD §9 OP-M5-1…10.
@@ -183,7 +183,7 @@ it('TC-M5-021 (RF1, RF4)', () => { const a = fileName(catModel('A'.repeat(120)),
 ### Task 6: PDF export
 **Covers:** LLD §4.1–§4.4, §7; ADR-013; TC-M5-022–025, 109a/c (PDF); QA P08 (A4, pages), P10 (auto part), N06 (PDF); OP-M5-4/5; RF1, RF2, RF4.
 **Files:**
-- Modify `package.json` and the lock: `npm i -E jspdf@2.5.1 jspdf-autotable@3.8.2`.
+- Modify `package.json` and the lock: `npm i -E jspdf@4.2.1 jspdf-autotable@5.0.9`.
 - Create `src/export/pdf.ts` and `.test.ts`.
 
 **Interfaces:**

@@ -46,7 +46,7 @@ Give the user ready-made reports with charts that can be previewed on screen and
 | Excel built in the browser with ExcelJS; dates written as UTC midnight `Date` values with a date format; money and percent as numbers with number formats; header row bold and frozen; column widths from content | **ADR-014** |
 | Report data comes only from `store/local.ts`; views never call Drive. Missing older years are requested from `store/sync.ts`, which downloads and caches them | ADR-001, ADR-002 |
 | Pure domain function `buildReport(params, data, today)` returns one model used by the preview, the PDF and the Excel file, so all three always show the same numbers | ADR-024 |
-| Export libraries are bundled locally (pinned jsPDF 2.5.1, jspdf-autotable 3.8.2, ExcelJS 4.4.0 as in the mockup) and loaded lazily on the first export | DP §13.2 CSP, ADR-004 |
+| Export libraries are bundled locally (pinned jsPDF 4.2.1, jspdf-autotable 5.0.9, ExcelJS 4.4.0 as in the mockup) and loaded lazily on the first export | DP §13.2 CSP, ADR-004 |
 
 ## 5. Dependencies
 
