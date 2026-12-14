@@ -40,8 +40,12 @@ export function fakeDrive(page: Page, seed: Record<string, unknown> = {}, files:
   return { files, calls, install: () => page.route('https://www.googleapis.com/drive/**', handler).then(() => page.route('https://www.googleapis.com/upload/**', handler)) };
 }
 
-export const signedIn = (page: Page, lang = 'en') =>
-  page.addInitScript((l) => { if (!localStorage.getItem('paisaflow-boot')) localStorage.setItem('paisaflow-boot', JSON.stringify({ sub: '1', lang: l, theme: 'light' })); }, lang);
+// Silent token renewal checks the account through userinfo (M1 D4).
+export const fakeUserinfo = (page: Page, user: object = { sub: '1', email: 'tester@example.com', name: 'Tester One' }) =>
+  page.route('https://www.googleapis.com/oauth2/v3/userinfo', (r) => r.fulfill({ json: user }));
+
+export const signedIn = (page: Page, lang = 'en') => fakeUserinfo(page).then(() =>
+  page.addInitScript((l) => { if (!localStorage.getItem('paisaflow-boot')) localStorage.setItem('paisaflow-boot', JSON.stringify({ sub: '1', lang: l, theme: 'light' })); }, lang));
 
 export const ONBOARDED_PROFILE = { name: 'Tester One', email: 'tester@example.com', job: 'Salaried employee', phoneCc: '+91', phone: '9876543210',
   monthlyIncome: 50000, onboardedAt: '2026-12-13T10:00:00Z', updatedAt: 5, deviceId: 'd-x' };
@@ -53,7 +57,6 @@ export const ONBOARDED_PROFILE = { name: 'Tester One', email: 'tester@example.co
 export interface SeedOpts { driveFiles?: Record<string, unknown>; files?: DriveFiles; withSeeds?: boolean }
 export async function seed(page: Page, meta: object, entriesByYear: Record<number, object[]> = {}, hash = '#dashboard', opts: SeedOpts = {}) {
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: gisScript('ok') }));
-  await page.route('https://www.googleapis.com/oauth2/v3/userinfo', (r) => r.fulfill({ json: { sub: '1', email: 'tester@example.com' } }));
   const drive = fakeDrive(page, opts.driveFiles, opts.files);
   await drive.install();
   await signedIn(page);

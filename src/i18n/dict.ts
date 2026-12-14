@@ -630,6 +630,8 @@ const R: string[][] = [
 ["Delete all your PaisaFlow data from this phone and from your Google Drive? This cannot be undone. Sign out on your other devices first."],
 ["Could not delete your Google Drive copy. Check your connection and try again."],
 ["Try again"],
+// --- M1 auth and onboarding (English only until translated, D-01)
+["Choose {email} to back up this account's data."],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

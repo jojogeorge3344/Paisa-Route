@@ -1,6 +1,6 @@
 // M7 app shell, guard and sync chip. Google sign-in and Drive are faked with page.route (ADR-022); never real Google.
 import { test, expect } from '@playwright/test';
-import { gisScript, fakeDrive, signedIn } from './seed.ts';
+import { gisScript, fakeDrive, fakeUserinfo, signedIn } from './seed.ts';
 
 const ONBOARDED = { schema: 1, types: [], categories: [], fixed: [], budgets: [],
   profile: { name: 'Tester One', email: 'tester@example.com', job: 'Salaried employee', phoneCc: '+91', phone: '9876543210',
@@ -74,6 +74,7 @@ test('TC-M7-P06 (partial) reload with googleapis aborted renders #dashboard from
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await page.route('https://www.googleapis.com/**', (r) => r.abort());
+  await fakeUserinfo(page); // the last route wins: renewal still finds the account
   await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: gisScript('ok') }));
   await page.reload();
   await expect(page).toHaveURL(/#dashboard$/);
