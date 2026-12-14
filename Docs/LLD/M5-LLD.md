@@ -31,6 +31,8 @@
 
 // Model returned by buildReport
 { params, period, title: "Monthly report", sub: "Dec 2026",   // English source keys; translated at render
+  today: "2026-12-13",
+  categories: Category[], types: TypeRec[],   // copied from meta: export/* and highlights never read the store
   list: Entry[],               // entries in scope, sorted by date ascending
   exp: Entry[],                // kind = expense
   income, spent, fixedSp, needs, wants, saved, rate, avgDay,
@@ -43,7 +45,7 @@
   top5: Entry[],               // largest one-off (non-fixed) expenses
   loans: Entry[], loan: { lent, got, toGet, borrowed, repaid, toPay },
   salChanges: [{ ym, from, to }],
-  budget: Plan | null }        // M3 plan, Monthly only
+  budget: Plan | null }        // M3 plan, Monthly with a saved plan only
 
 // Export context
 { lang: "de" | "en" (PDF) | any (Excel), cur: "₹", profileName: "Asha", today: "2026-12-13",
@@ -74,7 +76,7 @@ Dates are local `YYYY-MM-DD` strings; string comparison is valid. `daysIn(ym) = 
 `allTime` → `knownYears`; otherwise every year from `year(from)` to `year(to)`.
 
 ### 3.4 `buildReport(params, data, today) → Model`
-`data = { meta, entries, version }`: entries already limited to the period by the caller (live records only, `deleted = false`); `version` is the value of `local.dataVersion()` read by the view. The function never calls the store itself.
+`data = { meta, entries, version, sub }` (`sub` = the signed-in account, `local.getDevice().sub`): entries already limited to the period by the caller (live records only, `deleted = false`); `version` is the value of `local.dataVersion()` read by the view. The function never calls the store itself.
 
 ```text
 period = periodFor(params, today)
@@ -112,7 +114,7 @@ Titles (English keys, translated on screen and in German PDFs): `Monthly report`
 
 Period text `sub`: monthly `Dec 2026` (short month, as in the BRD example); yearly `2026`; loans `All time`; others `<d MMM yyyy> – <d MMM yyyy>`.
 
-Result cache (DP R5): a module-level `Map` holds the last 8 models keyed by `JSON.stringify(params) + '|' + today + '|' + data.version`. Any local write bumps the version, so stale results are never returned. Same input → same output, so the cache does not change behaviour.
+Result cache (DP R5): a module-level `Map` holds the last 8 models keyed by `JSON.stringify(params) + '|' + today + '|' + data.version + '|' + data.sub`. Any local write bumps the version, so stale results are never returned; sign-out does not, so the account is part of the key. Same input → same output, so the cache does not change behaviour.
 
 ### 3.5 `highlights(model, fmtMoney) → [label, value][]`
 Same rules as the mockup `highlights`:

@@ -8,7 +8,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 2. Totals, filter, averages (plan Task 2)
 
-- [ ] 2.1 Add `buildReport` (list, category filter, KPIs, cats, avgDay, daily) to `src/domain/reports.ts`; copy `meta.categories` and `meta.types` onto `Model.categories` / `Model.types`; update `Docs/LLD/M5-LLD.md` §2 and §3.4. Test: `src/domain/reports.test.ts`, asserting both lists are on the model. Covers "Report figures", "Category filter and category report"; TC-M5-003b, 008, 009, 010, 011, 109c; QA TC-M5-P04, P07.
+- [x] 2.1 Add `buildReport` (list, category filter, KPIs, cats, avgDay, daily) to `src/domain/reports.ts`; copy `meta.categories` and `meta.types` onto `Model.categories` / `Model.types`; update `Docs/LLD/M5-LLD.md` §2 and §3.4. Test: `src/domain/reports.test.ts`, asserting both lists are on the model. Covers "Report figures", "Category filter and category report"; TC-M5-003b, 008, 009, 010, 011, 109c; QA TC-M5-P04, P07.
 
 ## 3. Statement, ranking, loans, budget (plan Task 3)
 
