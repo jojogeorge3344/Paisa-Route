@@ -295,7 +295,7 @@ All open questions are answered in [Decisions.md](Decisions.md). Numbers match t
 1. `loanState` owned by M4; `dashboard.ts` re-exports (D-37).
 2. `jsdom` added by M7; Dashboard tests opt in (D-03).
 3. English keys + Translation backlog (D-01).
-4. `loadedYears` = current year ∪ local entry years ∪ years ensured this session (D-40).
+4. `loadedYears` = current year ∪ local entry years ∪ years ensured this session (D-40), leaving out a current year whose Drive file has not synced on this device.
 5. Accept the `normFilter`, `insights`, `budgetUsage.sub` changes; update M2-LLD §3 (D-41).
 Also: Task 9 creates the shared chart builder `src/ui/chart.ts` (D-42).
 

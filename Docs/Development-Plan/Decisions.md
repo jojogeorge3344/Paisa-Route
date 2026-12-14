@@ -77,7 +77,7 @@ Decided 2026-12-14. Change a decision only by editing this file and the plans th
 | D-37 | `loanState` owner (OQ 1) | M4 `entries.ts` owns it; `dashboard.ts` re-exports. | Overall §7 |
 | D-38 | View-test harness (OQ 2) | See D-03. | |
 | D-39 | Translations (OQ 3) | See D-01. | |
-| D-40 | `loadedYears` source (OQ 4) | Current year ∪ years of local entries ∪ years ensured this session. | Uses only §7 functions |
+| D-40 | `loadedYears` source (OQ 4) | Current year (unless its Drive file has not synced on this device) ∪ years of local entries ∪ years ensured this session. | Uses only §7 functions |
 | D-41 | Signature changes (OQ 5) | Accept `normFilter(f, today, meta)`, `insights` returning `{key, vars}` with injected `fmt`, numeric `budgetUsage.sub`; update M2-LLD §3. | L2 purity; D-05 |
 | D-42 | Chart.js helper owner (M5 OQ-5) | M2 Task 9 puts the builder `chart(canvas, cfg)` (colours from CSS vars, `t()` labels, money ticks, reduced motion) in `src/ui/chart.ts`. Each view keeps its own registry and `destroyCharts()`. M5 imports `src/ui/chart.ts`. | One builder, no duplicate |
 

@@ -20,6 +20,7 @@
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { entriesFile } from '../config.ts';
   import { byCategory, budgetUsage, fixedComingUp, hasData, insights, kpis, loans, normFilter, periodOf, sampleData, select, trend, yearOptions,
     yearsOf, type Insight, type LoanSummary } from '../domain/dashboard.ts';
   import { budgetFor, isYm } from '../domain/budget.ts';
@@ -28,7 +29,7 @@
   import { catLabel } from '../domain/settings.ts';
   import { t, money, ymLabel, dLabel, names } from '../i18n/translate.ts';
   import { dataVersion, entriesBetween, getDevice, getEntry, knownYears, putEntry, putRecord, type Meta } from '../store/local.ts';
-  import { ensureYears } from '../store/sync.ts';
+  import { ensureYears, on } from '../store/sync.ts';
   import { onRender } from '../main.ts';
   import { ic, toast } from '../ui/ui.ts';
   import { chart, cssv } from '../ui/chart.ts';
@@ -49,7 +50,12 @@
   const s = sessionFor(getDevice().sub, meta);
 
   // Entries are read once per visit and again on a local change (render tick); a filter change never reads (DSH-09).
-  const read = () => ({ version: dataVersion(), today: localToday(), known: knownYears(), all: entriesBetween('0000-01-01', '9999-12-31').map(normaliseStatus) });
+  const read = () => {
+    const today = localToday(), now = +today.slice(0, 4), file = entriesFile(now), { fileIds, lastSync } = getDevice();
+    // The current year is not loaded while its Drive file has never synced here, e.g. a failed restore (OP-M2-13).
+    return { version: dataVersion(), today, known: knownYears(), loaded: !fileIds[file] || lastSync[file] ? [now] : [],
+      all: entriesBetween('0000-01-01', '9999-12-31').map(normaliseStatus) };
+  };
   let data = $state.raw(read());
   let busy = $state(false); // sample load: ~200 writes, recompute once at the end
   $effect(() => onRender(() => {
@@ -57,6 +63,8 @@
     data = read();
     loadYears();
   }));
+  // A pull that brings nothing new emits no change, only the status (lastSync is not reactive).
+  $effect(() => on('status', (st) => { if (st.state === 'saved' && !busy && !data.loaded.length) data = read(); }));
 
   const m = $derived<Meta>(meta ?? { types: [], categories: [], fixed: [], budgets: [] });
   const nf = $derived(normFilter(s.f, data.today, m));
@@ -77,7 +85,7 @@
   const types = $derived(m.types.filter((x) => !x.deleted));
   const catById = $derived(new Map(cats.map((c) => [c.id, c])));
 
-  const empty = $derived(!hasData(data.all, data.known, [+data.today.slice(0, 4), ...s.loaded]));
+  const empty = $derived(!hasData(data.all, data.known, [...data.loaded, ...s.loaded]));
 
   // The shown period, plus every older year for the loan totals (OP-M2-2), never the current one (the sync pull gets it). A failed year waits for a filter change.
   function loadYears(retry = false) {
@@ -111,7 +119,7 @@
     busy = true;
     try {
       const fresh = read();
-      if (!hasData(fresh.all, fresh.known, [+fresh.today.slice(0, 4), ...s.loaded])) {
+      if (!hasData(fresh.all, fresh.known, [...fresh.loaded, ...s.loaded])) {
         const sample = sampleData(fresh.today, m);
         for (const f of sample.fixed) await putRecord('fixed', f);
         for (const e of sample.entries) await putEntry(e);

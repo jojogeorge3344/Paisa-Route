@@ -55,7 +55,7 @@ Where these override the plan text, follow these.
 - **Loan status:** map loaded entries through `normaliseStatus` before the domain calls, so S4 and S6 agree.
 - **Sample writes** stay per record (`putRecord('fixed', …)`, `putEntry`), as M2-LLD §4.3 and TC-M2-102 say; the view skips recompute while the load runs. One atomic `putMany` was rejected because it needs LLD and Test-Spec changes.
 - **Sample failure** toast "Couldn't save. Try again." (D-30); records already written stay; make M2-LLD §5 agree with §4.3.
-- **State kept in `<script module>`,** keyed by signed-in account: filter state, ensured years, `loadedYears` (D-40). `App.svelte` remounts the view on theme or language change, and sign-out does not reload the page.
+- **State kept in `<script module>`,** keyed by signed-in account: filter state, ensured years, `loadedYears` (D-40; the current year counts only once its Drive file, if any, has synced here). `App.svelte` remounts the view on theme or language change, and sign-out does not reload the page.
 - **Period label** on the Income and Spent tiles (M2-LLD §4.2), as in the mockup: Month `ymLabel(ym)`, Year the year, Range `dLabel(from) – dLabel(to)`.
 - **Sample data** is not a literal port of the mockup `seed()`; the rules are in the spec "Sample data content" and task 7.1.
 - **Year note:** the background loan load shows the loading and failure notes too, one per year (M2-LLD §4.1(5)). A failed year, background ones included, is dropped from the once-per-session set and requested again on a later filter change. Clear the note and re-read when `ensureYears` resolves, not only on a `change` event (deferred while an input has focus, absent if nothing merged). Add only years not in `missing` to `loadedYears`.

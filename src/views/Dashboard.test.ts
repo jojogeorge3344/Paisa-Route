@@ -10,10 +10,11 @@ import { onToast } from '../ui/ui.ts';
 
 const h = vi.hoisted(() => ({
   entries: [] as unknown[], known: [2026], sub: 0, version: 0, render: new Set<() => void>(), records: new Map<string, unknown>(),
+  fileIds: {} as Record<string, string>, lastSync: {} as Record<string, number>, status: new Set<(s: { state: string }) => void>(),
 }));
 const local = vi.hoisted(() => ({
   entriesBetween: vi.fn(() => [...h.entries]), knownYears: vi.fn(() => [...h.known]), getMeta: vi.fn(() => null),
-  getDevice: vi.fn(() => ({ sub: 's' + h.sub })), getEntry: vi.fn((id: string) => h.records.get(id)),
+  getDevice: vi.fn(() => ({ sub: 's' + h.sub, fileIds: h.fileIds, lastSync: h.lastSync })), getEntry: vi.fn((id: string) => h.records.get(id)),
   dataVersion: vi.fn(() => h.version),
   putEntry: vi.fn(), putRecord: vi.fn(), putPrefs: vi.fn(), setBoot: vi.fn(),
 }));
@@ -32,7 +33,8 @@ vi.mock('../ui/chart.ts', async (orig) => {
   return { ...real, chart: (c: HTMLCanvasElement, cfg: never) => (chartLog.build ? chartLog.build() : real.chart(c, cfg)) };
 });
 vi.mock('../store/local.ts', () => local);
-vi.mock('../store/sync.ts', () => ({ ensureYears }));
+vi.mock('../store/sync.ts', () => ({ ensureYears,
+  on: (_: string, fn: (s: { state: string }) => void) => { h.status.add(fn); return () => h.status.delete(fn); } }));
 vi.mock('../main.ts', () => ({ onRender: (fn: () => void) => { h.render.add(fn); return () => h.render.delete(fn); }, go: vi.fn() }));
 // money() reads getMeta() itself; faked so TC-M2-101 counts only the view's reads.
 vi.mock('../i18n/translate.ts', async (orig) => ({ ...(await orig<typeof import('../i18n/translate.ts')>()),
@@ -76,6 +78,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 13, 10));
   h.entries = []; h.known = [2026]; h.sub++; h.render.clear(); h.records.clear();
+  h.fileIds = {}; h.lastSync = {}; h.status.clear();
   vi.clearAllMocks();
   ensureYears.mockReset().mockResolvedValue({ ok: true, missing: [], reason: null });
   chartLog.made.length = 0; chartLog.destroyed = 0; chartLog.live.clear(); chartLog.build = null;
@@ -329,6 +332,17 @@ describe('Dashboard years and empty state', () => {
     h.known = [2024, 2026];
     await open();
     expect(text()).not.toContain(EMPTY);
+  });
+  it('TC-M2-029 no empty state until this device has synced a current year that is in Drive (OP-M2-13)', async () => {
+    const file = 'paisaflow-entries-2026.json';
+    h.fileIds = { [file]: 'f1' };
+    await open();
+    expect(text()).not.toContain(EMPTY);
+    expect(button('Load sample data')).toBeUndefined();
+    h.lastSync = { [file]: 1 }; // the pull succeeded and brought nothing: no change event, only the status
+    for (const fn of h.status) fn({ state: 'saved' });
+    flushSync();
+    expect(text()).toContain(EMPTY);
   });
   it('TC-M2-102 TC-M2-P12 Load sample data writes records and clears the empty card', async () => {
     const { toasts, off } = stores();
