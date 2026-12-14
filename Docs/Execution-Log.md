@@ -14,7 +14,7 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 | M6 Settings | done | done (`m6-settings`) | done | done | done | done (Vitest 359/359) | done (Playwright 214 passed, 2 skipped by viewport; M6 specs 80/80) | done (GREEN, r1) | merged (#13) | — | — | done |
 | M1 Auth & Onboarding | done | done (`m1-auth-onboarding`) | done | done | done | done (Vitest 414/414) | done (Playwright 300 passed, 2 skipped by viewport; M1 specs 86/86) | done (GREEN, r7) | merged (#14) | — | — | done |
 | M2 Dashboard | done | done (`m2-dashboard`) | done | done | done | done (Vitest 483/483; M2 64/64) | done (Playwright 322 passed, 2 skipped by viewport; M2 specs 16/16) | done (GREEN, r6) | merged (#15) | — | — | done |
-| M5 Reports | done | done (`m5-reports`) | done | done | done | done (Vitest 558/558) | done (Playwright 356 passed, 2 skipped by viewport; M5 specs 32/32) | done (GREEN, r8) | open | — | — | — |
+| M5 Reports | done | done (`m5-reports`) | done | done | done | done (Vitest 558/558) | done (Playwright 356 passed, 2 skipped by viewport; M5 specs 32/32) | done (GREEN, r8) | merged (#16) | — | — | done |
 
 ## Notes
 
