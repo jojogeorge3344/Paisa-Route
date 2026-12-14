@@ -154,6 +154,7 @@
       <p class="err" role="alert">{error && t(error)}</p>
       {#if retry}<button class="btn pri" type="button" onclick={() => startSession(retry!).catch(show)}>{t('Try again')}</button>{/if}
       <p class="mu small">{t('Your data is saved to your account, so it comes back on any phone or computer where you sign in.')}</p>
+      <a class="small" href="./privacy.html">{t('Privacy policy')}</a>
     </section>
   </div>
 </div>
