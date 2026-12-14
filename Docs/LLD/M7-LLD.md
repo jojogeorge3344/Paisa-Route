@@ -143,7 +143,7 @@ return { ...rec, updatedAt: now, deviceId: device.deviceId, deleted: rec.deleted
 ```
 
 ### 4.3 Writes
-Every write: stamp → IndexedDB `readwrite` transaction over the data store, `device` and `outbox` → update memory copy → `queue(file)` → emit `change`.
+Every write: stamp → IndexedDB `readwrite` transaction over the data store, `device` and `outbox` → update memory copy → `queue(file)` → emit `change`. Meta writers (`put*` on meta, `putMany`, `applyMerged`) read `meta`, change it and put it inside that transaction, never from the memory copy (it lags the commit), so writes started back to back all survive.
 
 | Function | Store / list | File queued |
 |---|---|---|
@@ -163,7 +163,7 @@ Every write: stamp → IndexedDB `readwrite` transaction over the data store, `d
 
 ### 4.4 Sync helpers
 - `fileSnapshot(name)`: meta file → `{ schema: SCHEMA, ...meta }`; entries file → `{ schema: SCHEMA, year, entries: all local entries with date in year, including tombstones }`.
-- `applyMerged(name, mergedFile)`: one `readwrite` transaction; for each record calls `mergeOne(current, incoming)` against the **current** stored record and writes only when the incoming wins. Then sets `device.lastSeen = max(lastSeen, max updatedAt in mergedFile)`. Emits `change` only if any record was written. This keeps a local edit made while a sync was in flight (race-free without locks). `applyMerged` never calls `stamp()` and never queues: callers that write records which must keep their `updatedAt` (M1 seeds, M6 Restore from file) call `applyMerged` and then `queue(name)` for each changed file.
+- `applyMerged(name, mergedFile)`: one `readwrite` transaction; for each record calls `mergeOne(current, incoming)` against the **current** stored record and writes only when the incoming wins. It sets `device.lastSeen = max(lastSeen, max updatedAt in mergedFile)` before the transaction, so a write made meanwhile is stamped above what it merges over. Emits `change` only if any record was written. This keeps a local edit made while a sync was in flight (race-free without locks). `applyMerged` never calls `stamp()` and never queues: callers that write records which must keep their `updatedAt` (M1 seeds, M6 Restore from file) call `applyMerged` and then `queue(name)` for each changed file.
 - `clearOutbox(file, seqAtStart)`: delete the row only if its `seq` is still `seqAtStart`.
 
 ### 4.5 Read API agreed with M5 Reports
