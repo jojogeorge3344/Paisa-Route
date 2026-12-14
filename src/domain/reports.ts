@@ -19,7 +19,7 @@ export interface Per {
   byCat: Record<string, number>; top: [string, number] | null; rank: number | null;
 }
 export interface Model {
-  params: ReportParams; period: Period; today: string; categories: Category[]; types: TypeRec[];
+  params: ReportParams; period: Period; title: string; sub: string; today: string; categories: Category[]; types: TypeRec[];
   list: Entry[]; exp: Entry[]; income: number; spent: number; fixedSp: number; needs: number; wants: number; saved: number; rate: number;
   avgDay: number; cats: [string, number][]; per: Per[]; rank: Per[]; multiMonth: boolean; daily: boolean; dow: number[]; top5: Entry[];
   loans: Entry[]; loan: { lent: number; got: number; toGet: number; borrowed: number; repaid: number; toPay: number };
@@ -29,7 +29,7 @@ export interface Model {
 // How a caller writes app strings, months and dates: English here; screen, Excel and German PDF pass their own.
 export interface Fmt { t: (s: string) => string; ym: (ym: string) => string; date: (d: string) => string; dow: (d: number) => string }
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DOW = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const EN: Fmt = {
   t: (s) => s,
   ym: (ym) => `${MON[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`,
@@ -98,8 +98,41 @@ export function loanStatus(e: Entry, today: string, fmt: Fmt = EN): string {
   return e.due ? `${label} · ${fmt.t('due')} ${fmt.date(e.due)}` : label;
 }
 
-// LLD §3.4. `data.entries` are the live records of the period; the store is never read here.
+// A name comes only from a live record (FRD §11.2).
+export const liveName = (list: { id: string; name: string; deleted?: boolean }[], id: string | null | undefined, fmt: Pick<Fmt, 't'> = EN) =>
+  list.find((r) => r.id === id && isLive(r))?.name ?? fmt.t('Uncategorised');
+
+const TITLES: Record<ReportType, string> = { monthly: 'Monthly report', weekly: 'Weekly report', range: 'Custom days report',
+  multi: 'Multi-month comparison', yearly: 'Yearly report', category: 'Category report', loans: 'Loans & dues report' };
+
+export function titleOf(model: Pick<Model, 'params' | 'categories'>, fmt: Fmt = EN): string {
+  const { type, catId } = model.params, title = fmt.t(TITLES[type]);
+  return type === 'category' && catId !== 'all' ? `${title} · ${liveName(model.categories, catId, fmt)}` : title;
+}
+
+export function subOf(model: Pick<Model, 'params' | 'period'>, fmt: Fmt = EN): string {
+  const { params: { type, ym, year }, period } = model;
+  if (type === 'monthly') return fmt.ym(ym);
+  if (type === 'yearly') return String(year);
+  if (type === 'loans') return fmt.t('All time');
+  return `${fmt.date(period.from)} – ${fmt.date(period.to)}`;
+}
+
+// LLD §3.4 (DP R5): the last 8 models. A write bumps the version; sign-out does not, so the account is in the key.
+const cache = new Map<string, Model>();
+
+// `data.entries` are the live records of the period; the store is never read here.
 export function buildReport(params: ReportParams, data: ReportData, today: string): Model {
+  const key = `${JSON.stringify(params)}|${today}|${data.version}|${data.sub}`;
+  let model = cache.get(key);
+  if (!model) {
+    cache.set(key, (model = compute(params, data, today)));
+    if (cache.size > 8) cache.delete(cache.keys().next().value!);
+  }
+  return model;
+}
+
+function compute(params: ReportParams, data: ReportData, today: string): Model {
   const period = periodFor(params, today), { type, catId } = params, loansType = type === 'loans';
   const categories = data.meta.categories, types = data.meta.types;
   const inScope = data.entries.filter((e) => period.allTime || (e.date >= period.from && e.date <= period.to))
@@ -143,9 +176,65 @@ export function buildReport(params: ReportParams, data: ReportData, today: strin
   const plan = type === 'monthly' ? budgetFor(data.meta, inScope, params.ym) : null;
 
   return {
+    title: titleOf({ params, categories }), sub: subOf({ params, period }),
     params, period, today, categories, types, list, exp, income, spent, fixedSp, wants, needs: spent - wants - fixedSp,
     saved, rate: rateOf(saved, income), avgDay: loansType ? 0 : spent / effDays, cats: descending(totalsBy(exp)),
     per, rank, multiMonth: per.length > 1, daily: !loansType && span <= 62, dow,
     top5: [...oneOff].sort((a, b) => b.amount - a.amount).slice(0, 5), loans, loan, salChanges, budget: plan?.saved ? plan : null,
   };
+}
+
+type HighlightFmt = Pick<Fmt, 't' | 'ym' | 'dow'>;
+// LLD §3.5. Sentences are assembled from existing dictionary rows.
+export function highlights(model: Model, fmtMoney: (n: number) => string, fmt: HighlightFmt = EN): [string, string][] {
+  const { t } = fmt, f = fmtMoney, { loan, per, rank, spent, cats, dow } = model;
+  const out: [string, string][] = [];
+  const add = (label: string, value: string) => out.push([t(label), value]);
+  if (model.params.type === 'loans') {
+    add('Still to receive', f(loan.toGet));
+    add('Still to pay', f(loan.toPay));
+    add('Net position', f(loan.toGet - loan.toPay));
+    add('Paid back so far', f(loan.repaid));
+    add('Received back so far', f(loan.got));
+    const late = model.loans.filter((e) => loanState(e, model.today) === 'overdue');
+    add('Overdue', late.length ? `${late.length} · ${f(sum(late))}` : t('None'));
+    return out;
+  }
+  const share = (v: number) => (spent ? Math.round((v / spent) * 100) : 0);
+  const ofSpending = (v: number) => `${f(v)} · ${share(v)}% ${t('of spending')}`;
+  if (model.multiMonth && rank.length) {
+    add('Highest spending month', `${fmt.ym(rank[0].ym)} · ${f(rank[0].spent)}`);
+    const low = rank[rank.length - 1];
+    if (rank.length > 1) add('Lowest spending month', `${fmt.ym(low.ym)} · ${f(low.spent)}`);
+  }
+  if (cats[0]) add('Top category', `${liveName(model.categories, cats[0][0], fmt)} · ${f(cats[0][1])} (${share(cats[0][1])}%)`);
+  const most = Math.max(...dow);
+  if (most > 0) add('Heaviest spending day', `${fmt.dow(dow.indexOf(most))} · ${f(most)} ${t('(excl. fixed)')}`);
+  if (model.multiMonth) {
+    add('Salary', model.salChanges.length
+      ? model.salChanges.map((c) => `${c.to > c.from ? '+' : '−'}${f(Math.abs(c.to - c.from))} · ${fmt.ym(c.ym)} (${f(c.from)} → ${f(c.to)})`).join('; ')
+      : `${t('No change')} · ${f(per.find((m) => m.salary)?.salary ?? 0)} ${t('a month')}`);
+  }
+  const extra = per.reduce((n, m) => n + m.extra, 0);
+  add('Extra income', extra ? `${f(extra)} ${t('on top of salary')}` : t('None'));
+  add('Fixed costs', ofSpending(model.fixedSp));
+  add('Unwanted spends', ofSpending(model.wants));
+  add('You should have saved', `${f(model.saved)} · ${model.rate}% ${t('of income')}`);
+  if (loan.toGet || loan.toPay) add('After open loans settle', f(model.saved + loan.toGet - loan.toPay));
+  return out;
+}
+
+export type ChartId = 'pTrend' | 'pCat' | 'pMix' | 'pRank' | 'pStack' | 'pDow' | 'pBud' | 'pLoan';
+// LLD §3.6: [id, title, wide]. No entries → no charts (FRD §8.1); Loans & dues always has its one.
+export function chartSpecs(model: Model): [ChartId, string, boolean][] {
+  if (model.params.type === 'loans') return [['pLoan', 'Loans: settled vs pending', true]];
+  if (!model.list.length) return [];
+  const out: [ChartId, string, boolean][] = [
+    ['pTrend', model.daily ? 'Daily spending & running total' : 'Income, spending and savings by month', true],
+    ['pCat', 'Spending by category', false], ['pMix', 'Fixed, needs and wants', false]];
+  if (model.multiMonth) out.push(['pRank', 'Months ranked by spending', false], ['pStack', 'Where the money went each month', false]);
+  out.push(['pDow', 'Spending by weekday (excl. fixed)', false]);
+  if (model.budget) out.push(['pBud', 'Budget vs actual', true]);
+  if (model.loans.length) out.push(['pLoan', 'Loans in this period', false]);
+  return out;
 }

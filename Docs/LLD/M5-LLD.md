@@ -114,6 +114,8 @@ Titles (English keys, translated on screen and in German PDFs): `Monthly report`
 
 Period text `sub`: monthly `Dec 2026` (short month, as in the BRD example); yearly `2026`; loans `All time`; others `<d MMM yyyy> – <d MMM yyyy>`.
 
+`Model.title` / `Model.sub` are the English texts from `titleOf(model)` / `subOf(model)`; the screen, Excel and the German PDF call the same functions with their own `Fmt = { t, ym, date, dow }` (and `loanStatus(e, today, fmt)`), never parsing the English strings. Category names in titles and highlights come from a live record in `model.categories`, else "Uncategorised".
+
 Result cache (DP R5): a module-level `Map` holds the last 8 models keyed by `JSON.stringify(params) + '|' + today + '|' + data.version + '|' + data.sub`. Any local write bumps the version, so stale results are never returned; sign-out does not, so the account is part of the key. Same input → same output, so the cache does not change behaviour.
 
 ### 3.5 `highlights(model, fmtMoney) → [label, value][]`

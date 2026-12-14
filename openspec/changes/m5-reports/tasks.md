@@ -16,7 +16,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 4. Titles, highlights, chart specs, cache (plan Task 4)
 
-- [ ] 4.1 Add titles, period text, `highlights(model, fmtMoney, fmt)`, `chartSpecs` and the 8-entry cache (key includes account `sub`) to `src/domain/reports.ts`; "Top category <name>" comes from a live record in `model.categories`, else `fmt.t('Uncategorised')`; update `Docs/LLD/M5-LLD.md` §3.4. Test: `src/domain/reports.test.ts`, including a second account with the same params, today and version, and a deleted top category. Covers "Preview", "Report figures", "Multi-month comparison"; TC-M5-006, 013, 014, 017, 018, 109c; QA TC-M5-P06.
+- [x] 4.1 Add titles, period text, `highlights(model, fmtMoney, fmt)`, `chartSpecs` and the 8-entry cache (key includes account `sub`) to `src/domain/reports.ts`; "Top category <name>" comes from a live record in `model.categories`, else `fmt.t('Uncategorised')`; update `Docs/LLD/M5-LLD.md` §3.4. Test: `src/domain/reports.test.ts`, including a second account with the same params, today and version, and a deleted top category. Covers "Preview", "Report figures", "Multi-month comparison"; TC-M5-006, 013, 014, 017, 018, 109c; QA TC-M5-P06.
 
 ## 5. File name (plan Task 5)
 

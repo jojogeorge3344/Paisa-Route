@@ -1,8 +1,8 @@
 // M5 domain (M5-LLD §3, Test-Spec TC-M5-0xx). Pure: today = 2026-12-13.
 import { describe, it, expect, afterEach } from 'vitest';
-import { REPORT_TYPES, periodFor, yearsFor, buildReport, loanStatus, type Period, type ReportParams } from './reports.ts';
+import { REPORT_TYPES, periodFor, yearsFor, buildReport, loanStatus, highlights, chartSpecs, type Model, type Period, type ReportParams } from './reports.ts';
 import type { Entry, Meta } from '../store/local.ts';
-import { E, L, M, MM, R, T, W, exp, lent, loans4, meta, octNovDec, plan, sal, salaries, p, worked } from './reports.fixture.ts';
+import { E, L, M, MM, R, T, W, Y, exp, lent, owed, loans4, meta, octNovDec, plan, sal, salaries, p, worked } from './reports.fixture.ts';
 
 // A unique version per call, so the model cache never returns another test's model.
 let v = 0;
@@ -124,5 +124,62 @@ describe('statement, loans and budget', () => {
     expect(run(M('2026-12', 'c-food'), worked(), m).budget?.limits['c-food']).toBeGreaterThan(0);
     expect(run(R('2026-12-01', '2026-12-13'), worked(), m).budget).toBeNull();
     expect(run(M('2026-12'), worked()).budget).toBeNull();
+  });
+});
+
+describe('titles, highlights, charts and cache', () => {
+  const rs = (n: number) => 'Rs. ' + n.toLocaleString('en-IN');
+  const rows = (m: Model) => Object.fromEntries(highlights(m, rs));
+  it('TC-M5-006 titles and period text', () => {
+    const ms = [M('2026-12'), W(T), R('2026-12-01', '2026-12-07'), MM('2026-10', '2026-12'), Y(2026), L].map((x) => run(x, []));
+    expect(ms.map((m) => m.title)).toEqual(['Monthly report', 'Weekly report', 'Custom days report', 'Multi-month comparison', 'Yearly report', 'Loans & dues report']);
+    expect(ms.map((m) => m.sub)).toEqual(['Dec 2026', '7 Dec 2026 – 13 Dec 2026', '1 Dec 2026 – 7 Dec 2026', '1 Oct 2026 – 31 Dec 2026', '2026', 'All time']);
+    expect(run(p({ type: 'category', catId: 'c-food' }), []).title).toBe('Category report · Food');
+    expect(run(p({ type: 'category', catId: 'c-gone' }), []).title).toBe('Category report · Uncategorised');
+  });
+  it('TC-M5-013 highlight rows of a multi-month report', () => {
+    const h = rows(run(MM('2026-10', '2026-12'), salaries()));
+    expect(h.Salary).toBe('+Rs. 5,000 · Dec 2026 (Rs. 50,000 → Rs. 55,000)');
+    expect(h['Extra income']).toBe('Rs. 5,000 on top of salary');
+    expect(rows(run(MM('2026-10', '2026-11'), salaries())).Salary).toBe('No change · Rs. 50,000 a month');
+    const spend = rows(run(MM('2026-10', '2026-12'), octNovDec()));
+    expect(spend['Highest spending month']).toBe('Nov 2026 · Rs. 42,000');
+    expect(spend['Lowest spending month']).toBe('Oct 2026 · Rs. 30,000');
+  });
+  it('TC-M5-014 highlight rows of the worked example', () => {
+    expect(rows(run(M('2026-12'), worked()))).toEqual({
+      'Top category': 'Rent · Rs. 15,000 (58%)', 'Heaviest spending day': 'Saturday · Rs. 8,000 (excl. fixed)',
+      'Extra income': 'Rs. 5,000 on top of salary', 'Fixed costs': 'Rs. 15,000 · 58% of spending',
+      'Unwanted spends': 'Rs. 3,000 · 12% of spending', 'You should have saved': 'Rs. 29,000 · 53% of income',
+      'After open loans settle': 'Rs. 31,000' });
+  });
+  it('TC-M5-109 loans rows, empty rows and a deleted top category', () => {
+    expect(rows(run(L, loans4()))).toEqual({ 'Still to receive': 'Rs. 5,000', 'Still to pay': 'Rs. 4,000', 'Net position': 'Rs. 1,000',
+      'Paid back so far': 'Rs. 1,000', 'Received back so far': 'Rs. 3,000', Overdue: '1 · Rs. 5,000' });
+    expect(rows(run(L, [owed(5)])).Overdue).toBe('None');
+    const empty = rows(run(M('2026-12'), []));
+    expect(Object.keys(empty)).not.toContain('Top category');
+    expect(Object.keys(empty)).not.toContain('Heaviest spending day');
+    expect(empty['Fixed costs']).toBe('Rs. 0 · 0% of spending');
+    expect(rows(run(M('2026-12'), [exp(100, '2026-12-02', 'c-gone')]))['Top category']).toBe('Uncategorised · Rs. 100 (100%)');
+  });
+  it('TC-M5-017 charts per report type', () => {
+    const ids = (m: Model) => chartSpecs(m).map((c) => c[0]);
+    expect(ids(run(M('2026-12'), worked(), meta({ budgets: [plan] })))).toEqual(['pTrend', 'pCat', 'pMix', 'pDow', 'pBud', 'pLoan']);
+    expect(ids(run(MM('2026-10', '2026-12'), octNovDec()))).toEqual(['pTrend', 'pCat', 'pMix', 'pRank', 'pStack', 'pDow']);
+    expect(ids(run(L, loans4()))).toEqual(['pLoan']);
+    expect(ids(run(M('2026-12'), []))).toEqual([]);
+    expect(chartSpecs(run(M('2026-12'), worked())).filter((c) => c[2]).map((c) => c[0])).toEqual(['pTrend']);
+    expect(chartSpecs(run(M('2026-12'), worked()))[0][1]).toBe('Daily spending & running total');
+    expect(chartSpecs(run(Y(2026), worked()))[0][1]).toBe('Income, spending and savings by month');
+  });
+  it('TC-M5-018 the model is cached by params, day, data version and account', () => {
+    const d = { meta: meta(), entries: worked(), version: 100000, sub: 's1' };
+    const first = buildReport(M('2026-12'), d, T);
+    expect(buildReport(M('2026-12'), d, T)).toBe(first);
+    expect(buildReport(M('2026-12'), { ...d, version: 100001 }, T)).not.toBe(first);
+    expect(buildReport(M('2026-12'), { ...d, entries: [], sub: 's2' }, T).spent).toBe(0);
+    for (let i = 0; i < 8; i++) buildReport(M('2026-12'), { ...d, version: 200000 + i }, T);
+    expect(buildReport(M('2026-12'), d, T)).not.toBe(first);
   });
 });
