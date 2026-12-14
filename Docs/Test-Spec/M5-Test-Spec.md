@@ -33,7 +33,7 @@ Write each unit test before the function it covers. Unit tests call `domain/repo
 | TC-M5-021 | FRD §8.2 | Category name of 120 Latin letters; another in Malayalam script | Name without extension ≤ 90 chars, no trailing space; Malayalam name removed, only allowed characters remain |
 | TC-M5-022 | REP-07, ADR-013 | `pdfText("₹ → നന്ദി – Müller")`; `pdfMoney(-120000, '₹')` | "? to ????? - Müller" (one `?` per character); "-Rs. 1,20,000" |
 | TC-M5-023 | REP-04 | `makePdf` for Multi-month (3 months) | A4 (595 × 842 pt); page 1 text has title and "PaisaFlow"; KPI labels INCOME … AVG / DAY; "Monthly statement" table with "Total" foot row; every page ends "Page i of n" |
-| TC-M5-024 | REP-07 | Same report with `lang 'de'`, then with `lang 'ml'` | All PDF labels, month names and the page footer come from `t(key, 'de')` and Intl `de`; with ml the PDF text is English |
+| TC-M5-024 | REP-07 | Same report with `lang 'de'`, then with `lang 'ml'` | PDF labels and the footer that have a German dictionary row come from `t(key, 'de')` ("PaisaFlow-Bericht", "Seite"), month names from Intl `de`; strings with no German row stay English until translated (D-01), including "All time" and the "of" in "Seite 1 of 3"; with ml the PDF text is English |
 | TC-M5-025 | REP-04, ADR-013 | Fake chart with spies, animation running | `chartImage` calls `stop()` then `update('none')` before `toDataURL('image/png')`; missing chart → null and no image |
 | TC-M5-026 | REP-05 | `makeXlsx` Monthly; read back | Sheets Summary, Categories, Entries, Loans (no Statement); each data sheet frozen at `ySplit 4`; row 4 bold |
 | TC-M5-027 | REP-05 | `makeXlsx` Multi-month; and Loans & dues | Multi: Summary, Statement, Categories, Entries, Loans; Statement has Total row. Loans: Summary, Loans only |
@@ -53,7 +53,7 @@ Write each unit test before the function it covers. Unit tests call `domain/repo
 | TC-M5-106 | FRD §8.2 | Click Excel; picker stub rejects with `AbortError` | Note "Download cancelled." |
 | TC-M5-107 | FRD §8.2 | (a) Picker stub rejects `{ name: 'NotAllowedError' }` (b) `makeXlsx` throws (c) jsPDF script fails to load (d) ExcelJS script fails to load | (a) "Could not save the file here (NotAllowedError)." (b) "Could not save the file here (build)."; buttons enabled again (c) "PDF library did not load. Check your connection and reload." (d) "Excel library did not load. Check your connection and reload." |
 | TC-M5-108 | FRD §8.2 | No `showSaveFilePicker` (Android path); click Excel | Anchor with `download` = file name clicked; note "Excel file saved."; object URL revoked later |
-| TC-M5-109 | FRD §8.1, §11.2 | (a) Monthly period with no entries (b) Loans & dues with no loan entries (c) entry whose category was deleted | (a) "No entries in this period."; no charts; PDF still has header and page numbers (b) KPI tiles at ₹0 and "No loans yet." (c) shown as "Uncategorised" in preview, PDF and Excel |
+| TC-M5-109 | FRD §8.1, §11.2 | (a) Monthly period with no entries (b) Loans & dues with no loan entries (c) entry whose category was deleted | (a) "No entries in this period."; no charts; PDF still has header and page numbers (b) KPI tiles at ₹0 and "No loans yet." (c) shown as "Uncategorised", in grey, in preview, PDF and Excel |
 
 ## 3. Manual tests
 

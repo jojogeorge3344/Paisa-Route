@@ -18,7 +18,7 @@ Positive: 11 · Negative: 11 · Total: 22
 | TC-M5-N04 | Loans & dues | No loans | Negative | No loan entries | 1. Loans & dues | - | KPI tiles ₹0 and "No loans yet." | Low | TC-M5-109 |  |  |
 | TC-M5-P07 | Filters | Category filter keeps income for context | Positive | Food 800, Shopping 500, Salary 50,000 | 1. Monthly with category Food | - | Spent ₹800; income ₹50,000 | Medium | TC-M5-010 |  |  |
 | TC-M5-N05 | Filters | Category hidden where not allowed | Negative | - | 1. Choose Multi-month, then Loans & dues | - | Category select hidden for both; no user/everyone control | Medium | TC-M5-103 |  |  |
-| TC-M5-N06 | Empty | Period with no entries | Negative | No entries in month | 1. Monthly for that month<br>2. Download PDF | - | "No entries in this period."; no charts; PDF still has header and page numbers | Medium | TC-M5-109 |  |  |
+| TC-M5-N06 | Empty | Period with no entries | Negative | No entries or loans in month | 1. Monthly for that month<br>2. Download PDF | - | "No entries in this period."; no charts; PDF still has header and page numbers | Medium | TC-M5-109 |  |  |
 | TC-M5-P08 | Export PDF | Download PDF | Positive | Monthly Dec 2026 with data | 1. Tap PDF<br>2. Save | - | File "PaisaFlow Monthly report Dec 2026.pdf"; A4; page numbers; note "PDF saved." | High | REP-04, TC-M5-019, TC-M5-105 |  |  |
 | TC-M5-P09 | Export PDF | Charts complete in PDF | Positive | Charts animating | 1. Change report, tap PDF immediately | - | All chart images complete, not half-drawn | Medium | TC-M5-202 |  |  |
 | TC-M5-P10 | Export PDF | Indic language PDF | Positive | Language Malayalam | 1. Download PDF | - | Screen in Malayalam; PDF text in English with no broken glyphs (German if German selected) | Medium | REP-07, TC-M5-024 |  |  |

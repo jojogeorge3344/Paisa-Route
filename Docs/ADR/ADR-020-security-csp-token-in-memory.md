@@ -19,7 +19,7 @@
 1. Scope only `openid email profile drive.appdata`.
 2. The access token lives in memory inside `auth/google.ts`; never in localStorage, IndexedDB, cookies, logs or the repo. Only `sub`, language and theme are kept in `localStorage['paisaflow-boot']`.
 3. No client secret or write-capable key exists; the OAuth client id is public.
-4. Libraries are bundled at the mockup's pinned versions (Chart.js 4.4.1, jsPDF 2.5.1, jspdf-autotable 3.8.2, ExcelJS 4.4.0) and fonts in `fonts/`; no CDN.
+4. Libraries are bundled at pinned versions: the mockup's, except jsPDF and AutoTable (ADR-025) (Chart.js 4.4.1, jsPDF 4.2.1, jspdf-autotable 5.0.9, ExcelJS 4.4.0) and fonts in `fonts/`; no CDN.
 5. CSP (LLD §9.2) sent as a host header with a `<meta>` fallback: `script-src 'self' https://accounts.google.com/gsi/client`; `connect-src` Google APIs only; `frame-src https://accounts.google.com`; `object-src 'none'`; `frame-ancestors 'none'`. Inline styles are allowed (OP-M7-9); inline scripts are not.
 6. Every user or Drive value is passed through `esc()` before it enters HTML; remote records without a string `id` are dropped; a newer `schema` is never overwritten.
 7. HTTPS only; the service worker never caches Google API responses.

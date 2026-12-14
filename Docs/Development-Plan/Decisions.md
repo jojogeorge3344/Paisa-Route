@@ -173,6 +173,15 @@ Each module's final task appends its untranslated keys here (key · module · la
 | {total} · {names} | M2 | ml, hi, kn, ta, de |
 | {m1}: {a}% · {m2}: {b}% | M2 | ml, hi, kn, ta, de |
 | {amount} · {cat} · {date} | M2 | ml, hi, kn, ta, de |
+| From month | M5 | ml, hi, kn, ta, de |
+| To month | M5 | ml, hi, kn, ta, de |
+| PDF | M5 | ml, hi, kn, ta, de |
+| Excel | M5 | ml, hi, kn, ta, de |
+| All time | M5 | ml, hi, kn, ta, de |
+| of | M5 | ml, hi, kn, ta, de |
+| Statement | M5 | ml, hi, kn, ta, de |
+| Some older entries are not on this device yet. Connect to the internet to include them. | M5 | ml, hi, kn, ta, de |
+| Excel has separate sheets for summary, statement, categories, entries and loans. | M5 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 

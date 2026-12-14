@@ -12,6 +12,8 @@ const card = (page: Page) => page.locator('[data-backup]');
 async function open(page: Page, o: Parameters<typeof openM6>[2] = {}) {
   const drive = await openM6(page, '#settings/prefs', o);
   await expect(card(page).getByRole('heading', { name: 'Backup' })).toBeVisible();
+  // The chip reads "Saved · …" from the stored lastSync before the boot pull has run; now() joins that run and resolves when idle.
+  await page.evaluate(async () => (await import(/* @vite-ignore */ '/src/store/sync.ts')).now());
   await expect(card(page).locator('.sync')).toContainText('Saved to Google Drive ·'); // boot sync settled
   return drive;
 }

@@ -13,12 +13,18 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 | M4 Financial Tracker | done | done (`m4-financial-tracker`) | done | done | done | done (Vitest 212/212) | done (Playwright 130 passed, 2 skipped by viewport; M4 specs 64/64) | done (GREEN, r1) | merged (#12) | — | — | done |
 | M6 Settings | done | done (`m6-settings`) | done | done | done | done (Vitest 359/359) | done (Playwright 214 passed, 2 skipped by viewport; M6 specs 80/80) | done (GREEN, r1) | merged (#13) | — | — | done |
 | M1 Auth & Onboarding | done | done (`m1-auth-onboarding`) | done | done | done | done (Vitest 414/414) | done (Playwright 300 passed, 2 skipped by viewport; M1 specs 86/86) | done (GREEN, r7) | merged (#14) | — | — | done |
-| M2 Dashboard | done | done (`m2-dashboard`) | done | done | done | done (Vitest 483/483; M2 64/64) | done (Playwright 322 passed, 2 skipped by viewport; M2 specs 16/16) | done (GREEN, r6) | open | — | — | — |
-| M5 Reports | — | — | — | — | — | — | — | — | — | — | — | — |
+| M2 Dashboard | done | done (`m2-dashboard`) | done | done | done | done (Vitest 483/483; M2 64/64) | done (Playwright 322 passed, 2 skipped by viewport; M2 specs 16/16) | done (GREEN, r6) | merged (#15) | — | — | done |
+| M5 Reports | done | done (`m5-reports`) | done | done | done | done (Vitest 558/558) | done (Playwright 356 passed, 2 skipped by viewport; M5 specs 32/32) | done (GREEN, r8) | open | — | — | — |
 
 ## Notes
 
 Blockers, review findings and verification results per module, newest first.
+
+### M5 Reports
+
+- QA r8 GREEN: check 0 errors/0 warnings; Vitest 558/558; Playwright 356 passed, 2 skipped (viewport), 0 failed; M5 e2e 32/32. pytest not run (backend/ unchanged). Verify-pre-pr r4: PASS.
+- Open: manual TC-M5-201..206; partially asserted spec scenarios (field cleared, category report, account switch, month without spending, settled loan text, charts when no plan, animating chart, German PDF, save blocked / build error buttons).
+- Open, needs a person: npm audit findings in the pinned jspdf / exceljs chains (ADR-013/014).
 
 ### M2 Dashboard
 

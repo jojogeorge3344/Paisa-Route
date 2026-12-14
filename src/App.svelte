@@ -7,6 +7,7 @@
   import Budget from './views/Budget.svelte';
   import Dashboard from './views/Dashboard.svelte';
   import Tracker from './views/Tracker.svelte';
+  import Reports from './views/Reports.svelte';
   import Lang from './views/settings/Lang.svelte';
   import Fixed from './views/settings/Fixed.svelte';
   import Categories from './views/settings/Categories.svelte';
@@ -38,6 +39,7 @@
         {#if base === '#dashboard'}<Dashboard {meta} />
         {:else if base === '#budget'}<Budget {route} {meta} />
         {:else if base === '#tracker'}<Tracker {route} {meta} />
+        {:else if base === '#reports'}<Reports {meta} />
         {:else if base === '#settings/fixed'}<Fixed {meta} />
         {:else if base === '#settings/categories'}<Categories {meta} />
         {:else if base === '#settings/types'}<Types {meta} />

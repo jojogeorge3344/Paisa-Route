@@ -8,10 +8,10 @@
 
 | File | Exports |
 |---|---|
-| `src/domain/reports.ts` | `REPORT_TYPES`, `periodFor`, `yearsFor`, `buildReport`, `highlights`, `chartSpecs`, `loanStatus`, `fileName` |
+| `src/domain/reports.ts` | `REPORT_TYPES`, `periodFor`, `yearsFor`, `buildReport`, `highlights`, `isEmpty`, `chartSpecs`, `loanStatus`, `fileName` |
 | `src/export/pdf.ts` | `makePdf(model, ctx) → Promise<Blob>`, `pdfText`, `pdfMoney` |
 | `src/export/excel.ts` | `makeXlsx(model, ctx) → Promise<Blob>`, `excelDate`, `sheetName` |
-| `src/views/Reports.svelte` | `renderReports(root, state)`, `saveFile(name, blob, kind)`, event handlers |
+| `src/views/Reports.svelte` | S7 component (`meta` prop); `<script module>`: `defaultParams(today)`, `loadReportData(params, today, retry) → { data, missing, later }`, `saveFile(name, blob, kind) → note`, `exportReport(kind, model, ctx) → note` |
 
 ## 2. Data shapes
 
@@ -31,6 +31,8 @@
 
 // Model returned by buildReport
 { params, period, title: "Monthly report", sub: "Dec 2026",   // English source keys; translated at render
+  today: "2026-12-13",
+  categories: Category[], types: TypeRec[],   // copied from meta: export/* and highlights never read the store
   list: Entry[],               // entries in scope, sorted by date ascending
   exp: Entry[],                // kind = expense
   income, spent, fixedSp, needs, wants, saved, rate, avgDay,
@@ -43,7 +45,7 @@
   top5: Entry[],               // largest one-off (non-fixed) expenses
   loans: Entry[], loan: { lent, got, toGet, borrowed, repaid, toPay },
   salChanges: [{ ym, from, to }],
-  budget: Plan | null }        // M3 plan, Monthly only
+  budget: Plan | null }        // M3 plan, Monthly with a saved plan only
 
 // Export context
 { lang: "de" | "en" (PDF) | any (Excel), cur: "₹", profileName: "Asha", today: "2026-12-13",
@@ -66,7 +68,7 @@ multi   : [a, b] = fromYm ≤ toYm ? [fromYm, toYm] : [toYm, fromYm]
           from = a-01, to = b-<daysIn(b)>                        // whole months
 yearly  : from = year-01-01, to = year-12-31
 loans   : allTime = true, from = "0000-01-01", to = "9999-12-31"
-months  = every YYYY-MM from month(from) to month(to)           // not built for loans; guard 240 months
+months  = every YYYY-MM from month(from) to month(to)           // not built for loans; keeps the latest 240 months
 ```
 Dates are local `YYYY-MM-DD` strings; string comparison is valid. `daysIn(ym) = new Date(y, m, 0).getDate()`.
 
@@ -74,7 +76,7 @@ Dates are local `YYYY-MM-DD` strings; string comparison is valid. `daysIn(ym) = 
 `allTime` → `knownYears`; otherwise every year from `year(from)` to `year(to)`.
 
 ### 3.4 `buildReport(params, data, today) → Model`
-`data = { meta, entries, version }`: entries already limited to the period by the caller (live records only, `deleted = false`); `version` is the value of `local.dataVersion()` read by the view. The function never calls the store itself.
+`data = { meta, entries, version, sub }` (`sub` = the signed-in account, `local.getDevice().sub`): entries already limited to the period by the caller (live records only, `deleted = false`); `version` is the value of `local.dataVersion()` read by the view. The function never calls the store itself.
 
 ```text
 period = periodFor(params, today)
@@ -95,7 +97,7 @@ per[ym] for ym in period.months:
     spent, fixed, wants, saved = incomeM − spent, rate as above
     byCat, top = largest byCat entry or null
 rank    = per where spent > 0, sorted by spent descending; p.rank = index + 1
-salChanges = per[i] where salary > 0 and per[i−1].salary > 0 and salary ≠ per[i−1].salary
+salChanges = per[i] where salary > 0 and salary ≠ prev > 0; prev = salary of the last earlier month with salary > 0
 spanDays = days(from..to) inclusive
 effDays  = max(1, days(from..min(to, today)) inclusive)          // future days do not dilute the average
 avgDay   = spent ÷ effDays
@@ -112,7 +114,9 @@ Titles (English keys, translated on screen and in German PDFs): `Monthly report`
 
 Period text `sub`: monthly `Dec 2026` (short month, as in the BRD example); yearly `2026`; loans `All time`; others `<d MMM yyyy> – <d MMM yyyy>`.
 
-Result cache (DP R5): a module-level `Map` holds the last 8 models keyed by `JSON.stringify(params) + '|' + today + '|' + data.version`. Any local write bumps the version, so stale results are never returned. Same input → same output, so the cache does not change behaviour.
+`Model.title` / `Model.sub` are the English texts from `titleOf(model)` / `subOf(model)`; the screen, Excel and the German PDF call the same functions with their own `Fmt = { t, ym, date, dow }` (and `loanStatus(e, today, fmt)`), never parsing the English strings. Category names in titles and highlights come from a live record in `model.categories`, else "Uncategorised".
+
+Result cache (DP R5): a module-level `Map` holds the last 8 models keyed by `JSON.stringify(params) + '|' + today + '|' + data.version + '|' + data.sub`. Any local write bumps the version, so stale results are never returned; sign-out does not, so the account is part of the key. Same input → same output, so the cache does not change behaviour.
 
 ### 3.5 `highlights(model, fmtMoney) → [label, value][]`
 Same rules as the mockup `highlights`:
@@ -123,6 +127,8 @@ Same rules as the mockup `highlights`:
 | Others | Highest / Lowest spending month (multi-month only); Top category `<name> · <amount> (<p>%)`; Heaviest spending day `<weekday> · <amount> (excl. fixed)`; Salary (multi-month: `+<diff> · <Month YYYY> (<from> → <to>)` per change, or `No change · <amount> a month`); Extra income (`<amount> on top of salary` or `None`); Fixed costs `<amount> · <p>% of spending`; Unwanted spends `<amount> · <p>% of spending`; You should have saved `<amount> · <rate>% of income`; After open loans settle (only if open loans) |
 
 ### 3.6 `chartSpecs(model) → [id, title, wide][]`
+
+A period is empty (`isEmpty`) only when it has neither `list` entries nor loans; an empty period has no charts (except Loans & dues). The preview and PDF use the same rule; the Transactions table still needs `list` entries.
 
 | Id | Title | Shown when | Chart |
 |---|---|---|---|
@@ -153,7 +159,7 @@ return base + "." + ext                                     // ext = pdf | xlsx
 
 ### 4.1 `makePdf(model, ctx) → Promise<Blob>`
 ```text
-{ jsPDF } = await import('jspdf'); await import('jspdf-autotable')   // lazy chunk, once (ADR-024)
+{ jsPDF } = await import('jspdf'); autoTable = (await import('jspdf-autotable/es')).default   // lazy chunk, once (ADR-024)
 L   = ctx.lang === 'de' ? 'de' : 'en';  T = key => pdfText(t(key, L))
 doc = new jsPDF({ unit: 'pt', format: 'a4' })            // 595 × 842 pt, margins 40 pt
 header: blue band (18,64,224) 92 pt high; title 20 pt bold white; line 2 = "<sub> · <profileName> · generated <today>";
@@ -176,7 +182,7 @@ return doc.output('blob')
 ```
 
 ### 4.2 `chartImage(chart) → dataURL | null`
-`chart.stop(); chart.update('none'); return chart.canvas.toDataURL('image/png')`. `stop()` ends any running animation and `update('none')` draws the final frame, so the image is never half-drawn (FRD §8.2 "captured after animation stops"). Image is scaled to fit the box keeping aspect ratio.
+`chart.stop(); chart.update('none'); return chart.canvas.toDataURL('image/png')` (null when the chart or its canvas is gone). `stop()` ends any running animation and `update('none')` draws the final frame, so the image is never half-drawn (FRD §8.2 "captured after animation stops"). Image is scaled to fit the box keeping aspect ratio.
 
 ### 4.3 `pdfText(s) → string`
 Replace `→` with `to`, `−` `–` `—` with `-`, then every character above U+00FF (except `€`) with `?`. Standard Helvetica (WinAnsi) can show English and German (ä ö ü ß) but not Indic scripts or ₹ (OP-M5-4).
@@ -236,7 +242,8 @@ Column width = `clamp(10, longest text in header, rows or foot + 3, wrap ? 46 : 
 | Category | Hidden for Multi-month and Loans & dues; "All categories" + expense categories; for type Category a single category is required (default the first expense category) | — |
 | User selector | **Not rendered** (REP-02 superseded by ADR-001) | — |
 | Include all transactions | Checkbox, default on; hidden for Loans & dues; adds the Transactions table to the PDF | — |
-| Preview | Re-render ≤ 300 ms after any control change | "No entries in this period." / "No loans yet." |
+| Empty or invalid month / date (Month, Any day in the week, From, To, From month, To month; a year outside 2000–2100 counts as invalid) | Ignored: the last valid value (or the default) stays in use; the input is not rewritten | none |
+| Preview | Re-render ≤ 300 ms after any control change. Local data first; older years re-render when `sync.ensureYears` resolves. A failed year is asked again only when the settings change; the current year only if its file is on Drive and never arrived | "No entries in this period." / "No loans yet." / older-entries note |
 | PDF button | Disable both buttons → `makePdf` → `saveFile(fileName(model,'pdf'), blob, 'pdf')` | "PDF saved." |
 | Excel button | Same with `makeXlsx` | "Excel file saved." |
 | Note under buttons | `aria-live="polite"`; idle text: none in FRD; proposed "Excel has separate sheets for summary, statement, categories, entries and loans." (OP-M5-6) | see 6.1 |
@@ -263,7 +270,7 @@ catch e:
 | jsPDF / ExcelJS script fails to load | Note "PDF library did not load. Check your connection and reload." / "Excel library did not load. Check your connection and reload." (mockup text, OP-M5-6) |
 | `makePdf` / `makeXlsx` throws | Note "Could not save the file here (build)." and `console.error`; buttons re-enabled |
 | Older year cannot be downloaded (offline, 401/403) | Build from local years; note text proposed in OP-M5-6; no error toast from M5 (sync status comes from M7) |
-| Entry with a deleted / unknown category | Name "Uncategorised" (FRD §11.2), grey colour |
+| Entry with a deleted / unknown category | Name "Uncategorised" (FRD §11.2) in grey: preview and sheet cells #5B6782; PDF cells (their body text is already dark grey), category dot and chart slice #9AA4B8. The Highlights sentence that quotes it is not greyed |
 | `spent = 0` | Shares and "% of spending" are 0, no division by zero; charts not drawn when there are no entries |
 | Canvas missing for a chart spec | `chartImage` returns null; chart skipped in the PDF |
 | Language other than en / de | PDF in English; screen and Excel stay in the chosen language |
