@@ -657,6 +657,7 @@ const R: string[][] = [
 ["{person} owes you {amount}"],
 ["Due · {date}"],
 ["Overdue · {date}"],
+["Income and spending over time"],
 ];
 
 export const ROWS: readonly string[][] = R; // dict.m6.test.ts checks rows exist

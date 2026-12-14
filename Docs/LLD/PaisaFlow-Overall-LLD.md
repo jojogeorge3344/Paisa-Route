@@ -39,6 +39,7 @@ paisaflow/
    ├─ domain/backup.ts                M6  backup, restore, delete my data (ADR-016, ADR-017)
    ├─ i18n/dict.ts  i18n/translate.ts M7  6 languages (ADR-019)
    ├─ ui/*.svelte  ui/theme.css  M7  design system (DP §9)
+   ├─ ui/chart.ts                     M2  shared Chart.js builder (ADR-009; used by M5)
    └─ views/
       ├─ Login.svelte  Onboarding.svelte  M1  S1, S2, S3
       ├─ Dashboard.svelte             M2  S4
@@ -157,6 +158,7 @@ flowchart LR
 | M4 `domain/entries.ts` | `loanTotals(allLive)` | M2 | `{ toReceive, toPay, net, nReceive, nPay, nextDue }`; `nextDue` = earliest due among open loans, else `null` (D-25) |
 | M6 `domain/settings.ts` | `SEED_TYPES`, `SEED_CATEGORIES`, `seedMeta()` | M1 (new account), M7 `SEED_IDS` test | Fixed seed ids (§5) |
 | M6 `domain/settings.ts` | `catLabel(catId, categories)` | all views | Live category name, else translated "Uncategorised" (CAT-05) |
+| M2 `ui/chart.ts` | `chart(canvas, cfg) → Promise<Chart \| null>` | M2, M5 | Lazy `chart.js/auto`; `null` for a canvas no longer on the page; destroys any chart already on the canvas; theme colours, translated dataset labels, money ticks. Each caller destroys its own charts |
 | M6 `domain/settings.ts` | `buildSampleData(today, categories) → { entries, fixed }` | M6 S11, M2 empty state | Current and previous month of `today`; new ids; skips categories that are not live; caller only adds |
 | M6 `domain/backup.ts` | `deleteMyData({ sync, auth, local, sub })` | M6 view | `{ ok: true }` or `{ ok: false, step: 'token' \| 'drive' \| 'local', msg }`; `ensureToken` started before any await; a `null` token is a token failure; LLD order (ADR-017) |
 | M7 `store/local.ts` | `getMeta`, `putProfile`, `putPrefs`, `putRecord(list, rec)`, `putEntry`, `deleteEntry`, `moveEntry` | all modules | Stamp, write, queue (L4) |

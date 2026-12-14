@@ -225,11 +225,11 @@ on error: toast from M7, button enabled again, records already written stay (one
 ```
 
 ### 4.4 Charts (ADR-009)
-- Registry `charts = { cCat, cTrend }`. `chart(id, cfg)`: translate labels and dataset labels with `t()`, `charts[id]?.destroy()`, `charts[id] = new Chart(canvas, cfg)`.
+- Shared builder `chart(canvas, cfg): Promise<Chart | null>` in `src/ui/chart.ts` (D-42): lazy `import('chart.js/auto')`; returns `null` and creates nothing for a detached canvas; else `Chart.getChart(canvas)?.destroy()` before `new Chart`.
 - Before creating: `Chart.defaults.color = cssv('--mute')`, `borderColor = cssv('--line')`, font Inter. Dataset colours from `--green`, `--pri`, category colours; savings line `#F08C00`.
-- Tooltips and y-axis ticks format money with the user's currency symbol.
+- Only dataset labels are translated with `t()` (doughnut category names are user data). Tooltips and y-axis ticks format money with the user's currency symbol.
 - `animation: false` when `prefers-reduced-motion` matches.
-- `destroyCharts()` on route leave, theme change and language change; the next render recreates them.
+- The view keeps the registry `charts = { cCat, cTrend }` and `destroyCharts()`. Charts are redrawn on every change of their data, theme or language, and destroyed on unmount (route leave, theme or language change); a draw that resolves after teardown is destroyed.
 
 ## 5. Error handling
 
@@ -237,7 +237,7 @@ on error: toast from M7, button enabled again, records already written stay (one
 - Unknown category or type id on an entry → "Uncategorised" row; type filter still compares `typeId`.
 - Budget with salary 0 → `budgetUsage` rows have limit 0 → `pct` 0, `over` when spent > 0.
 - `sync.ensureYears` resolves `{ ok: false, missing }` (offline, token missing) → failure note; data on the device stays shown; retried on the next filter change that needs the year.
-- Chart.js not loaded (CDN blocked) → canvases stay empty; KPI tiles, legends and lists still render.
+- The lazy `import('chart.js/auto')` is rejected (offline, not yet cached) → canvases stay empty; KPI tiles, legends and lists still render.
 - `local.putEntry` / `putRecord` fails during sample load → error toast; nothing else changes.
 
 ## 6. Worked example

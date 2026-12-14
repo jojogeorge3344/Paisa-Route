@@ -4,7 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from '../domain/settings.ts';
-import Dashboard from './Dashboard.svelte';
+import Dashboard, { charts } from './Dashboard.svelte';
+import { setLangLocal } from '../i18n/translate.ts';
 
 const h = vi.hoisted(() => ({
   entries: [] as unknown[], known: [2026], sub: 0, render: new Set<() => void>(), records: new Map<string, unknown>(),
@@ -15,6 +16,19 @@ const local = vi.hoisted(() => ({
   putEntry: vi.fn(), putRecord: vi.fn(), putPrefs: vi.fn(), setBoot: vi.fn(),
 }));
 const ensureYears = vi.hoisted(() => vi.fn());
+const chartLog = vi.hoisted(() => ({ made: [] as { cfg: any }[], destroyed: 0, live: new Map<unknown, unknown>(),
+  build: null as null | (() => Promise<unknown>) })); // build: overrides the shared builder (slow or failing library)
+vi.mock('chart.js/auto', () => ({ default: class {
+  static defaults = { color: '', borderColor: '', font: { family: '' } };
+  static getChart = (c: unknown) => chartLog.live.get(c);
+  canvas: unknown; cfg: unknown;
+  constructor(canvas: unknown, cfg: unknown) { this.canvas = canvas; this.cfg = cfg; chartLog.live.set(canvas, this); chartLog.made.push(this as never); }
+  destroy() { chartLog.destroyed++; chartLog.live.delete(this.canvas); }
+} }));
+vi.mock('../ui/chart.ts', async (orig) => {
+  const real = await orig<typeof import('../ui/chart.ts')>();
+  return { ...real, chart: (c: HTMLCanvasElement, cfg: never) => (chartLog.build ? chartLog.build() : real.chart(c, cfg)) };
+});
 vi.mock('../store/local.ts', () => local);
 vi.mock('../store/sync.ts', () => ({ ensureYears }));
 vi.mock('../main.ts', () => ({ onRender: (fn: () => void) => { h.render.add(fn); return () => h.render.delete(fn); }, go: vi.fn() }));
@@ -62,6 +76,7 @@ beforeEach(() => {
   h.entries = []; h.known = [2026]; h.sub++; h.render.clear(); h.records.clear();
   vi.clearAllMocks();
   ensureYears.mockReset().mockResolvedValue({ ok: true, missing: [], reason: null });
+  chartLog.made.length = 0; chartLog.destroyed = 0; chartLog.live.clear(); chartLog.build = null;
   location.hash = '#dashboard';
   document.body.innerHTML = '';
   target = document.body.appendChild(document.createElement('div'));
@@ -173,5 +188,48 @@ describe('Dashboard view', () => {
     expect(text()).toContain('<b>Ravi</b> owes you ₹500');
     expect(text()).toContain('Top category: Food');
     expect([...target.querySelectorAll('b')].some((b) => b.textContent === 'Ravi')).toBe(false);
+  });
+});
+
+describe('Dashboard charts', () => {
+  it('TC-M2-109 TC-M2-P13 redrawn once per theme or language change and destroyed on leaving', async () => {
+    h.entries = data();
+    await open();
+    expect(chartLog.made).toHaveLength(2);
+    expect([...target.querySelectorAll('canvas')].map((c) => [c.getAttribute('role'), c.getAttribute('aria-label')]))
+      .toEqual([['img', 'Income and spending over time'], ['img', 'Spending by category']]);
+    document.documentElement.style.setProperty('--mute', '#111111');
+    rerender();
+    await settle();
+    expect([chartLog.made.length, chartLog.destroyed]).toEqual([4, 2]);
+    const { default: C } = await import('chart.js/auto');
+    expect(C.defaults.color).toBe('#111111');
+    setLangLocal('de');
+    rerender();
+    await settle();
+    expect([chartLog.made.length, chartLog.destroyed]).toEqual([6, 4]);
+    expect((charts.cTrend as unknown as { cfg: any }).cfg.data.datasets.map((d: any) => d.label)).toEqual(['Einnahmen', 'Ausgegeben', expect.any(String)]);
+    setLangLocal('en');
+    await close();
+    expect([charts.cCat, charts.cTrend, chartLog.live.size]).toEqual([undefined, undefined, 0]);
+  });
+  it('a chart library that cannot load leaves tiles and lists working', async () => {
+    chartLog.build = () => Promise.reject(new Error('import failed'));
+    h.entries = data();
+    await open();
+    expect(kpi('Income')).toBe('₹50,000');
+    expect(text('[data-legend]')).toContain('Food ₹7,000');
+  });
+  it('a draw that resolves after leaving is destroyed', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const destroy = vi.fn();
+    chartLog.build = () => gate.then(() => ({ destroy }));
+    await open();
+    await close();
+    release();
+    await settle();
+    expect(destroy).toHaveBeenCalledTimes(2);
+    expect([charts.cCat, charts.cTrend]).toEqual([undefined, undefined]);
   });
 });

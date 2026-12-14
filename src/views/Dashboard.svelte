@@ -1,6 +1,16 @@
 <!-- M2 S4 Dashboard (M2-LLD §4, ADR-009). Read-only; all maths in domain/dashboard.ts. -->
 <script module lang="ts">
+  import type { Chart } from 'chart.js';
   import type { Filter } from '../domain/dashboard.ts';
+
+  // ADR-009: charts are destroyed and recreated on every redraw and on leaving S4.
+  export const charts: Record<'cCat' | 'cTrend', Chart | undefined> = { cCat: undefined, cTrend: undefined };
+  export function destroyCharts() {
+    for (const k of ['cCat', 'cTrend'] as const) {
+      charts[k]?.destroy();
+      charts[k] = undefined;
+    }
+  }
 
   // DSH-01: view memory only, per signed-in account. Kept here because App remounts the view on a theme or language change.
   type Session = { f: Filter };
@@ -18,6 +28,7 @@
   import { entriesBetween, getDevice, getEntry, knownYears, type Meta } from '../store/local.ts';
   import { onRender } from '../main.ts';
   import { ic } from '../ui/ui.ts';
+  import { chart, cssv } from '../ui/chart.ts';
   import Pill from '../ui/Pill.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
 
@@ -72,6 +83,31 @@
   }
   // A cleared input already counts as its default; show it once the user leaves the field.
   const refill = () => { for (const k of ['ym', 'from', 'to'] as const) s.f[k] ||= nf[k]; };
+
+  let trendCanvas: HTMLCanvasElement, catCanvas: HTMLCanvasElement;
+  $effect(() => {
+    void [meta?.prefs?.theme, meta?.prefs?.lang];
+    const bar = { borderRadius: 8, maxBarThickness: 26, order: 2 };
+    const labels = series.labels.map((k) => series.unit === 'day' ? dLabel(k) : nf.mode === 'year' ? names().mon[+k.slice(5, 7) - 1] : monthName(k));
+    const draws = [
+      ['cTrend', trendCanvas, { type: 'bar', data: { labels, datasets: [
+        { label: 'Income', data: series.income, backgroundColor: cssv('--green'), ...bar },
+        { label: 'Spent', data: series.spent, backgroundColor: cssv('--pri'), ...bar },
+        { type: 'line', label: 'Saved', data: series.saved, borderColor: '#F08C00', backgroundColor: '#F08C00', tension: 0.35, pointRadius: 3,
+          borderWidth: 2.5, order: 1 }] },
+        options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
+          scales: { y: {}, x: { grid: { display: false } } } } }],
+      ['cCat', catCanvas, { type: 'doughnut', data: { labels: rows.map((r) => r.name), datasets: [{ data: rows.map((r) => r.amount),
+        backgroundColor: rows.map((r) => (r.color.startsWith('--') ? cssv(r.color) : r.color)), borderWidth: 3, borderColor: cssv('--card'), hoverOffset: 8 }] },
+        options: { maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } } }],
+    ] as const;
+    let dead = false;
+    for (const [key, canvas, cfg] of draws)
+      // A library that fails to load leaves the canvas empty (LLD §5); a late draw is thrown away.
+      chart(canvas, cfg as never).then((c) => { if (dead) c?.destroy(); else if (c) charts[key] = c; }, () => {});
+    return () => { dead = true; destroyCharts(); };
+  });
 
   const note = (l: LoanSummary) => !l.next ? t('{count} open', { count: l.count })
     : t(l.next.overdue ? '{count} open · overdue {date}' : '{count} open · due {date}', { count: l.count, date: dLabel(l.next.due) });
@@ -129,9 +165,13 @@
 <section class="g">
   <div class="card c8" data-trend><div class="ch"><div><h2>{t('Income vs spending')}</h2>
     <p>{series.unit === 'day' ? t('Day by day') : nf.mode === 'year' ? t('Month by month, {year}', { year: nf.year }) : t('Month by month')}</p></div></div>
+    <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
+    <div style="position:relative;height:280px"><canvas bind:this={trendCanvas} role="img" aria-label={t('Income and spending over time')}></canvas></div>
   </div>
   <div class="card c4"><div class="ch"><div><h2>{t('Spending by category')}</h2><p>{label}</p></div></div>
-    <div data-legend>
+    <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
+    <div style="position:relative;height:200px"><canvas bind:this={catCanvas} role="img" aria-label={t('Spending by category')}></canvas></div>
+    <div data-legend style="margin-top:12px">
       {#each rows.slice(0, 7) as r (r.catId)}
         <div class="li" style="padding:4px 0;font-size:13px"><span style="display:flex;gap:8px;align-items:center">
           <i class="dot" style="background:{color(r.color)}"></i><span data-nt>{r.name}</span></span>
