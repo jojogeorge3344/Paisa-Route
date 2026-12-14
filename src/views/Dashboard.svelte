@@ -13,21 +13,24 @@
   }
 
   // DSH-01: view memory only, per signed-in account. Kept here because App remounts the view on a theme or language change.
-  type Session = { f: Filter };
+  // pending / failed / loaded: years asked of sync.ensureYears this session (DP §6.4); done counts finished requests.
+  type Session = { f: Filter; pending: number[]; failed: number[]; loaded: number[]; done: number };
   const sessions = new Map<string, Session>();
 </script>
 
 <script lang="ts">
-  import { byCategory, budgetUsage, fixedComingUp, insights, kpis, loans, normFilter, periodOf, select, trend, yearOptions,
-    type Insight, type LoanSummary } from '../domain/dashboard.ts';
+  import { untrack } from 'svelte';
+  import { byCategory, budgetUsage, fixedComingUp, hasData, insights, kpis, loans, normFilter, periodOf, sampleData, select, trend, yearOptions,
+    yearsOf, type Insight, type LoanSummary } from '../domain/dashboard.ts';
   import { budgetFor } from '../domain/budget.ts';
   import { normaliseStatus } from '../domain/entries.ts';
   import { localToday } from '../domain/fixed.ts';
   import { catLabel } from '../domain/settings.ts';
   import { t, money, ymLabel, dLabel, names } from '../i18n/translate.ts';
-  import { entriesBetween, getDevice, getEntry, knownYears, type Meta } from '../store/local.ts';
+  import { dataVersion, entriesBetween, getDevice, getEntry, knownYears, putEntry, putRecord, type Meta } from '../store/local.ts';
+  import { ensureYears } from '../store/sync.ts';
   import { onRender } from '../main.ts';
-  import { ic } from '../ui/ui.ts';
+  import { ic, toast } from '../ui/ui.ts';
   import { chart, cssv } from '../ui/chart.ts';
   import Pill from '../ui/Pill.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
@@ -37,7 +40,7 @@
   function sessionFor(sub: string, m: Meta | null): Session {
     let s = sessions.get(sub);
     if (!s) {
-      const created: Session = $state({ f: normFilter({}, localToday(), m) });
+      const created: Session = $state({ f: normFilter({}, localToday(), m), pending: [], failed: [], loaded: [], done: 0 });
       sessions.set(sub, (s = created));
     }
     return s;
@@ -46,9 +49,14 @@
   const s = sessionFor(getDevice().sub, meta);
 
   // Entries are read once per visit and again on a local change (render tick); a filter change never reads (DSH-09).
-  const read = () => ({ today: localToday(), known: knownYears(), all: entriesBetween('0000-01-01', '9999-12-31').map(normaliseStatus) });
+  const read = () => ({ version: dataVersion(), today: localToday(), known: knownYears(), all: entriesBetween('0000-01-01', '9999-12-31').map(normaliseStatus) });
   let data = $state.raw(read());
-  $effect(() => onRender(() => { data = read(); }));
+  let busy = $state(false); // sample load: ~200 writes, recompute once at the end
+  $effect(() => onRender(() => {
+    if (busy) return;
+    data = read();
+    loadYears();
+  }));
 
   const m = $derived<Meta>(meta ?? { types: [], categories: [], fixed: [], budgets: [] });
   const nf = $derived(normFilter(s.f, data.today, m));
@@ -68,6 +76,53 @@
   const cats = $derived(m.categories.filter((c) => !c.deleted));
   const types = $derived(m.types.filter((x) => !x.deleted));
   const catById = $derived(new Map(cats.map((c) => [c.id, c])));
+
+  const empty = $derived(!hasData(data.all, data.known, [+data.today.slice(0, 4), ...s.loaded]));
+
+  // The shown period, plus every older year for the loan totals (OP-M2-2). A failed year waits for a filter change.
+  function loadYears(retry = false) {
+    const shown = yearsOf(period).map(Number), now = +data.today.slice(0, 4);
+    const want = data.known.filter((y) => (y < now || shown.includes(y))
+      && !s.loaded.includes(y) && !s.pending.includes(y) && (retry || !s.failed.includes(y)));
+    if (!want.length) return;
+    s.pending.push(...want);
+    s.failed = s.failed.filter((y) => !want.includes(y));
+    void ensureYears(want).then((r) => r.missing, () => want).then((missing) => {
+      s.pending = s.pending.filter((y) => !want.includes(y));
+      s.failed.push(...missing);
+      s.loaded.push(...want.filter((y) => !missing.includes(y)));
+      s.done++;
+    });
+  }
+  let mounted = false;
+  $effect(() => {
+    void [s.f.mode, s.f.ym, s.f.from, s.f.to, s.f.year, s.f.type, s.f.cats.join()];
+    untrack(() => loadYears(mounted));
+    mounted = true;
+  });
+  // Re-read when a request brought data in: a sync 'change' may be deferred while an input has focus, or absent.
+  $effect(() => {
+    void s.done;
+    untrack(() => { if (dataVersion() !== data.version) data = read(); });
+  });
+
+  // §4.3 (DSH-08): re-check, then per-record writes; what was written before a failure stays.
+  async function loadSample() {
+    busy = true;
+    try {
+      const fresh = read();
+      if (!hasData(fresh.all, fresh.known, [+fresh.today.slice(0, 4), ...s.loaded])) {
+        const sample = sampleData(fresh.today, m);
+        for (const f of sample.fixed) await putRecord('fixed', f);
+        for (const e of sample.entries) await putEntry(e);
+        toast('Sample data loaded');
+      }
+    } catch {
+      toast("Couldn't save. Try again.");
+    }
+    busy = false;
+    data = read();
+  }
 
   const monthName = (ym: string) => `${names().mon[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
   const color = (c: string) => (c.startsWith('--') ? `var(${c})` : c);
@@ -118,6 +173,20 @@
 </script>
 
 <div class="ph"><h1 tabindex="-1">{t('Dashboard')}</h1></div>
+
+<div aria-live="polite">
+  {#each s.pending as y (y)}<p class="mu">{t('Loading {year}…', { year: y })}</p>{/each}
+  {#each s.failed as y (y)}<p class="rd">{t("Couldn't load {year} — showing data on this device", { year: y })}</p>{/each}
+</div>
+
+{#if empty}
+  <section class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-color:var(--pri2);margin-bottom:18px">
+    <span class="ic" style="--c:#1240E0">{@html ic('info')}</span>
+    <div style="flex:1;min-width:220px"><b>{t('Your account has no data yet')}</b>
+      <div class="mu" style="font-size:13.5px">{t('Add entries in the Financial Tracker, or load sample data to explore.')}</div></div>
+    <button class="btn pri" type="button" disabled={busy} onclick={loadSample}>{t('Load sample data')}</button>
+  </section>
+{/if}
 
 <section class="card" style="display:flex;flex-direction:column;gap:14px">
   <div class="fg">

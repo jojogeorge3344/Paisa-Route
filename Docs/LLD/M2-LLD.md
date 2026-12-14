@@ -183,11 +183,11 @@ The content of mockup `seed()` (lines 929–985) for one user, 12 months ending 
 ## 4. View behaviour (`views/Dashboard.svelte`)
 
 ### 4.1 Load and render
-1. On route `#dashboard`: `meta = await local.getMeta()`, `all = local.entriesBetween('0000-01-01', '9999-12-31')` (all live local entries); keep both in view memory.
-2. `f = normFilter(state.f, today)`; build the view model with §3; render HTML; then `afterDashboard()` creates charts (ADR-009).
-3. Filter change: update `state.f`, recompute from memory, re-render. No storage read, no reload (DSH-09).
-4. `local` change event (own write or sync merge): re-read `meta` and `all`, recompute.
-5. Year loading: for each year from `yearsOf(period)` (and, once per session, every older known year for loans) call `sync.ensureYears(ys)`; show the note while pending; years in the result's `missing` get the failure note.
+1. The view takes `meta` as a prop. On mount it reads `all = local.entriesBetween('0000-01-01', '9999-12-31')` (mapped through `normaliseStatus`), `local.knownYears()` and today; they stay in view memory.
+2. `f = normFilter(state.f, today, meta)`; figures are derived from §3; charts per §4.4. The filter state is kept per signed-in account in the component module, so it survives a theme or language remount.
+3. Filter change: update `state.f`, recompute from memory. No storage read, no reload (DSH-09). The From / To boxes swap when "To" is chosen before "From"; a half-typed year (< 1000) is ignored.
+4. Render tick (`main.onRender`, after a `local` change): re-read and recompute. Skipped while sample data is loading.
+5. Year loading: call `sync.ensureYears(ys)` with the known years of `yearsOf(period)` plus, for loans, every older known year, leaving out years already loaded, pending or failed this session. Show one "Loading <year>…" note per pending year. When the call resolves, clear the notes, add the years not in `missing` to `loadedYears`, give the `missing` ones the failure note, and re-read if `local.dataVersion()` moved. A failed year is requested again on a later filter change. `loadedYears` = current year ∪ years loaded this session (D-40; years with local entries already count as data).
 
 ### 4.2 Elements
 
@@ -215,13 +215,13 @@ There is no add, edit, delete or mark-settled control anywhere on S4 (FR-10).
 
 ### 4.3 Load sample data
 ```text
-on click: disable button
+on click: disable button, stop recomputing on render ticks
 all = local.entriesBetween('0000-01-01', '9999-12-31')
 if hasData(all, local.knownYears(), loadedYears): re-render, stop   // data synced meanwhile or still in Drive
 {entries, fixed} = sampleData(today, meta)
 for f of fixed: await local.putRecord('fixed', f); for e of entries: await local.putEntry(e)   // stamps updatedAt, deviceId; outbox += meta + each year file
 toast "Sample data loaded"; re-render
-on error: toast from M7, button enabled again, records already written stay (one transaction per record) and the next render shows them
+on error: toast "Couldn't save. Try again." (D-30), button enabled again, records already written stay (one transaction per record) and are shown
 ```
 
 ### 4.4 Charts (ADR-009)
@@ -238,7 +238,7 @@ on error: toast from M7, button enabled again, records already written stay (one
 - Budget with salary 0 → `budgetUsage` rows have limit 0 → `pct` 0, `over` when spent > 0.
 - `sync.ensureYears` resolves `{ ok: false, missing }` (offline, token missing) → failure note; data on the device stays shown; retried on the next filter change that needs the year.
 - The lazy `import('chart.js/auto')` is rejected (offline, not yet cached) → canvases stay empty; KPI tiles, legends and lists still render.
-- `local.putEntry` / `putRecord` fails during sample load → error toast; nothing else changes.
+- `local.putEntry` / `putRecord` fails during sample load → toast "Couldn't save. Try again."; records already written stay and are shown (§4.3).
 
 ## 6. Worked example
 

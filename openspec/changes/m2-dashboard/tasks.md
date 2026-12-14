@@ -40,7 +40,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 10. Year loading, empty state, Load sample data (plan Task 10)
 
-- [ ] 10.1 Add on-demand year loading with notes (background loan years too, one note per year; a failed year leaves the once-per-session set and is retried on a later filter change), the empty state card and the sample handler (re-check, per-record writes, recompute suppressed, failure toast) to `src/views/Dashboard.svelte`, keys to `src/i18n/dict.ts`; update `Docs/LLD/M2-LLD.md` §4.1, §4.3, §5. Test: `src/views/Dashboard.test.ts`, including a failing write, a range across years and a failed background year retried on a filter change. Covers "Older years load on demand", "Year load failure", "Loans from older years", "Empty state", "Load sample data", "Sample load failure"; TC-M2-102, 103, 104, 106, 107, 108; QA TC-M2-P05, P12, N02.
+- [x] 10.1 Add on-demand year loading with notes (background loan years too, one note per year; a failed year leaves the once-per-session set and is retried on a later filter change), the empty state card and the sample handler (re-check, per-record writes, recompute suppressed, failure toast) to `src/views/Dashboard.svelte`, keys to `src/i18n/dict.ts`; update `Docs/LLD/M2-LLD.md` §4.1, §4.3, §5. Test: `src/views/Dashboard.test.ts`, including a failing write, a range across years and a failed background year retried on a filter change. Covers "Older years load on demand", "Year load failure", "Loans from older years", "Empty state", "Load sample data", "Sample load failure"; TC-M2-102, 103, 104, 106, 107, 108; QA TC-M2-P05, P12, N02.
 
 ## 11. E2E journeys (plan Task 11)
 

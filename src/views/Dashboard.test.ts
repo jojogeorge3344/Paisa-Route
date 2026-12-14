@@ -6,13 +6,15 @@ import type { Entry, Meta } from '../store/local.ts';
 import { seedMeta } from '../domain/settings.ts';
 import Dashboard, { charts } from './Dashboard.svelte';
 import { setLangLocal } from '../i18n/translate.ts';
+import { onToast } from '../ui/ui.ts';
 
 const h = vi.hoisted(() => ({
-  entries: [] as unknown[], known: [2026], sub: 0, render: new Set<() => void>(), records: new Map<string, unknown>(),
+  entries: [] as unknown[], known: [2026], sub: 0, version: 0, render: new Set<() => void>(), records: new Map<string, unknown>(),
 }));
 const local = vi.hoisted(() => ({
   entriesBetween: vi.fn(() => [...h.entries]), knownYears: vi.fn(() => [...h.known]), getMeta: vi.fn(() => null),
   getDevice: vi.fn(() => ({ sub: 's' + h.sub })), getEntry: vi.fn((id: string) => h.records.get(id)),
+  dataVersion: vi.fn(() => h.version),
   putEntry: vi.fn(), putRecord: vi.fn(), putPrefs: vi.fn(), setBoot: vi.fn(),
 }));
 const ensureYears = vi.hoisted(() => vi.fn());
@@ -231,5 +233,126 @@ describe('Dashboard charts', () => {
     await settle();
     expect(destroy).toHaveBeenCalledTimes(2);
     expect([charts.cCat, charts.cTrend]).toEqual([undefined, undefined]);
+  });
+});
+
+describe('Dashboard years and empty state', () => {
+  const EMPTY = 'Your account has no data yet';
+  const year = (y: number) => { tap('Year'); change('Year', String(y)); };
+  const asked = (y: number) => ensureYears.mock.calls.filter(([ys]) => (ys as number[]).includes(y)).length;
+  const deferred = () => {
+    let done!: (missing?: number[]) => void;
+    ensureYears.mockImplementation(() => new Promise((r) => (done = (missing = []) => r({ ok: !missing.length, missing, reason: null }))));
+    return (missing?: number[]) => done(missing);
+  };
+  const stores = () => {
+    const toasts: string[] = [];
+    const off = onToast((x) => toasts.push(x));
+    local.putEntry.mockImplementation(async (e: Entry) => { h.entries.push(e); });
+    local.putRecord.mockImplementation(async () => {});
+    return { toasts, off };
+  };
+  const load = async () => { tap('Load sample data'); await settle(); };
+  const writtenYears = () => new Set(local.putEntry.mock.calls.map(([e]) => (e as Entry).date.slice(0, 4)));
+
+  it('TC-M2-106 TC-M2-P05 an older year shows a note until it arrives, asked once per session', async () => {
+    const done = deferred();
+    h.known = [2024, 2026];
+    await open();
+    year(2024);
+    expect(text('[aria-live]')).toContain('Loading 2024…');
+    expect(asked(2024)).toBe(1);
+    h.entries = [E('2024-03-01', 'income', 123, 'c-salary')];
+    h.version++; // the merge
+    done();
+    await settle();
+    expect(text('[aria-live]')).toBe('');
+    expect(kpi('Income')).toBe('₹123');
+    await close();
+    await open();
+    expect(ensureYears).toHaveBeenCalledTimes(1);
+  });
+  it('TC-M2-107 TC-M2-N02 a year that cannot load is noted and the rest still renders', async () => {
+    ensureYears.mockResolvedValue({ ok: false, missing: [2024], reason: 'offline' });
+    h.known = [2024, 2026];
+    h.entries = data();
+    await open();
+    expect(text('[aria-live]')).toBe("Couldn't load 2024 — showing data on this device");
+    expect(kpi('Income')).toBe('₹50,000');
+  });
+  it('TC-M2-108 an open loan only in an older year counts after the background load', async () => {
+    const done = deferred();
+    h.known = [2025, 2026];
+    await open();
+    expect(ensureYears).toHaveBeenCalledWith([2025, 2026]);
+    expect(text('[aria-live]')).toContain('Loading 2025…');
+    h.entries = [{ ...loan('receivable', 700, 'Old', null), date: '2025-04-01' }];
+    h.version++;
+    done();
+    await settle();
+    expect(kpi('To receive')).toBe('₹700');
+  });
+  it('a failed background year is asked again on a filter change, not on a data change', async () => {
+    ensureYears.mockResolvedValueOnce({ ok: false, missing: [2025, 2026], reason: 'offline' });
+    h.known = [2025, 2026];
+    await open();
+    rerender();
+    await settle();
+    expect(ensureYears).toHaveBeenCalledTimes(1);
+    tap('Date range');
+    await settle();
+    expect(ensureYears).toHaveBeenCalledTimes(2);
+    change('From', '2025-12-20');
+    change('To', '2026-01-10');
+    await settle();
+    expect(ensureYears.mock.calls[1]).toEqual([[2025, 2026]]);
+    expect(text('[aria-live]')).toBe('');
+  });
+  it('TC-M2-029 no empty state while a year is only in Drive', async () => {
+    deferred();
+    h.known = [2024, 2026];
+    await open();
+    expect(text()).not.toContain(EMPTY);
+  });
+  it('TC-M2-102 TC-M2-P12 Load sample data writes records and clears the empty card', async () => {
+    const { toasts, off } = stores();
+    await open();
+    expect(text()).toContain(EMPTY);
+    await load();
+    expect(local.putRecord).toHaveBeenCalledWith('fixed', expect.objectContaining({ name: 'House rent' }));
+    expect(writtenYears()).toContain('2026');
+    expect(toasts).toEqual(['Sample data loaded']);
+    expect(text()).not.toContain(EMPTY);
+    off();
+  });
+  it('TC-M2-103 early in the year the sample reaches into the previous year', async () => {
+    const { off } = stores();
+    vi.setSystemTime(new Date(2026, 2, 10, 10));
+    await open();
+    await load();
+    expect(writtenYears()).toContain('2025');
+    off();
+  });
+  it('TC-M2-104 data that arrived meanwhile is shown and nothing is written', async () => {
+    const { toasts, off } = stores();
+    await open();
+    h.entries = data();
+    await load();
+    expect([local.putEntry.mock.calls.length, local.putRecord.mock.calls.length, toasts.length]).toEqual([0, 0, 0]);
+    expect(kpi('Income')).toBe('₹50,000');
+    off();
+  });
+  it('TC-M2-102 a failing write toasts, re-enables the button and keeps what was saved', async () => {
+    const { toasts, off } = stores();
+    local.putRecord.mockRejectedValueOnce(new Error('full'));
+    await open();
+    await load();
+    expect(toasts).toEqual(["Couldn't save. Try again."]);
+    expect(button('Load sample data').disabled).toBe(false);
+    local.putEntry.mockImplementationOnce(async (e: Entry) => { h.entries.push(e); }).mockRejectedValueOnce(new Error('full'));
+    await load();
+    expect(toasts).toHaveLength(2);
+    expect(text()).not.toContain(EMPTY);
+    off();
   });
 });
