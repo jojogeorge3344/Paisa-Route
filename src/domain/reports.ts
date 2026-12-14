@@ -238,3 +238,10 @@ export function chartSpecs(model: Model): [ChartId, string, boolean][] {
   if (model.loans.length) out.push(['pLoan', 'Loans in this period', false]);
   return out;
 }
+
+// LLD §3.8 (REP-06): always from the English title and period, so it never strips to nothing.
+export function fileName(model: Pick<Model, 'title' | 'sub'>, ext: 'pdf' | 'xlsx'): string {
+  const base = `PaisaFlow ${model.title} ${model.sub}`.replace(/[–—]/g, '-').replace(/[^A-Za-z0-9 -]+/g, ' ')
+    .replace(/\s+/g, ' ').trim().slice(0, 90).trim();
+  return `${base}.${ext}`;
+}

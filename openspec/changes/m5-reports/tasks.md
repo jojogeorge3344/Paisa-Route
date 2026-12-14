@@ -20,7 +20,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 5. File name (plan Task 5)
 
-- [ ] 5.1 Add `fileName` to `src/domain/reports.ts`. Test: `src/domain/reports.test.ts`. Covers "File names"; TC-M5-019, 020, 021; QA TC-M5-P08, N10.
+- [x] 5.1 Add `fileName` to `src/domain/reports.ts`. Test: `src/domain/reports.test.ts`. Covers "File names"; TC-M5-019, 020, 021; QA TC-M5-P08, N10.
 
 ## 6. PDF export (plan Task 6)
 

@@ -1,6 +1,6 @@
 // M5 domain (M5-LLD §3, Test-Spec TC-M5-0xx). Pure: today = 2026-12-13.
 import { describe, it, expect, afterEach } from 'vitest';
-import { REPORT_TYPES, periodFor, yearsFor, buildReport, loanStatus, highlights, chartSpecs, type Model, type Period, type ReportParams } from './reports.ts';
+import { REPORT_TYPES, periodFor, yearsFor, buildReport, loanStatus, highlights, chartSpecs, fileName, type Model, type Period, type ReportParams } from './reports.ts';
 import type { Entry, Meta } from '../store/local.ts';
 import { E, L, M, MM, R, T, W, Y, exp, lent, owed, loans4, meta, octNovDec, plan, sal, salaries, p, worked } from './reports.fixture.ts';
 
@@ -181,5 +181,24 @@ describe('titles, highlights, charts and cache', () => {
     expect(buildReport(M('2026-12'), { ...d, entries: [], sub: 's2' }, T).spent).toBe(0);
     for (let i = 0; i < 8; i++) buildReport(M('2026-12'), { ...d, version: 200000 + i }, T);
     expect(buildReport(M('2026-12'), d, T)).not.toBe(first);
+  });
+});
+
+describe('file name', () => {
+  const cat = (name: string) => run(p({ type: 'category', catId: 'c-x' }), [],
+    meta({ categories: [{ id: 'c-x', name, typeId: 't-exp', updatedAt: 1, deviceId: 'd', deleted: false }] }));
+  it('TC-M5-P08 TC-M5-019 report title and period, ranges kept readable', () => {
+    expect(fileName(run(M('2026-12'), []), 'pdf')).toBe('PaisaFlow Monthly report Dec 2026.pdf');
+    expect(fileName(run(R('2026-12-01', '2026-12-07'), []), 'pdf')).toBe('PaisaFlow Custom days report 1 Dec 2026 - 7 Dec 2026.pdf');
+  });
+  it('TC-M5-N10 TC-M5-020 special characters are removed', () => {
+    expect(fileName(run(L, []), 'xlsx')).toBe('PaisaFlow Loans dues report All time.xlsx');
+    expect(fileName(cat('Food & drinks'), 'pdf')).toBe('PaisaFlow Category report Food drinks 1 Oct 2026 - 13 Dec 2026.pdf');
+  });
+  it('TC-M5-021 at most 90 characters, never stripped to nothing', () => {
+    const long = fileName(cat('A'.repeat(120)), 'pdf');
+    expect(long.length - 4).toBeLessThanOrEqual(90);
+    expect(long).not.toMatch(/ \.pdf$/);
+    expect(fileName(cat('ഭക്ഷണം'), 'pdf')).toBe('PaisaFlow Category report 1 Oct 2026 - 13 Dec 2026.pdf');
   });
 });
