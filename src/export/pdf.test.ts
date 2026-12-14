@@ -25,7 +25,7 @@ describe('PDF export', () => {
     expect(pdfMoney(-120000, '₹')).toBe('-Rs. 1,20,000');
     expect(pdfMoney(5, '$')).toBe('$ 5');
   });
-  it('TC-M5-025 a chart is stopped and fully drawn before capture; a missing or destroyed one is skipped', () => {
+  it('TC-M5-P09 TC-M5-025 a chart is stopped and fully drawn before capture; a missing or destroyed one is skipped', () => {
     const log: string[] = [];
     expect(chartImage(fakeChart(log))).toBe(PNG);
     expect(log).toEqual(['stop', 'update:none', 'toDataURL:image/png']);

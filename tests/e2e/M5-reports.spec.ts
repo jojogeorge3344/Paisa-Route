@@ -131,11 +131,11 @@ test('TC-M5-109 a deleted category is Uncategorised', async ({ page }) => {
 
 test('TC-M5-N11 TC-M5-102 an older year that cannot be downloaded leaves a note and the local data', async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 13, 10));
-  const drive = await seed(page, { ...M6_META, profile: ONBOARDED_PROFILE }, { 2026: DEC() }, '#dashboard',
+  const drive = await seed(page, { ...M6_META, profile: ONBOARDED_PROFILE }, { 2026: DEC() }, '#reports',
     { withSeeds: true, driveFiles: { 'paisaflow-entries-2025.json': { schema: 1, year: 2025, entries: [] } } });
   const id = [...drive.files].find(([, f]) => f.name === 'paisaflow-entries-2025.json')![0];
   await page.route(new RegExp(`googleapis\\.com/drive/.*/files/${id}\\b`), (r) => r.fulfill({ status: 500, json: {} }));
-  await page.goto('/#reports');
+  await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible();
   await type(page, 'Multi-month comparison');
   await page.getByLabel('From month').fill('2025-11');
   await page.getByLabel('To month').fill('2026-01');
