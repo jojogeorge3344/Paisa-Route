@@ -147,6 +147,8 @@ const budgets = (page: Page) => page.evaluate(async (p) => (await import(/* @vit
 test('TC-M3-P08 TC-M3-101 Save plan writes b-2026-12 and queues meta for Drive', async ({ page }) => {
   await openBudget(page);
   await expect(page.getByText('Saved plan', { exact: true })).toHaveCount(0);
+  // Drive unreachable: else a boot sync still running uploads the plan and empties the outbox before it is read.
+  await page.route('https://www.googleapis.com/{drive,upload}/**', (r) => r.abort());
   await salary(page).fill('60000');
   await page.getByRole('button', { name: 'Save plan' }).click();
   await expect(page.locator('#toast')).toHaveText('Budget plan saved for December 2026');
