@@ -36,6 +36,8 @@ describe('periods', () => {
     expect(yearsFor({ allTime: true } as Period, [2023, 2026])).toEqual([2023, 2026]);
     const long = periodFor(p({ type: 'range', from: '1990-01-01', to: '2026-12-13' }), T).months; // the cap keeps the newest months
     expect([long.length, long[0], long.at(-1)]).toEqual([240, '2007-01', '2026-12']);
+    const far = periodFor(p({ type: 'range', from: '2000-01-01', to: '9999-12-31' }), T).months; // the last 4-digit year still ends
+    expect([far.length, far.at(-1)]).toEqual([240, '9999-12']);
   });
   it('TC-M5-002 the week does not move with the time zone', () => {
     process.env.TZ = 'America/Los_Angeles';

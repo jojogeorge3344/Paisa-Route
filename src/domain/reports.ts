@@ -46,14 +46,11 @@ const monthStart = (ym: string) => ym + '-01';
 const monthEnd = (ym: string) => `${ym}-${daysInMonth(ym)}`;
 const sorted = (a: string, b: string): [string, string] => (a <= b ? [a, b] : [b, a]);
 
+// The latest 240, so recent data is never cut; counted in numbers, as year 10000 sorts before 9999 as text.
 function monthsOf(from: string, to: string): string[] {
-  const out: string[] = [];
-  let y = +from.slice(0, 4), m = +from.slice(5, 7);
-  for (let ym = from.slice(0, 7); ym <= to.slice(0, 7); ym = `${y}-${pad(m)}`) {
-    out.push(ym);
-    if (++m > 12) { m = 1; y++; }
-  }
-  return out.slice(-240); // the latest 240, so recent data is never cut
+  const index = (d: string) => +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1;
+  const end = index(to), start = Math.max(index(from), end - 239);
+  return Array.from({ length: end - start + 1 }, (_, i) => `${Math.floor((start + i) / 12)}-${pad(((start + i) % 12) + 1)}`);
 }
 
 // Month, date and weekday names in one language (D-44); English needs no Intl.
