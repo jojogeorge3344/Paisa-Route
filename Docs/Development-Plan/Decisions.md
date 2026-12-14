@@ -150,6 +150,26 @@ Each module's final task appends its untranslated keys here (key · module · la
 | Couldn't reach Google. Check your connection and try again. | M1 | ml, hi, kn, ta, de |
 | Google sign-in didn't load. Check your connection and reload. | M1 | ml, hi, kn, ta, de |
 | Couldn't reach Google Drive to check for your data. Check your connection and try again. | M1 | ml, hi, kn, ta, de |
+| Date range | M2 | ml, hi, kn, ta, de |
+| {count} open | M2 | ml, hi, kn, ta, de |
+| {count} open · due {date} | M2 | ml, hi, kn, ta, de |
+| {count} open · overdue {date} | M2 | ml, hi, kn, ta, de |
+| Month by month, {year} | M2 | ml, hi, kn, ta, de |
+| Salary {salary} · fixed {fixed} · flexible {flexible} | M2 | ml, hi, kn, ta, de |
+| {cat}: over budget | M2 | ml, hi, kn, ta, de |
+| {extra} extra · {spent} / {limit} | M2 | ml, hi, kn, ta, de |
+| Top category: {cat} | M2 | ml, hi, kn, ta, de |
+| {amount} · {pct}% of spending | M2 | ml, hi, kn, ta, de |
+| Fixed costs: {pct}% of salary | M2 | ml, hi, kn, ta, de |
+| {cat}: {pct}% used | M2 | ml, hi, kn, ta, de |
+| {left} left · {perDay} a day · {days} days to go | M2 | ml, hi, kn, ta, de |
+| {left} left | M2 | ml, hi, kn, ta, de |
+| {person} owes you {amount} | M2 | ml, hi, kn, ta, de |
+| Due · {date} | M2 | ml, hi, kn, ta, de |
+| Overdue · {date} | M2 | ml, hi, kn, ta, de |
+| Income and spending over time | M2 | ml, hi, kn, ta, de |
+| Loading {year}… | M2 | ml, hi, kn, ta, de |
+| Couldn't load {year} — showing data on this device | M2 | ml, hi, kn, ta, de |
 
 ## Texts awaiting sign-off
 
