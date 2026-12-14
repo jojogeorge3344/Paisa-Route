@@ -60,7 +60,7 @@ async function freshAuth() {
 describe('signIn', () => {
   beforeEach(() => vi.unstubAllGlobals());
 
-  it('returns the user and keeps state in memory', async () => {
+  it('TC-M1-P01 returns the user and keeps state in memory', async () => {
     fakeGis([tokenReply()]);
     userinfo('1');
     const auth = await freshAuth();
@@ -73,7 +73,7 @@ describe('signIn', () => {
   it.each([
     ['TC-M1-019 / TC-M1-N01 popup_closed via error_callback', { errorType: 'popup_closed' }, 'CANCELLED'],
     ['TC-M1-019 access_denied response', { error: 'access_denied' }, 'CANCELLED'],
-    ['POPUP_BLOCKED popup_failed_to_open', { errorType: 'popup_failed_to_open' }, 'POPUP_BLOCKED'],
+    ['TC-M1-019 popup_failed_to_open → POPUP_BLOCKED', { errorType: 'popup_failed_to_open' }, 'POPUP_BLOCKED'],
   ])('%s', async (_n, reply, code) => {
     fakeGis([reply]);
     const auth = await freshAuth();

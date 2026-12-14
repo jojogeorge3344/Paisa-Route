@@ -65,8 +65,8 @@
         return go('#settings/prefs');
       }
       const sub = authState().user?.sub ?? local.getBoot().sub;
-      local.setBoot({ sub }); // before the writes: each one re-runs the route guard
       await save(r.value);
+      local.setBoot({ sub }); // only once meta exists (ADR-007)
       startSync(); // uploads the new meta without a reload
       go('#welcome/income');
     } catch {
