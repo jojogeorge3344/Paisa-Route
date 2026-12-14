@@ -1,6 +1,7 @@
 // M5 report model (M5-LLD §3). Pure (L2): data in, data out; `today` is always passed in.
 import type { Category, Entry, Meta, TypeRec } from '../store/local.ts';
-import { isLive, type Plan } from './budget.ts';
+import { budgetFor, isLive, type Plan } from './budget.ts';
+import { loanState } from './entries.ts';
 import { pad } from './fixed.ts';
 
 export type ReportType = 'monthly' | 'weekly' | 'range' | 'multi' | 'yearly' | 'category' | 'loans';
@@ -24,6 +25,17 @@ export interface Model {
   loans: Entry[]; loan: { lent: number; got: number; toGet: number; borrowed: number; repaid: number; toPay: number };
   salChanges: { ym: string; from: number; to: number }[]; budget: Plan | null;
 }
+
+// How a caller writes app strings, months and dates: English here; screen, Excel and German PDF pass their own.
+export interface Fmt { t: (s: string) => string; ym: (ym: string) => string; date: (d: string) => string; dow: (d: number) => string }
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const EN: Fmt = {
+  t: (s) => s,
+  ym: (ym) => `${MON[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`,
+  date: (d) => `${+d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`,
+  dow: (d) => DOW[d],
+};
 
 // Day arithmetic on UTC so no time zone or DST shift can move a date.
 const utc = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
@@ -76,6 +88,15 @@ function totalsBy(es: Entry[]): Record<string, number> {
   return out;
 }
 const descending = (by: Record<string, number>): [string, number][] => Object.entries(by).sort((a, b) => b[1] - a[1]);
+const weekday = (d: string) => (new Date(utc(d)).getUTCDay() + 6) % 7; // 0 = Monday
+
+// LLD §3.7: Pending / Overdue / Settled are display states of the stored open | settled.
+export function loanStatus(e: Entry, today: string, fmt: Fmt = EN): string {
+  const state = loanState(e, today);
+  if (state === 'settled') return e.settledOn ? `${fmt.t('Settled on')} ${fmt.date(e.settledOn)}` : fmt.t('Settled');
+  const label = fmt.t(state === 'overdue' ? 'Overdue' : 'Pending');
+  return e.due ? `${label} · ${fmt.t('due')} ${fmt.date(e.due)}` : label;
+}
 
 // LLD §3.4. `data.entries` are the live records of the period; the store is never read here.
 export function buildReport(params: ReportParams, data: ReportData, today: string): Model {
@@ -94,10 +115,37 @@ export function buildReport(params: ReportParams, data: ReportData, today: strin
   // Future days do not dilute the average.
   const effDays = loansType ? 1 : Math.max(1, daysFrom(period.from, period.to < today ? period.to : today));
 
+  const per: Per[] = period.months.map((ym) => {
+    const month = list.filter((e) => e.date.startsWith(ym)), out = month.filter((e) => e.kind === 'expense');
+    const inc = month.filter((e) => e.kind === 'income'), mIncome = sum(inc), mSpent = sum(out), byCat = totalsBy(out);
+    const salary = sum(inc.filter((e) => e.catId === 'c-salary'));
+    return { ym, salary, extra: mIncome - salary, income: mIncome, spent: mSpent, fixed: sum(out.filter((e) => e.fixedId)),
+      wants: wantsOf(out), saved: mIncome - mSpent, rate: rateOf(mIncome - mSpent, mIncome), byCat, top: descending(byCat)[0] ?? null, rank: null };
+  });
+  const rank = per.filter((m) => m.spent > 0).sort((a, b) => b.spent - a.spent);
+  rank.forEach((m, i) => (m.rank = i + 1));
+  const salChanges = per.flatMap((m, i) => {
+    const prev = per[i - 1]?.salary;
+    return prev && m.salary && m.salary !== prev ? [{ ym: m.ym, from: prev, to: m.salary }] : [];
+  });
+
+  const oneOff = exp.filter((e) => !e.fixedId);
+  const dow = [0, 0, 0, 0, 0, 0, 0];
+  for (const e of oneOff) dow[weekday(e.date)] += e.amount;
+
+  const loans = inScope.filter((e) => e.kind === 'receivable' || e.kind === 'payable');
+  const of = (kind: string, settled?: boolean) =>
+    sum(loans.filter((e) => e.kind === kind && (settled === undefined || (e.status === 'settled') === settled)));
+  const loan = { lent: of('receivable'), got: of('receivable', true), toGet: of('receivable', false),
+    borrowed: of('payable'), repaid: of('payable', true), toPay: of('payable', false) };
+
+  // The budget compares the whole month, so it ignores the category filter; no saved plan → no budget view.
+  const plan = type === 'monthly' ? budgetFor(data.meta, inScope, params.ym) : null;
+
   return {
     params, period, today, categories, types, list, exp, income, spent, fixedSp, wants, needs: spent - wants - fixedSp,
     saved, rate: rateOf(saved, income), avgDay: loansType ? 0 : spent / effDays, cats: descending(totalsBy(exp)),
-    per: [], rank: [], multiMonth: false, daily: !loansType && span <= 62, dow: [0, 0, 0, 0, 0, 0, 0], top5: [],
-    loans: [], loan: { lent: 0, got: 0, toGet: 0, borrowed: 0, repaid: 0, toPay: 0 }, salChanges: [], budget: null,
+    per, rank, multiMonth: per.length > 1, daily: !loansType && span <= 62, dow,
+    top5: [...oneOff].sort((a, b) => b.amount - a.amount).slice(0, 5), loans, loan, salChanges, budget: plan?.saved ? plan : null,
   };
 }

@@ -12,7 +12,7 @@ One task per plan task, same order. Steps (failing test, implement, pass, commit
 
 ## 3. Statement, ranking, loans, budget (plan Task 3)
 
-- [ ] 3.1 Add per-month statement, rank, salary changes, weekday totals, top 5, loans, `loanStatus` and budget to `src/domain/reports.ts`. Open loans are `status !== 'settled'`; budget gets the month's unfiltered entries and is shown only when `saved`. Test: `src/domain/reports.test.ts`, including a stray `pending` status and a category-filtered month with a plan. Covers "Multi-month comparison", "Loans and dues report", "Loan status text", "Report figures"; TC-M5-006, 012, 013, 014, 015, 016; QA TC-M5-P05, P06.
+- [x] 3.1 Add per-month statement, rank, salary changes, weekday totals, top 5, loans, `loanStatus` and budget to `src/domain/reports.ts`. Open loans are `status !== 'settled'`; budget gets the month's unfiltered entries and is shown only when `saved`. Test: `src/domain/reports.test.ts`, including a stray `pending` status and a category-filtered month with a plan. Covers "Multi-month comparison", "Loans and dues report", "Loan status text", "Report figures"; TC-M5-006, 012, 013, 014, 015, 016; QA TC-M5-P05, P06.
 
 ## 4. Titles, highlights, chart specs, cache (plan Task 4)
 

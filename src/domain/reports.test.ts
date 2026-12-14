@@ -1,8 +1,8 @@
 // M5 domain (M5-LLD §3, Test-Spec TC-M5-0xx). Pure: today = 2026-12-13.
 import { describe, it, expect, afterEach } from 'vitest';
-import { REPORT_TYPES, periodFor, yearsFor, buildReport, type Period, type ReportParams } from './reports.ts';
+import { REPORT_TYPES, periodFor, yearsFor, buildReport, loanStatus, type Period, type ReportParams } from './reports.ts';
 import type { Entry, Meta } from '../store/local.ts';
-import { E, M, MM, R, T, exp, meta, p, sal, worked } from './reports.fixture.ts';
+import { E, L, M, MM, R, T, W, exp, lent, loans4, meta, octNovDec, plan, sal, salaries, p, worked } from './reports.fixture.ts';
 
 // A unique version per call, so the model cache never returns another test's model.
 let v = 0;
@@ -81,5 +81,48 @@ describe('figures', () => {
     process.env.TZ = 'Europe/Berlin';
     expect(run(R('2026-03-01', '2026-05-01'), []).daily).toBe(true);
     expect(run(R('2026-03-01', '2026-05-02'), []).daily).toBe(false);
+  });
+});
+
+describe('statement, loans and budget', () => {
+  it('TC-M5-P05 TC-M5-012 months with spending rank from the highest, each with its top category', () => {
+    const m = run(MM('2026-10', '2026-12'), octNovDec());
+    expect(m.rank.map((x) => x.ym)).toEqual(['2026-11', '2026-12', '2026-10']);
+    expect(m.per.map((x) => x.top?.[0])).toEqual(['c-rent', 'c-rent', 'c-shopping']);
+    expect(m.per.map((x) => x.rank)).toEqual([3, 1, 2]);
+    expect(m.multiMonth).toBe(true);
+    expect(run(MM('2026-09', '2026-10'), octNovDec()).per[0]).toMatchObject({ rank: null, top: null, spent: 0 });
+  });
+  it('TC-M5-013 salary changes and extra income', () => {
+    const m = run(MM('2026-10', '2026-12'), salaries());
+    expect(m.salChanges).toEqual([{ ym: '2026-12', from: 50000, to: 55000 }]);
+    expect(m.per[2]).toMatchObject({ salary: 55000, extra: 5000, income: 60000, saved: 60000, rate: 100 });
+  });
+  it('TC-M5-014 weekday totals and top 5 leave out fixed expenses', () => {
+    const m = run(W('2026-12-13'), [exp(500, '2026-12-07'), exp(2000, '2026-12-12'), exp(15000, '2026-12-08', 'c-rent', { fixedId: 'f-1' })]);
+    expect(m.dow).toEqual([500, 0, 0, 0, 0, 2000, 0]);
+    const seven = [1, 2, 3, 4, 5, 6, 7].map((a) => exp(a * 10)).concat(exp(9999, '2026-12-02', 'c-rent', { fixedId: 'f-1' }));
+    expect(run(M('2026-12'), seven).top5.map((e) => e.amount)).toEqual([70, 60, 50, 40, 30]);
+  });
+  it('TC-M5-P06 TC-M5-015 all-time loan totals; a stray pending status is open', () => {
+    const m = run(L, loans4().concat(lent(700, { date: '2020-01-01', deleted: false, status: 'settled' })));
+    expect(m.loan).toEqual({ lent: 8700, got: 3700, toGet: 5000, borrowed: 5000, repaid: 1000, toPay: 4000 });
+    expect(m.loans[0].date).toBe('2020-01-01');
+    expect(m.list).toEqual([]);
+  });
+  it('TC-M5-006 other reports show only the loans of the period', () => {
+    expect(run(M('2026-11'), loans4()).loans).toEqual([]);
+    expect(run(M('2026-12', 'c-food'), loans4()).loans).toHaveLength(4);
+  });
+  it('TC-M5-016 loan status text', () => {
+    const es = [lent(1, { status: 'settled', settledOn: '2026-12-02' }), lent(1, { due: '2026-12-10' }), lent(1, { due: '2026-12-20' }), lent(1)];
+    expect(es.map((e) => loanStatus(e, T))).toEqual(['Settled on 2 Dec 2026', 'Overdue · due 10 Dec 2026', 'Pending · due 20 Dec 2026', 'Pending']);
+  });
+  it('TC-M5-017 budget only for Monthly with a saved plan, from the unfiltered month', () => {
+    const m = meta({ budgets: [plan] });
+    expect(run(M('2026-12'), worked(), m).budget).toMatchObject({ saved: true });
+    expect(run(M('2026-12', 'c-food'), worked(), m).budget?.limits['c-food']).toBeGreaterThan(0);
+    expect(run(R('2026-12-01', '2026-12-13'), worked(), m).budget).toBeNull();
+    expect(run(M('2026-12'), worked()).budget).toBeNull();
   });
 });
