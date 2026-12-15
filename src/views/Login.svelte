@@ -181,7 +181,6 @@
     body="PaisaFlow will create a folder named “Paisa Route” in your Google Drive and keep your data in it. Please don't rename, move or delete the folder or its files." />
 {/if}
 
-
 <style>
   /* Mockup login-page block. */
   .s1 { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }

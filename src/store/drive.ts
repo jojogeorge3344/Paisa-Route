@@ -45,6 +45,7 @@ async function ensureFolder(token: string): Promise<string> {
 }
 
 // Files of every matching folder (racing devices may each have made one); empty when there is none.
+// shortcut: one page per folder (Drive's default 100 files); the app writes one meta file plus one file per year, so upgrade if that ever nears 100.
 export async function list(token: string): Promise<{ id: string; name: string; modifiedTime: string }[]> {
   const out = [];
   for (const id of await folderIds(token)) {
