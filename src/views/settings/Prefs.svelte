@@ -140,7 +140,7 @@
     const want = yearsNotHere();
     if (want.length) await sync.ensureYears(want);
     if (yearsNotHere().length) return toast("Couldn't reach Google Drive to check for your data. Check your connection and try again.");
-    if (knownYears().some((y) => entriesInYear(y).length)) return; // the download brought real entries
+    if (knownYears().some((y) => entriesInYear(y).length)) return toast('You already have data in your account, so sample data was not added.'); // the download brought real entries
     const s = buildSampleData(localToday(), meta?.categories ?? []);
     try {
       await putMany({ fixed: s.fixed }, s.entries); // adds only: every id is new

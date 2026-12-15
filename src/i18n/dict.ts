@@ -598,6 +598,10 @@ const R: string[][] = [
 ["Couldn't save. Try again."],
 ["Privacy policy"],
 ["Terms of service"],
+["Sign-in is not configured in this build. Please tell the app owner."],
+["Google rejected this app's sign-in settings. Please tell the app owner."],
+["Google sign-in failed. Try again."],
+["You already have data in your account, so sample data was not added."],
 // --- M4 (M4-LLD §3.3, §5), English only (D-01)
 ["Uncategorised"],
 ["Entry added"],

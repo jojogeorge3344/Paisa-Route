@@ -26,7 +26,7 @@
   const dark = document.documentElement.dataset.theme === 'dark'; // the app remounts views on a theme or language change
   const show = (e: unknown) => {
     const { code, detail } = e as { code?: keyof typeof MESSAGES; detail?: string };
-    error = (MESSAGES[code!] ?? MESSAGES.NETWORK) + (detail ? ` (${detail})` : ''); // detail = Google's error code, only set for config/OAuth errors
+    error = t(MESSAGES[code!] ?? MESSAGES.NETWORK) + (detail ? ` (${detail})` : ''); // detail = Google's error code, only set for config/OAuth errors
   };
 
   initAuth().then(() => { ready = true; }, show);
@@ -103,7 +103,7 @@
       } catch {
         if (!local.getMeta()) { // with meta in, route anyway; missing years load later (§5)
           retry = user;
-          error = "Couldn't reach Google Drive to check for your data. Check your connection and try again.";
+          error = t("Couldn't reach Google Drive to check for your data. Check your connection and try again.");
           return;
         }
       } finally {
@@ -157,7 +157,7 @@
           <span class="gmark" aria-hidden="true">G</span><span>{t('Sign in with Google')}</span>
         </button>
       {/if}
-      <p class="err" role="alert">{error && t(error)}</p>
+      <p class="err" role="alert">{error}</p>
       {#if retry}<button class="btn pri" type="button" onclick={() => startSession(retry!).catch(show)}>{t('Try again')}</button>{/if}
       <p class="mu small">{t('Your data is saved to your account, so it comes back on any phone or computer where you sign in.')}</p>
       <p class="small"><a href="./privacy.html">{t('Privacy policy')}</a> · <a href="./terms.html">{t('Terms of service')}</a></p>
