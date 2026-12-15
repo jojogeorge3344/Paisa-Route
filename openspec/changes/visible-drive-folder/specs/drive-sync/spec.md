@@ -25,6 +25,10 @@ All PaisaFlow data files SHALL live in one folder named "Paisa Route" in the use
 - **WHEN** a device has local data and the account has no "Paisa Route" folder
 - **THEN** the folder is created and every local file (meta and all years) is uploaded
 
+#### Scenario: Data deleted on purpose elsewhere
+- **WHEN** the user ran Delete my data on device A, and device B, still holding local data, then syncs
+- **THEN** B re-uploads its data to a new folder; this is intended, so the privacy page asks users to sign out other devices first
+
 #### Scenario: Folder deleted by the user
 - **WHEN** the user deletes or trashes the folder in Drive
 - **THEN** the next sync creates a new one and uploads the local copy, with no data lost on the device

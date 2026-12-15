@@ -120,6 +120,8 @@ async function listFiles(ctx: Ctx) {
     check(ctx);
     await local.saveDevice({ fileIds: ids });
     // Empty Drive but data on this device (first sync after the move to the Paisa Route folder): upload every file once.
+    // Intentional: this also restores a folder the user trashed by mistake, but it equally brings back data deleted on purpose
+    // from another device ("Delete my data" there), so the privacy page says to sign out other devices first.
     if (!ctx.listed.length && ctx.more && local.fileSnapshot(META_FILE)) {
       for (const n of [META_FILE, ...local.knownYears().map(entriesFile)]) if (!ctx.more.includes(n)) ctx.more.push(n);
     }
