@@ -3,6 +3,7 @@
   import { initAuth, signIn, type User, type AuthErrorCode } from '../auth/google.ts';
   import { t, LANGS, getLang, setLang } from '../i18n/translate.ts';
   import { ic, setTheme } from '../ui/ui.ts';
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte';
 
   const MESSAGES: Record<Exclude<AuthErrorCode, 'WRONG_ACCOUNT'>, string> = {
     CANCELLED: 'Sign-in was cancelled.',
@@ -31,8 +32,18 @@
 
   initAuth().then(() => { ready = true; }, show);
 
-  async function onClick() {
+  // Every tap shows the notice first; Continue (a tap too) opens Google's pop-up. Offline skips it: signIn() reports OFFLINE.
+  function onTap() {
     error = '';
+    if (!navigator.onLine) return void onClick();
+    notice = true;
+  }
+  function onNotice(ok: boolean) {
+    notice = false;
+    if (ok) void onClick();
+  }
+
+  async function onClick() {
     busy = true;
     try {
       await startSession(await signIn());
@@ -71,6 +82,7 @@
   let refocus: 'theme' | 'lang' | null = null;
   let restoring = $state(false);
   let error = $state('');
+  let notice = $state(false); // survives the theme/language remount
   let retry = $state<User | null>(null);
   let pending: User | null = null; // signed in, and Drive confirmed there is no meta yet (S2)
 
@@ -153,7 +165,7 @@
       {#if restoring}
         <div class="wait" role="status"><span class="spin" aria-hidden="true"></span><span>{t('Restoring your data…')}</span></div>
       {:else if !retry}
-        <button class="gbtn" type="button" disabled={!ready || busy} onclick={onClick}>
+        <button class="gbtn" type="button" disabled={!ready || busy} onclick={onTap}>
           <span class="gmark" aria-hidden="true">G</span><span>{t('Sign in with Google')}</span>
         </button>
       {/if}
@@ -164,6 +176,10 @@
     </section>
   </div>
 </div>
+{#if notice}
+  <ConfirmDialog title="Save your data in Google Drive" confirmText="Continue" onclose={onNotice}
+    body="PaisaFlow will create a folder named “Paisa Route” in your Google Drive and keep your data in it. Please don't rename, move or delete the folder or its files." />
+{/if}
 
 <style>
   /* Mockup login-page block. */

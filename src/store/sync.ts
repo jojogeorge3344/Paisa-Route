@@ -86,7 +86,7 @@ export function chipText(s: Status, lang?: string): string {
   }
 }
 
-type Ctx = { token: string; renewed: boolean; sub: string; listed?: { id: string; name: string }[] };
+type Ctx = { token: string; renewed: boolean; sub: string; listed?: { id: string; name: string }[]; more?: string[] };
 
 // A run can outlive sign-out: it must not write into, or borrow the token of, another account.
 const sameAccount = (sub: string) => { try { return local.getDevice().sub === sub; } catch { return false; } };
@@ -119,6 +119,12 @@ async function listFiles(ctx: Ctx) {
     for (const f of [...ctx.listed].sort((a, b) => (a.id < b.id ? 1 : -1))) ids[f.name] = f.id;
     check(ctx);
     await local.saveDevice({ fileIds: ids });
+    // Empty Drive but data on this device (first sync after the move to the Paisa Route folder): upload every file once.
+    // Intentional: this also restores a folder the user trashed by mistake, but it equally brings back data deleted on purpose
+    // from another device ("Delete my data" there), so the privacy page says to sign out other devices first.
+    if (!ctx.listed.length && ctx.more && local.fileSnapshot(META_FILE)) {
+      for (const n of [META_FILE, ...local.knownYears().map(entriesFile)]) if (!ctx.more.includes(n)) ctx.more.push(n);
+    }
   }
   return ctx.listed;
 }
@@ -228,20 +234,21 @@ async function runOnce(files: string[], interactive: boolean, mine: number) {
   if (!token) return detached() ? undefined : setState('token', { pending: (await local.outboxFiles()).length });
   if (detached()) return;
   setState('saving');
-  const ctx: Ctx = { token, renewed: false, sub };
+  const todo = [...files];
+  const ctx: Ctx = { token, renewed: false, sub, more: todo };
   try {
-    for (const f of files) {
+    for (let i = 0; i < todo.length; i++) { // listFiles may append the files a new folder still lacks
       if (mine !== generation) return;
-      await syncOne(f, ctx);
+      await syncOne(todo[i], ctx);
     }
     if (detached()) return;
     clearTimeout(retryTimer);
     const left = await local.outboxFiles();
-    for (const o of left) if (files.includes(o.file)) again.add(o.file); // edited during the run (TC-M7-027)
+    for (const o of left) if (todo.includes(o.file)) again.add(o.file); // edited during the run (TC-M7-027)
     setState('saved', { lastOk: Date.now(), attempt: 0, pending: left.length });
   } catch (e) {
     if (detached()) return;
-    if (fail(e)) backoff(files);
+    if (fail(e)) backoff(todo);
     setState(st.state, { pending: (await local.outboxFiles()).length });
   }
 }
@@ -357,7 +364,7 @@ export async function ensureYears(years: number[]): Promise<{ ok: boolean; missi
   return { ok: !missing.length, missing, reason: missing.length ? st.state : null };
 }
 
-// M6 Delete my data: every file in appDataFolder (other devices' too); 404 counts as removed. Caller stops sync first.
+// M6 Delete my data: every file in the Paisa Route folder (other devices' too), then the folder; 404 counts as removed. Caller stops sync first.
 export async function removeAll(opts: { interactive?: boolean } = {}): Promise<void> {
   if (!navigator.onLine) throw new DriveError(0, 'network');
   const sub = local.getDevice().sub;
@@ -367,6 +374,7 @@ export async function removeAll(opts: { interactive?: boolean } = {}): Promise<v
   for (const f of await call(ctx, (tok) => drive.list(tok))) {
     await call(ctx, (tok) => drive.remove(tok, f.id)).catch((e) => { if (!(e instanceof DriveError && e.status === 404)) throw e; });
   }
+  await call(ctx, (tok) => drive.removeFolders(tok)); // the folder too; this also removes anything the user put in it
   check(ctx);
   await local.saveDevice({ fileIds: {} });
 }

@@ -13,7 +13,7 @@
 | `src/domain/onboarding.ts` | `onboardingStep(meta)` (rule called by M7 `main.ts` `guard(route, meta)`), `newMeta(user, details, prefs, seeds, now, deviceId)`, `currentYm(now)` |
 | `src/views/Login.svelte` | `renderLogin(root)`, `startSession(user)` |
 | `src/views/Onboarding.svelte` | `renderDetails(root, { edit })`, `renderIncome(root)` |
-| `src/config.ts` (M7, values used) | `GOOGLE_CLIENT_ID`, `SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata"`, `DRIVE_SCOPE` (M7-LLD §2), `META_FILE = "paisaflow-meta.json"` |
+| `src/config.ts` (M7, values used) | `GOOGLE_CLIENT_ID`, `SCOPES = "openid email profile https://www.googleapis.com/auth/drive.file"`, `DRIVE_SCOPE` (M7-LLD §2), `META_FILE = "paisaflow-meta.json"` |
 
 ## 2. Data shapes
 

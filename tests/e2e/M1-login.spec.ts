@@ -29,6 +29,7 @@ for (const [id, gis, message] of [
     const drive = await fakeGoogle(page, { gis });
     await page.goto('/');
     await button(page).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('alert')).toHaveText(message);
     await expect(page).toHaveURL(/#login$/);
     await expect(button(page)).toBeEnabled();
@@ -89,7 +90,7 @@ const onboarded = (prefs: object = {}) => ({ 'paisaflow-meta.json': { schema: 1,
   profile: { ...ONBOARDED_PROFILE, sub: '1098', email: 'old@example.com' },
   prefs: { lang: 'en', theme: 'light', currency: '₹', miniSidebar: false, updatedAt: 5, deviceId: 'd-x', ...prefs } } });
 const dashboard = (page: Page) => page.getByRole('heading', { name: 'Dashboard' });
-const signIn = async (page: Page) => { await page.goto('/'); await button(page).click(); };
+const signIn = async (page: Page) => { await page.goto('/'); await button(page).click(); await page.getByRole('button', { name: 'Continue' }).click(); };
 // Holds (or fails) every Drive call until release() is called.
 async function holdDrive(page: Page) {
   let release!: () => void;
@@ -185,6 +186,7 @@ test('TC-M1-116 Drive prefs.lang de overrides boot ml', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ml');
   await page.locator('.gbtn').click();
+  await page.locator('.modal .btn.pri').click(); // the notice's Continue (the page is in Malayalam)
   await expect(page).toHaveURL(/#dashboard$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   expect((await boot(page)).lang).toBe('de');
@@ -224,12 +226,31 @@ test('TC-M1-112 a second account sees none of the first account\'s data', async 
   const before = (await dump(page))['paisaflow-1098/meta'];
 
   await fakeUserinfo(page, { sub: '2', email: 'b@example.com', name: 'Bee' });
-  await fakeDrive(page).install(); // B's appDataFolder is empty (the last route wins)
+  await fakeDrive(page).install(); // B's Paisa Route folder is empty (the last route wins)
   await button(page).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page).toHaveURL(/#welcome$/);
   await expect(page.getByText('b@example.com')).toBeVisible();
   await expect(page.getByText('Tester One')).toHaveCount(0);
   const after = await dump(page);
   expect(after['paisaflow-2/meta']).toEqual([]);
   expect(after['paisaflow-1098/meta']).toEqual(before);
+});
+
+
+test('notice: Cancel returns to S1 with no pop-up, and the next tap shows it again', async ({ page }) => {
+  await fakeGoogle(page);
+  await page.goto('/');
+  await button(page).click();
+  const notice = page.getByRole('dialog');
+  await expect(notice).toContainText('Paisa Route');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(notice).toHaveCount(0);
+  expect(await tokenRequests(page)).toBe(0);
+  await expect(page).toHaveURL(/#login$/);
+  await button(page).click();
+  await expect(notice).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(notice).toHaveCount(0);
+  expect(await tokenRequests(page)).toBe(0);
 });

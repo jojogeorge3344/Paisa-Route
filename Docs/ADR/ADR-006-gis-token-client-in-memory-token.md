@@ -10,14 +10,14 @@
 ## Context
 
 - The BRD/FRD sign in through Supabase `signInWithOAuth`. ADR-001 removes the server, so there is no back end that could hold a client secret or a refresh token.
-- The app needs two things from Google: who the user is (`sub`, email, name, photo) and a short-lived token for Drive `appDataFolder` (DP §4.1).
+- The app needs two things from Google: who the user is (`sub`, email, name, photo) and a short-lived token for the Drive "Paisa Route" folder (DP §4.1).
 - Sign-in must use Google's own account chooser; PaisaFlow never sees a password (AUTH-02).
 - The user must stay "signed in" until they sign out (AUTH-05), and the app must open straight into the module without a network round trip (AUTH-04, DP §7.2).
 - An access token lives about 1 hour. Browsers block pop-ups that are not opened from a user gesture.
 
 ## Decision
 
-1. Use the **GIS OAuth 2.0 token client**: `google.accounts.oauth2.initTokenClient({ client_id, scope: "openid email profile https://www.googleapis.com/auth/drive.appdata", prompt: "select_account", callback, error_callback })`, then `requestAccessToken()` from the "Sign in with Google" tap.
+1. Use the **GIS OAuth 2.0 token client**: `google.accounts.oauth2.initTokenClient({ client_id, scope: "openid email profile https://www.googleapis.com/auth/drive.file", prompt: "select_account", callback, error_callback })`, then `requestAccessToken()` from the "Sign in with Google" tap.
 2. After the token arrives, check that the Drive scope was granted (`google.accounts.oauth2.hasGrantedAllScopes`), then call `https://www.googleapis.com/oauth2/v3/userinfo` to get `sub`, `email`, `name`, `picture`.
 3. The access token and its expiry are kept **in a module variable only**: never in localStorage, IndexedDB, cookies or logs (DP §13.2).
 4. **"Signed in on this device"** means the boot pointer `localStorage['paisaflow-boot']` has a `sub` (ADR-007), not that a token exists. The app opens and works with no token.

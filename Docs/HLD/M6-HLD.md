@@ -17,7 +17,7 @@ flowchart LR
   DB --> L
   DB --> SY["store/sync.ts (M7)"]
   DB --> A["auth/google.ts (M1)"]
-  SY --> DRV[("Drive appDataFolder")]
+  SY --> DRV[("Drive "Paisa Route" folder")]
   L --> IDB[("IndexedDB paisaflow-sub")]
   V --> M1["M1 S2 form<br/>edit mode"]
   V --> M3["M3 budgetFor, fixedFor"]

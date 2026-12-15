@@ -19,6 +19,7 @@ test('sign in shows the account, sign out returns to login', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Welcome to PaisaFlow' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('tester@example.com')).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out' }).click();

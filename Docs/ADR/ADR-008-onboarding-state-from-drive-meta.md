@@ -16,7 +16,7 @@
 
 ## Decision
 
-1. **New user** = after a successful Drive file list, no `paisaflow-meta.json` exists in `appDataFolder` (and no local `meta`).
+1. **New user** = after a successful Drive file list, no `paisaflow-meta.json` exists in the "Paisa Route" folder (and no local `meta`).
 2. **S2 Continue** creates the meta file locally (profile with name, job, phone; seed types and categories; prefs from the device; no `monthlyIncome`, no `onboardedAt`) and queues it for upload.
 3. **S3 "Show my budget plan"** saves this month's budget `b-YYYY-MM` (M3 `createInitialBudget`) and then sets `profile.monthlyIncome` and `profile.onboardedAt`.
 4. The step is a pure function of `meta`:

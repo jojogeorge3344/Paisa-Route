@@ -15,6 +15,7 @@ async function openS2(page: Page) {
   const drive = await fakeGoogle(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Tell us about you' })).toBeVisible();
   return drive;
 }
@@ -111,6 +112,7 @@ test('TC-M1-111 "Not you? Sign out" on S2 → S1; signing in again checks Drive 
   expect((await boot(page)).sub).toBeNull();
   drive.calls.length = 0;
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Tell us about you' })).toBeVisible();
   expect(drive.calls.some((c) => c.method === 'GET')).toBe(true);
 });

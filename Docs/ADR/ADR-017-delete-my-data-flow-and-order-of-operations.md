@@ -9,7 +9,7 @@
 
 ## Context
 
-- DP §13.3 lists the steps: confirm by typing **DELETE**, list and `DELETE` every PaisaFlow file in `appDataFolder`, delete the IndexedDB database `paisaflow-<sub>`, revoke the token, show "Your data was deleted" and return to Login. Play Console requires this in-app path (DP §12.2).
+- DP §13.3 lists the steps: confirm by typing **DELETE**, list and `DELETE` every PaisaFlow file in the "Paisa Route" folder, then the folder itself, delete the IndexedDB database `paisaflow-<sub>`, revoke the token, show "Your data was deleted" and return to Login. Play Console requires this in-app path (DP §12.2).
 - The FRD and mockup version only removed entries, fixed expenses and budgets while the user stayed signed in. The DP replaces it.
 - The data exists in two places. Deleting the wrong one first can fail in a way the user cannot see:
   - If IndexedDB is wiped first and the Drive delete then fails (offline, expired token), the next sign-in finds `paisaflow-meta.json` and quietly restores everything (DP §4.4).
@@ -25,7 +25,7 @@ Run the steps in this order, and stop at the first failure that would leave data
 | 1 | Dialog: the user types exactly `DELETE` (trimmed, case-sensitive, not translated). Only then is Confirm enabled. | Cancel closes the dialog with nothing changed. |
 | 2 | `auth.ensureToken({ interactive: true })`, started synchronously in the Confirm tap handler before any `await`, so Google's popup still counts as a user gesture (DP §4.3). | Stop. Show "Could not delete your Google Drive copy. Check your connection and try again." Nothing deleted. |
 | 3 | `sync.stop()`: cancel timers (debounce, 5-minute pull, retry back-off) and wait for any upload in progress. | — |
-| 4 | `sync.removeAll()` (M7): list **all** files in `appDataFolder` (not only known ids, so files from other devices are included) and `DELETE` each. A 404 counts as deleted. | Stop with the same message. Restart sync (`sync.start()`). Local data is kept, so the user can retry. |
+| 4 | `sync.removeAll()` (M7): list **all** files in the "Paisa Route" folder (not only known ids, so files from other devices are included) and `DELETE` each. A 404 counts as deleted. | Stop with the same message. Restart sync (`sync.start()`). Local data is kept, so the user can retry. |
 | 5 | `local.destroy(sub)` (M7): close open connections, then `indexedDB.deleteDatabase('paisaflow-<sub>')`. If `onblocked` fires, wait up to 3 s, then continue (the delete finishes when the other tab closes). | Keep sync stopped for this session and offer **Try again** (repeats step 5 only). Drive is already empty, but the local copy still exists: if the app is reopened before the retry succeeds, sync would upload it again. |
 | 6 | `auth.revoke(token)` last. | Ignored, because the token expires within an hour anyway. |
 | 7 | `local.clearBootSub()` (boot `lang`/`theme` kept), clear in-memory state, toast **"Your data was deleted"**, route to S1 Login. | — |

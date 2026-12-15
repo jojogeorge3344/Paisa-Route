@@ -20,7 +20,7 @@
 - Records are `{ id, updatedAt: number, deviceId: string, deleted: boolean }`. Delete with a tombstone, never remove the row.
 - Device id is `d-` + `crypto.randomUUID().slice(0, 8)`. `SEED_IDS`, `b-*` and `e-fix-*` are never purged.
 - Constants come only from `config.ts`: `DEBOUNCE_MS` 3000, `PULL_MS` 300000, `BACKOFF_MS` [5000, 30000, 120000, 600000] (holds at the last value), `TOMBSTONE_TTL_MS` 90 days, `SCHEMA` 1.
-- The token lives only in memory. `paisaflow-boot` holds `{ sub, lang, theme }` and nothing else. Scope is `openid email profile https://www.googleapis.com/auth/drive.appdata`.
+- The token lives only in memory. `paisaflow-boot` holds `{ sub, lang, theme }` and nothing else. Scope is `openid email profile https://www.googleapis.com/auth/drive.file`.
 - The CSP meta in `index.html` already matches LLD §9.2, minus `frame-ancestors` (ADR-021); do not loosen it. Paths stay relative (`base: './'`).
 - Tests:
   - Vitest files sit beside the code as `src/**/<file>.test.ts`, with today fixed at 2026-12-13.
@@ -184,8 +184,8 @@ it('clearOutbox keeps the row when seq moved on', ...);
 **Interfaces:** Produces `class DriveError extends Error { status: number; reason: string }`, `list(token): Promise<{ id: string; name: string; modifiedTime: string }[]>`, `download(token, id): Promise<unknown>`, `create(token, name, json): Promise<{ id: string }>`, `update(token, id, json): Promise<void>`, `remove(token, id): Promise<void>`. The test helper provides `fakeDrive(): { files, calls, fail(match: RegExp, status: number, reason?: string, times?: number), fetch }` and `makeDevice(sub?)`, which gives a fresh `IDBFactory` plus `vi.resetModules()` and returns `{ local, sync }`.
 - [ ] **Step 1: Write the failing test**
 ```ts
-it('list GETs …/drive/v3/files?spaces=appDataFolder&fields=files(id,name,modifiedTime) with "Bearer tok"', ...);
-it('TC-M7-104 create POSTs multipart with parents ["appDataFolder"]', ...);
+it('list GETs …/drive/v3/files?q=<parents query>&fields=files(id,name,modifiedTime) with "Bearer tok"', ...);
+it('TC-M7-104 create POSTs multipart with parents [folder id]', ...);
 it('403 → DriveError(403, "storageQuotaExceeded")', ...);  it('fetch TypeError → DriveError(0, "network")', ...);
 it('Review Focus 1: invalid JSON → DriveError(500)', ...);
 ```

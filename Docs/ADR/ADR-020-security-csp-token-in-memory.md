@@ -16,7 +16,7 @@
 
 ## Decision
 
-1. Scope only `openid email profile drive.appdata`.
+1. Scope only `openid email profile drive.file`.
 2. The access token lives in memory inside `auth/google.ts`; never in localStorage, IndexedDB, cookies, logs or the repo. Only `sub`, language and theme are kept in `localStorage['paisaflow-boot']`.
 3. No client secret or write-capable key exists; the OAuth client id is public.
 4. Libraries are bundled at pinned versions: the mockup's, except jsPDF and AutoTable (ADR-025) (Chart.js 4.4.1, jsPDF 4.2.1, jspdf-autotable 5.0.9, ExcelJS 4.4.0) and fonts in `fonts/`; no CDN.

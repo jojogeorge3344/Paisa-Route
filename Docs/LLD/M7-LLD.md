@@ -24,7 +24,7 @@
 
 ```js
 // config.ts
-export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';   // M1 hasGrantedAllScopes check
+export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';   // M1 hasGrantedAllScopes check
 export const SCOPES = 'openid email profile ' + DRIVE_SCOPE;
 export const META_FILE = 'paisaflow-meta.json';
 export const entriesFile = y => `paisaflow-entries-${y}.json`;
@@ -180,9 +180,9 @@ All calls: `fetch(url, { headers: { Authorization: 'Bearer ' + token } })`. Non-
 
 | Function | Call |
 |---|---|
-| `list(token)` | `GET https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,name,modifiedTime)` → `[{id, name, modifiedTime}]` |
+| `list(token)` | `GET https://www.googleapis.com/drive/v3/files?q='<folderId>' in parents and trashed=false&fields=files(id,name,modifiedTime)` for every "Paisa Route" folder (found by name, oldest first; nothing created by a read) → `[{id, name, modifiedTime}]` |
 | `download(token, id)` | `GET https://www.googleapis.com/drive/v3/files/{id}?alt=media` → parsed JSON |
-| `create(token, name, json)` | `POST https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`, `multipart/related` body: part 1 `{ "name": name, "parents": ["appDataFolder"] }`, part 2 `application/json` content → `{id}` |
+| `create(token, name, json)` | `POST https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`, `multipart/related` body: part 1 `{ "name": name, "parents": [<oldest Paisa Route folder id; the folder is created just before the first upload>] }`, part 2 `application/json` content → `{id}` |
 | `update(token, id, json)` | `PATCH https://www.googleapis.com/upload/drive/v3/files/{id}?uploadType=media`, `Content-Type: application/json` |
 | `remove(token, id)` | `DELETE https://www.googleapis.com/drive/v3/files/{id}` |
 
@@ -273,7 +273,7 @@ Back-off: `attempt` 0..n → delay `BACKOFF_MS[min(attempt, 3)]`; reset `attempt
 | `setInterval(PULL_MS)` while visible | Pull as `start()`; sets `lastPull` |
 | `ensureYears(years)` (M5) | For each `y`: if `lastSync[entriesFile(y)]` exists → cached, no request; if `y` is not in `knownYears()` → skip (no file); else add `entriesFile(y)` to one `run(...)`. Resolves `{ ok, missing: [known years that could not be loaded], reason }` (unknown years have no file, so they are not missing) (`reason` = state, e.g. `offline`, `token`) |
 | `now({interactive})` (chip tap, Back up now) | Reset back-off, run meta + current year + outbox with `interactive` |
-| `removeAll({interactive})` (M6 Delete my data) | `drive.list()` (all files in `appDataFolder`, not only cached ids, so other devices' files are included) and `drive.remove` each; 404 counts as removed; clears `device.fileIds`. Caller calls `stop()` first. Throws `DriveError` on any other failure. |
+| `removeAll({interactive})` (M6 Delete my data) | `drive.list()` (all files in the "Paisa Route" folder, not only cached ids, so other devices' files are included) and `drive.remove` each; 404 counts as removed; clears `device.fileIds`. Caller calls `stop()` first. Throws `DriveError` on any other failure. |
 
 `run(files)` is single-flight: if a run is active, the files are added to a pending set and run again when it ends (mockup `flushing` / `again`). Files run one at a time (FRD §10.3 "sent one at a time"). The token is requested once per run.
 

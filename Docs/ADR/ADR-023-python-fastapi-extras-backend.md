@@ -10,7 +10,7 @@
 
 ## Context
 
-The owner wants a Python backend. The local-first design (ADR-001, ADR-002, ADR-018) stays: user finance data lives in IndexedDB and the user's own Drive `appDataFolder`.
+The owner wants a Python backend. The local-first design (ADR-001, ADR-002, ADR-018) stays: user finance data lives in IndexedDB and the user's own Drive "Paisa Route" folder.
 
 ## Decision
 

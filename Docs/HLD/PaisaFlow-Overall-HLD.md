@@ -64,7 +64,7 @@ flowchart LR
   subgraph Google["Google (user's own account)"]
     GIS["Google Identity Services<br/>token client"]
     UINFO["userinfo endpoint"]
-    DRV[("Drive appDataFolder<br/>JSON files")]
+    DRV[("Drive "Paisa Route" folder<br/>JSON files")]
   end
   HOST["Static hosting<br/>Vercel / Netlify"]
   HOST -- "HTML, JS, CSS" --> UI
@@ -114,7 +114,7 @@ flowchart TD
 
 ## 4. Data design
 
-### 4.1 Drive files (`appDataFolder`, DP §5.1)
+### 4.1 Drive files ("Paisa Route" folder, DP §5.1)
 
 | File | Contents | Change rate |
 |---|---|---|
@@ -193,7 +193,7 @@ Merge is record-level last-write-wins with `deviceId` tie-break and tombstones (
 
 | Concern | Design | Source |
 |---|---|---|
-| Security | Scope `drive.appdata` only; token in memory only; no client secret; CSP limits script, connect and frame sources; all user text HTML-escaped | DP §13.2, NFR-04, ADR-020 |
+| Security | Scope `drive.file` only; token in memory only; no client secret; CSP limits script, connect and frame sources; all user text HTML-escaped | DP §13.2, NFR-04, ADR-020 |
 | Privacy | All data only on device + user's own Drive; developer sees nothing | DP §13.1, NFR-05 |
 | Performance | First screen ≤ 3 s on 4G; filter/chart ≤ 300 ms for 12 months; PDF ≤ 5 s; year files keep data small | NFR-01, DP §5.6 |
 | Responsive | 360–1920 px; drawer < 900 px; touch ≥ 44 px; inputs 16 px | NFR-02, DP §9.4 |
@@ -254,7 +254,7 @@ flowchart LR
 
 | ADR | Title |
 |---|---|
-| ADR-001 | Store user data in Google Drive appDataFolder instead of Supabase |
+| ADR-001 | Store user data in Google Drive "Paisa Route" folder instead of Supabase |
 | ADR-002 | Local-first: IndexedDB is the source of truth on the device |
 | ADR-003 | Vanilla JavaScript SPA (optional Vite build) reusing the mockup UI. Superseded by ADR-024 |
 | ADR-004 | Static hosting on Vercel or Netlify from a private GitHub repo |
@@ -269,4 +269,4 @@ flowchart LR
 | OP-3 | The mockup contains email/password screens (sign-in, create account, forgot password, demo password) that contradict Google-only sign-in (AUTH-01, AUTH-02). See M1. | Design/mockup |
 | OP-4 | Keep "Load sample data" in production? Suggested: only on the empty state. | DP Q1 |
 | OP-5 | Custom domain or `username.github.io` (needed at domain root for assetlinks). | DP Q2 |
-| OP-6 | `drive.appdata` may need Google OAuth verification before public launch. | DP R1 |
+| OP-6 | `drive.file` may need Google OAuth verification before public launch. | DP R1 |

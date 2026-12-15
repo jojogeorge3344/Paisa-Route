@@ -14,7 +14,7 @@
 
 - Access token and expiry in `auth/google.ts` module variables only — never `localStorage`, cookies, IndexedDB, logs (ADR-006, DP §13.2).
 - No refresh token, no client secret; no `revoke` on sign-out (ADR-006 §8).
-- Scope exactly `openid email profile https://www.googleapis.com/auth/drive.appdata` (`SCOPES` from `config.ts`); Drive check via `hasGrantedAllScopes(resp, DRIVE_SCOPE)`.
+- Scope exactly `openid email profile https://www.googleapis.com/auth/drive.file` (`SCOPES` from `config.ts`); Drive check via `hasGrantedAllScopes(resp, DRIVE_SCOPE)`.
 - Cached token reused only if `expiresAt − now ≥ 60 000` ms; silent renewal uses `prompt: ""` + `login_hint: user.email`.
 - Boot `sub` written only once local meta exists (after restore found, or S2 Continue) (ADR-007 §4).
 - Layer rules L1–L6 (Overall LLD §3): views never call `store/drive.ts` or `fetch`; `domain/*` pure; every write through `store/local.ts`.

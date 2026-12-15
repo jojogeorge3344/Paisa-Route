@@ -3,7 +3,7 @@
 // Empty = not configured: sign-in refuses with CONFIG_MISSING instead of opening a pop-up that cannot work.
 export const GOOGLE_CLIENT_ID: string = String(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
 
-export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 export const SCOPES = `openid email profile ${DRIVE_SCOPE}`;
 
 // Drive files, schema and sync timing (M7-LLD §2). Use these; never hard-code them elsewhere.
