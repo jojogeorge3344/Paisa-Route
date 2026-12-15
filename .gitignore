@@ -10,3 +10,5 @@ dist/
 
 # Agent run reports (paisaflow-lead / paisaflow-module)
 .paisaflow/
+.env.local
+.env.*.local

@@ -154,7 +154,7 @@ test.describe('PWA files and CSP', () => {
     const body = await res.text();
     expect(body).toContain("'paisaflow-__APP_VERSION__'"); // stamped with the build time by vite.config.ts
     expect(body).toContain('url.origin !== location.origin'); // cross-origin (Google) never cached
-    expect(body).toContain("!url.pathname.endsWith('/privacy.html')"); // not replaced by the app shell
+    expect(body).toContain('(privacy|terms)'); // not replaced by the app shell
   });
 
   test('TC-M7-N11 CSP meta: script-src only self + https://accounts.google.com/gsi/client; object-src none', async ({ page }) => {

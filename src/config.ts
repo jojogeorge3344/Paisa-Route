@@ -1,6 +1,7 @@
-// Public by design (Design Plan §11): there is no client secret anywhere in this app.
-// Replace with the Web client ID from Google Cloud › Credentials (see Docs/Setup/Phase-1-Setup.md).
-export const GOOGLE_CLIENT_ID = 'REPLACE_WITH_CLIENT_ID.apps.googleusercontent.com';
+// One Web client ID for all users. Public by design (Design Plan §11): there is no client secret anywhere in this app.
+// Supplied at build time as VITE_GOOGLE_CLIENT_ID (.env.local in dev, repo variable GOOGLE_CLIENT_ID in CI); see Docs/Setup/Google-Auth.md.
+// Empty = not configured: sign-in refuses with CONFIG_MISSING instead of opening a pop-up that cannot work.
+export const GOOGLE_CLIENT_ID: string = String(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
 
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 export const SCOPES = `openid email profile ${DRIVE_SCOPE}`;

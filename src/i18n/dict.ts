@@ -597,6 +597,7 @@ const R: string[][] = [
 // --- M3 (M3-LLD §5, D-30), English only (D-01)
 ["Couldn't save. Try again."],
 ["Privacy policy"],
+["Terms of service"],
 // --- M4 (M4-LLD §3.3, §5), English only (D-01)
 ["Uncategorised"],
 ["Entry added"],

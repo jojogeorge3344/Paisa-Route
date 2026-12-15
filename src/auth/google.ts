@@ -5,13 +5,18 @@ import type { TokenResponse } from './gis.d.ts';
 import * as local from '../store/local.ts';
 import * as sync from '../store/sync.ts';
 
-export type AuthErrorCode = 'CANCELLED' | 'POPUP_BLOCKED' | 'OFFLINE' | 'NO_DRIVE_SCOPE' | 'NETWORK' | 'GIS_LOAD' | 'WRONG_ACCOUNT';
+export type AuthErrorCode = 'CANCELLED' | 'POPUP_BLOCKED' | 'OFFLINE' | 'NO_DRIVE_SCOPE' | 'NETWORK' | 'GIS_LOAD' | 'WRONG_ACCOUNT' | 'CONFIG_MISSING' | 'CONFIG_INVALID' | 'OAUTH_ERROR';
 export type AuthStateName = 'signedOut' | 'ready' | 'needsTap';
 type AuthSnapshot = { user: User | null; state: AuthStateName; error?: 'WRONG_ACCOUNT' };
 export interface User { sub: string; email: string; name: string; picture?: string }
 
 const USERINFO = 'https://www.googleapis.com/oauth2/v3/userinfo';
-const GIS_ERRORS: Record<string, AuthErrorCode> = { popup_closed: 'CANCELLED', access_denied: 'CANCELLED', popup_failed_to_open: 'POPUP_BLOCKED' };
+// Only a user action is "cancelled"; a bad client or origin must never look like one.
+const GIS_ERRORS: Record<string, AuthErrorCode> = {
+  popup_closed: 'CANCELLED', access_denied: 'CANCELLED', popup_failed_to_open: 'POPUP_BLOCKED',
+  invalid_client: 'CONFIG_INVALID', unauthorized_client: 'CONFIG_INVALID', invalid_request: 'CONFIG_INVALID',
+  redirect_uri_mismatch: 'CONFIG_INVALID', origin_mismatch: 'CONFIG_INVALID',
+};
 
 let pending: ((resp: TokenResponse | null) => void) | null = null;
 let generation = 0; // bumped when a newer request (or sign-out) supersedes the one in flight
@@ -24,7 +29,7 @@ let state: AuthStateName = 'signedOut';
 let error: 'WRONG_ACCOUNT' | undefined;
 const listeners = new Set<(s: AuthSnapshot) => void>();
 
-const fail = (code: AuthErrorCode) => Object.assign(new Error(code), { code });
+const fail = (code: AuthErrorCode, detail?: string) => Object.assign(new Error(code), { code, detail });
 
 const snapshot = (): AuthSnapshot => ({ user, state, ...(error ? { error } : {}) });
 
@@ -99,16 +104,21 @@ function setToken(resp: TokenResponse) {
 
 // Call only from the button's click handler, so the pop-up is allowed.
 export async function signIn(): Promise<User> {
+  if (!GOOGLE_CLIENT_ID) throw fail('CONFIG_MISSING');
   if (!navigator.onLine) throw fail('OFFLINE');
   supersede();
   const gen = (signInGeneration = generation);
   try {
     const resp = await request({ prompt: 'select_account' });
     if (!resp) throw fail('CANCELLED');
-    if (resp.error) throw fail(GIS_ERRORS[resp.error] || 'CANCELLED');
+    if (resp.error) {
+      const code = GIS_ERRORS[resp.error] || 'OAUTH_ERROR';
+      throw fail(code, code === 'CANCELLED' || code === 'POPUP_BLOCKED' ? undefined : resp.error); // Google's error code carries no token
+    }
     if (!hasDrive(resp)) throw fail('NO_DRIVE_SCOPE');
     const info = await userinfo(resp.access_token!).catch(() => { throw fail('NETWORK'); });
     if (gen !== generation) throw fail('CANCELLED');
+    if (!info.sub) throw fail('OAUTH_ERROR', 'no_sub'); // the account key is the verified sub, never the email
     setToken(resp);
     user = { sub: info.sub, email: info.email, name: info.name, picture: info.picture };
     setState('ready');

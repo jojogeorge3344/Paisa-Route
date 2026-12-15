@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (url.origin !== location.origin || req.method !== 'GET') return; // Google APIs, GIS, tokens: network only, never cached
-  if (req.mode === 'navigate' && !url.pathname.endsWith('/privacy.html')) {
+  if (req.mode === 'navigate' && !/\/(privacy|terms)\.html$/.test(url.pathname)) {
     e.respondWith(caches.match('./index.html').then((hit) => hit || fetch(req)));
     return;
   }

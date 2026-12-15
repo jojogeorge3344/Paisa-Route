@@ -81,6 +81,50 @@ describe('signIn', () => {
     expect(auth.authState().state).toBe('signedOut');
   });
 
+  it.each([
+    ['invalid Client ID is not "cancelled"', { error: 'invalid_client' }, 'CONFIG_INVALID', 'invalid_client'],
+    ['origin mismatch is not "cancelled"', { error: 'origin_mismatch' }, 'CONFIG_INVALID', 'origin_mismatch'],
+    ['an unknown OAuth error is not "cancelled"', { error: 'server_error' }, 'OAUTH_ERROR', 'server_error'],
+    ['an unknown GIS error type is not "cancelled"', { errorType: 'unknown' }, 'OAUTH_ERROR', 'unknown'],
+  ])('Google auth: %s', async (_n, reply, code, detail) => {
+    fakeGis([reply]);
+    const auth = await freshAuth();
+    await expect(auth.signIn()).rejects.toMatchObject({ code, detail });
+    expect(auth.authState().state).toBe('signedOut');
+  });
+
+  it('Google auth: missing Client ID → CONFIG_MISSING, no pop-up', async () => {
+    const { calls } = fakeGis([tokenReply()]);
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
+    const auth = await freshAuth();
+    await expect(auth.signIn()).rejects.toMatchObject({ code: 'CONFIG_MISSING' });
+    expect(calls).toHaveLength(0);
+    vi.unstubAllEnvs();
+  });
+
+  it('Google auth: userinfo without a sub is rejected, no session', async () => {
+    fakeGis([tokenReply()]);
+    userinfo('');
+    const auth = await freshAuth();
+    await expect(auth.signIn()).rejects.toMatchObject({ code: 'OAUTH_ERROR' });
+    expect(auth.authState().user).toBeNull();
+  });
+
+  it('Google auth: account switch A → sign out → B gives B only, with B\'s own token', async () => {
+    const { calls } = fakeGis([tokenReply('tokA'), tokenReply('tokB')]);
+    const fetchFn = userinfo('subA', 'subB');
+    const auth = await freshAuth();
+    expect((await auth.signIn()).sub).toBe('subA');
+    expect(await auth.ensureToken()).toBe('tokA');
+    await auth.signOut();
+    expect(auth.authState()).toEqual({ user: null, state: 'signedOut' }); // nothing of A is left to reuse
+    expect((await auth.signIn()).sub).toBe('subB');
+    expect(await auth.ensureToken()).toBe('tokB');
+    expect(fetchFn.mock.calls.map((c) => (c as unknown as [string, { headers: { Authorization: string } }])[1].headers.Authorization))
+      .toEqual(['Bearer tokA', 'Bearer tokB']);
+    expect(calls).toHaveLength(2);
+  });
+
   it('TC-M1-020 / TC-M1-N04 no Drive scope: userinfo not called, no token', async () => {
     fakeGis([tokenReply()], { granted: false });
     const fetch = userinfo();
