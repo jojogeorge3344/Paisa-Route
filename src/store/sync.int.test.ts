@@ -54,7 +54,7 @@ describe('syncFile', () => {
     const { local, sync } = await device();
     await sync.syncFile(E26, { interactive: false });
     expect(local.getEntry('e-1')!.updatedAt).toBe(5);
-    expect(drive.calls.map((c) => c.method)).toEqual(['GET', 'GET']);
+    expect(drive.calls.map((c) => c.method)).toEqual(['GET', 'GET', 'GET']); // folder lookup, file list, download
     expect(sync.status().state).toBe('saved');
   });
 
@@ -62,7 +62,8 @@ describe('syncFile', () => {
     const { local, sync } = await device();
     await local.putEntry(ent('e-1'));
     await sync.syncFile(E26, { interactive: false });
-    expect(drive.count('POST')).toBe(1);
+    expect(drive.count('POST', /upload/)).toBe(1);
+    expect(drive.folders.size).toBe(1); // created just before the first upload
     const id = local.getDevice().fileIds[E26];
     expect(drive.files.get(id)!.name).toBe(E26);
     expect(drive.content(E26)[0].entries.map((e: Entry) => e.id)).toEqual(['e-1']);
@@ -75,8 +76,8 @@ describe('syncFile', () => {
     await local.putEntry(ent('e-1'));
     await local.saveDevice({ fileIds: { [E26]: 'gone' } });
     await sync.syncFile(E26, { interactive: false });
-    expect(drive.count('GET', /files\?spaces/)).toBe(1);
-    expect(drive.count('POST')).toBe(1);
+    expect(drive.count('GET', /orderBy/)).toBe(2); // re-list, then the lookup before the first upload
+    expect(drive.count('POST', /upload/)).toBe(1);
     expect(local.getDevice().fileIds[E26]).not.toBe('gone');
     expect(drive.content(E26)[0].entries).toHaveLength(1);
     expect(sync.status().state).toBe('saved');
@@ -113,7 +114,7 @@ describe('syncFile', () => {
   it('TC-M7-108 401 once → invalidateToken, silent retry ok', async () => {
     const { local, sync } = await device();
     await local.putEntry(ent('e-1'));
-    drive.fail(/GET .*spaces=appDataFolder/, 401, 'authError', 1);
+    drive.fail(/GET .*files\?q=/, 401, 'authError', 1);
     await sync.syncFile(E26, { interactive: false });
     expect(auth.invalidateToken).toHaveBeenCalledOnce();
     expect(auth.ensureToken).toHaveBeenCalledTimes(2);
@@ -187,6 +188,36 @@ describe('syncFile', () => {
       expect(d.local.getEntry('e-1')!.deleted).toBe(true);
       expect(d.local.entriesInYear(2026).map((e) => e.id)).toEqual(['e-2']);
     }
+  });
+});
+
+describe('Paisa Route folder', () => {
+  it('restore on an empty Drive creates no folder', async () => {
+    const { sync } = await device();
+    expect(await sync.restore()).toEqual({ found: false });
+    expect(drive.folders.size).toBe(0);
+    expect(drive.count('POST')).toBe(0);
+  });
+
+  it('returning user with local data and an empty Drive uploads meta and every year', async () => {
+    const { local, sync } = await device();
+    await local.applyMerged(META, metaFile() as never);
+    await local.putEntry(ent('e-25', '2025-03-01'));
+    await local.putEntry(ent('e-26', '2026-03-01'));
+    await sync.syncFile(META, { interactive: false });
+    expect(drive.folders.size).toBe(1);
+    expect([...drive.files.values()].map((f) => f.name).sort()).toEqual(['paisaflow-entries-2025.json', E26, META].sort());
+  });
+
+  it('two racing folders: files of both are merged, nothing lost', async () => {
+    const f1 = drive.folder(), f2 = drive.folder();
+    drive.put(E26, efile(2026, [ent('e-a', '2026-12-01', { updatedAt: 1, deviceId: 'd-1' })]), undefined, f1);
+    drive.put(E26, efile(2026, [ent('e-b', '2026-12-02', { updatedAt: 1, deviceId: 'd-2' })]), undefined, f2);
+    const { local, sync } = await device();
+    await sync.syncFile(E26, { interactive: false });
+    expect(local.entriesInYear(2026).map((e) => e.id).sort()).toEqual(['e-a', 'e-b']);
+    expect(drive.content(E26)).toHaveLength(1);
+    expect(drive.content(E26)[0].entries).toHaveLength(2);
   });
 });
 
@@ -429,9 +460,9 @@ describe('restore, ensureYears, removeAll', () => {
     drive.put(META, metaFile());
     const { local, sync } = await device();
     const { DriveError } = await import('./drive.ts');
-    drive.fail(/spaces=appDataFolder/, 0, 'network', 1);
+    drive.fail(/GET .*files\?q=/, 0, 'network', 1);
     await expect(sync.restore()).rejects.toBeInstanceOf(DriveError);
-    drive.fail(/spaces=appDataFolder/, 500, 'backendError', 1);
+    drive.fail(/GET .*files\?q=/, 500, 'backendError', 1);
     await expect(sync.restore()).rejects.toMatchObject({ status: 500 });
     auth.ensureToken.mockResolvedValue(null);
     await expect(sync.restore()).rejects.toBeInstanceOf(DriveError);
@@ -487,9 +518,11 @@ describe('restore, ensureYears, removeAll', () => {
     await local.saveDevice({ fileIds: { [META]: ids[0], 'paisaflow-entries-2025.json': ids[1], [E26]: ids[2] } });
     drive.fail(new RegExp(`DELETE .*${ids[1]}`), 404, 'notFound', 1);
     await sync.removeAll();
-    expect(drive.calls.filter((c) => c.method === 'DELETE')).toHaveLength(4);
-    expect(drive.files.size).toBe(1); // the 404 one stays in this fake; Drive said it was gone
+    expect(drive.calls.filter((c) => c.method === 'DELETE')).toHaveLength(5); // 4 files + the folder
+    expect(drive.folders.size).toBe(0);
+    expect(drive.files.size).toBe(0);
     expect(local.getDevice().fileIds).toEqual({});
+    drive.put(META, metaFile());
     drive.fail(/DELETE/, 500, 'backendError', 1);
     await expect(sync.removeAll()).rejects.toMatchObject({ status: 500 });
   });
@@ -497,7 +530,7 @@ describe('restore, ensureYears, removeAll', () => {
 
 // M1 D12: the 3 s sign-out cap lets a run outlive its account.
 describe('a run of the previous account', () => {
-  // One fake appDataFolder per account, picked by the bearer token; account 1's first request is held.
+  // One fake Drive per account, picked by the bearer token; account 1's first request is held.
   async function switchSetup(answer: 'data' | 401) {
     const a = fakeDrive(), b = fakeDrive();
     a.put(META, { schema: 1, types: [], categories: [], fixed: [], budgets: [], profile: { ...onboarded, updatedAt: 5, deviceId: 'd-a' } }, 'a-meta');

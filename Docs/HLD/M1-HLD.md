@@ -20,7 +20,7 @@ flowchart LR
   LV --> L
   L --> IDB[("IndexedDB<br/>paisaflow-&lt;sub&gt;")]
   LV --> SY["store/sync.ts (M7)<br/>restore, start, now"]
-  SY --> DRV[("Drive appDataFolder<br/>paisaflow-meta.json")]
+  SY --> DRV[("Drive "Paisa Route" folder<br/>paisaflow-meta.json")]
   SY --> AG
   MAIN["main.ts guard (M7)"] --> G["onboardingStep (M1)"]
 ```
@@ -48,7 +48,7 @@ flowchart LR
 | Prefs `{ lang, theme, currency, miniSidebar }` | `meta.prefs` | W at creation (from device), R at boot |
 | Seed types and categories | `meta.types[]`, `meta.categories[]` (M6 `seedMeta()` in `domain/settings.ts`, ids `t-exp` … `c-borrowed`) | W at creation |
 | First budget `b-YYYY-MM` | `meta.budgets[]` (via M3 `createInitialBudget`) | W |
-| Drive file `paisaflow-meta.json` presence | Drive `appDataFolder` (via M7) | R |
+| Drive file `paisaflow-meta.json` presence | Drive "Paisa Route" folder (via M7) | R |
 | `deviceId`, Drive file ids | `device` store | R (M7 writes) |
 
 ## 4. Main flows
@@ -204,7 +204,7 @@ stateDiagram-v2
 | NFR-01 first screen ≤ 3 s | Boot reads only `localStorage` and the local `meta`; no network before first paint for a returning user |
 | NFR-02 responsive | Login layout: brand panel hidden < 900 px, form full width; inputs 16 px; buttons ≥ 44 px |
 | NFR-03 accessibility | Every input has a label; country code select has `aria-label="Country code"`; error banner `role="alert"`; first invalid field gets focus; language menu closes on Esc and outside tap |
-| NFR-04 security | No password fields; token in memory only; scope `drive.appdata` only; CSP `frame-src https://accounts.google.com`; all user text HTML-escaped |
+| NFR-04 security | No password fields; token in memory only; scope `drive.file` only; CSP `frame-src https://accounts.google.com`; all user text HTML-escaped |
 | NFR-05 privacy | Job and mobile stored only in local DB and the user's own Drive |
 | AUTH-03, LNG-02 | Theme and language apply instantly on S1 via the boot pointer `theme` / `lang`; all strings via `t()`; brand, email and phone codes not translated |
 | NFR-07 motion | Step transitions ≤ 300 ms; respects `prefers-reduced-motion` |

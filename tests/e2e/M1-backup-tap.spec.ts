@@ -9,6 +9,7 @@ test('TC-M1-114 the change is saved locally, the chip asks for a tap, and the ta
   const uploaded = () => JSON.parse([...drive.files.values()][0].body).profile.name as string;
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await expect.poll(async () => (await store(page)).outbox).toEqual([]);
 

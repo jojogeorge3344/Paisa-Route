@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Superseded in part: storage location moved from the hidden app-data area to a visible "Paisa Route" folder with the `drive.file` scope (OpenSpec change `visible-drive-folder`, 15 December 2026). The rest (no server, per-user Drive storage, single user) stands. |
 | Date | 13 December 2026 |
 | Scope | System (all modules) |
 | Sources | Design Plan §1–§5, G1, G5; BRD §1.3, §8.2; FRD §1.3, §10 |

@@ -18,6 +18,7 @@ async function openS3(page: Page, meta: object = META) {
   const drive = await fakeGoogle(page, { drive: { 'paisaflow-meta.json': meta } });
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(heading(page)).toBeVisible();
   return drive;
 }

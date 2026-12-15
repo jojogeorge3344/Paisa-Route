@@ -11,13 +11,13 @@ App URL: `https://jojogeorge3344.github.io/Paisa-Route/`
 3. **OAuth consent screen** (Google Auth Platform › Branding / Audience / Data access):
    - User type **External**. App name `PaisaFlow`, support email, logo (optional for testing).
    - Authorised domain: `jojogeorge3344.github.io` (home page and privacy URL can be added in phase 6).
-   - Scopes: `openid`, `email`, `profile`, `.../auth/drive.appdata`.
+   - Scopes: `openid`, `email`, `profile`, `.../auth/drive.file`.
    - Publishing status stays **Testing**. Add your own Google account (and any testers, up to 100) under **Test users**.
 4. **Credentials › Create credentials › OAuth client ID** → **Web application**:
    - Authorised JavaScript origins: `https://jojogeorge3344.github.io` and `http://localhost:5173`.
    - No redirect URI (the GIS pop-up token flow does not use one).
 5. Give the **Client ID** to the build as `VITE_GOOGLE_CLIENT_ID` (see Google-Auth.md). It is public by design; there is no client secret.
-6. Risk R1: check whether `drive.appdata` needs **verification** for production, and start it early.
+6. Risk R1: check whether `drive.file` needs **verification** for production, and start it early.
 
 ## 2. GitHub Pages
 
@@ -44,7 +44,7 @@ Backend (optional, ADR-023): `cd backend; python -m venv .venv; .venv\Scripts\pi
 
 - [ ] App URL loads the login page; the browser console shows no CSP errors.
 - [ ] "Sign in with Google" opens Google's account chooser.
-- [ ] Consent screen lists the Drive app-data permission; after allowing it, the page shows "Signed in with Google" and your email.
+- [ ] Consent screen lists the Drive file permission; after allowing it, the page shows "Signed in with Google" and your email.
 - [ ] Unticking the Drive permission shows "PaisaFlow needs its own folder in your Google Drive…".
 - [ ] Closing the chooser shows "Sign-in was cancelled."
 - [ ] Sign out returns to the login page.

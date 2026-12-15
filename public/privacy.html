@@ -29,21 +29,21 @@ Issues are public, so do not include personal or financial details.</p>
 </ul>
 
 <h2>Where it is stored</h2>
-<p>On your device (in your browser's storage) and in a hidden app folder in your own Google Drive.
+<p>On your device (in your browser's storage) and in a folder named "Paisa Route" in your own Google Drive.
 We have no server that receives or stores your data, so we cannot see it.</p>
 <p>Your browser's storage holds a database of your records, named after your Google account's ID, so each account on a device
 has its own separate copy. A small setting in local storage remembers which account was last signed in, plus your language and
 theme. PaisaFlow itself uses no session storage or cookies (Google's sign-in script may set its own).</p>
 <p>Signing out keeps the copy on your device. On a shared device, use a browser profile of your own.</p>
-<p>Your data in Google Drive is kept in the app-data folder of your own Google account, which Google keeps private to you and to this app.
-It cannot be read from another account. Data travels over HTTPS. PaisaFlow adds no encryption of its own beyond what your browser,
+<p>Your data in Google Drive is kept in the "Paisa Route" folder of your own Google account. It is a normal folder you can see in Drive; PaisaFlow
+shares it with no one, and it cannot be read from another account. Data travels over HTTPS. PaisaFlow adds no encryption of its own beyond what your browser,
 Google and GitHub provide.</p>
 
 <h2>Google permissions and why</h2>
 <ul>
   <li><b>Email and basic profile:</b> to sign you in and show which account you are using.</li>
-  <li><b>App data folder in Google Drive (<code>drive.appdata</code>):</b> to back up and sync your data.
-  PaisaFlow cannot read or change your other Drive files.</li>
+  <li><b>Files PaisaFlow creates in Google Drive (<code>drive.file</code>):</b> to create the "Paisa Route" folder and to back up and sync your data in it.
+  PaisaFlow can only see files and folders it created itself. It cannot read or change your other Drive files.</li>
 </ul>
 <p>Google access tokens are kept in memory only: they are not saved to local storage, cookies or your Drive, and are dropped when you sign out or close the page. PaisaFlow does not use your Google information for advertising, does not sell it, and does not let people read it. PaisaFlow's use of information received from Google APIs follows the
 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
@@ -56,11 +56,12 @@ under their own privacy policies.</p>
 
 <h2>How to delete your data</h2>
 <ul>
-  <li>In the app: <b>Settings</b>, then <b>Preferences</b>, then <b>Delete my data</b>. This removes your Google Drive
-  copy and the copy on that device, and revokes the app's access. Sign out on your other devices first.</li>
-  <li>Without the app: in Google Drive, open <b>Settings</b>, <b>Manage apps</b>, <b>PaisaFlow</b>,
-  <b>Delete hidden app data</b>. Then clear this site's data in your browser.</li>
+  <li>In the app: <b>Settings</b>, then <b>Preferences</b>, then <b>Delete my data</b>. This deletes the "Paisa Route" folder
+  in your Google Drive (and anything you put in it) and the copy on that device, and revokes the app's access. Sign out on your other devices first.</li>
+  <li>Without the app: in Google Drive, delete the <b>Paisa Route</b> folder (and empty the bin). Then clear this site's data in your browser.</li>
 </ul>
+<p>Please do not rename, move or delete the folder or its files while you use PaisaFlow: the app will not find a renamed folder and will make a new one,
+and deleted files cannot be recovered from Drive (a copy stays on your device until you clear it).</p>
 
 <h2>How to revoke Google access</h2>
 <p>Open <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, choose PaisaFlow and select

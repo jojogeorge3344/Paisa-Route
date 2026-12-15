@@ -18,7 +18,7 @@ flowchart LR
   S --> L
   S --> DR["store/drive.ts"]
   S --> A["auth/google.ts (M1)<br/>ensureToken"]
-  DR --> GD[("Drive appDataFolder<br/>JSON files")]
+  DR --> GD[("Drive "Paisa Route" folder<br/>JSON files")]
   MAIN --> I["i18n/translate.ts<br/>t, translateDOM, Intl"]
   MAIN --> UI["ui/*.svelte<br/>ui/theme.css"]
   SW["sw.js<br/>app-file cache"] -.-> MAIN
@@ -115,7 +115,7 @@ sequenceDiagram
   participant L as store/local.ts
   M1->>L: open(sub)
   M1->>S: restore()
-  S->>D: list appDataFolder
+  S->>D: list Paisa Route folder
   D-->>S: files
   alt meta file found
     S->>D: download meta and every entries year file in the list
@@ -194,7 +194,7 @@ Priority when several apply: Offline > NeedToken > Quota > Failed > Saving > Sav
 | NFR-02 responsive | Breakpoint 900 px (DP §9.4); touch targets ≥ 44 px; inputs 16 px; tables in `overflow-x: auto` wrappers. |
 | NFR-03 accessibility | Sync chip `role="status"` (aria-live polite); toast `aria-live`; drawer is focus-managed; focus moves to the page `h1` after navigation; contrast tokens meet WCAG AA in both themes. |
 | NFR-04 security | ADR-020: HTTPS, CSP, token in memory, no secrets, local libraries, `esc()`. |
-| NFR-05 privacy | Data only on device + user's Drive; per-account IndexedDB; scope `drive.appdata` only. |
+| NFR-05 privacy | Data only on device + user's Drive; per-account IndexedDB; scope `drive.file` only. |
 | NFR-06 browsers | Only standard APIs listed in TDD §5; no build-time polyfills needed for the target list. |
 | NFR-07 animation | Page fade / slide 200–300 ms, card stagger 40 ms; global `prefers-reduced-motion: reduce` rule turns them off. |
 | Offline (G4) | Service worker + IndexedDB; outbox; `online` event drains it. |

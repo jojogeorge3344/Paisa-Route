@@ -598,6 +598,8 @@ const R: string[][] = [
 ["Couldn't save. Try again."],
 ["Privacy policy"],
 ["Terms of service"],
+["Save your data in Google Drive"],
+["PaisaFlow will create a folder named “Paisa Route” in your Google Drive and keep your data in it. Please don't rename, move or delete the folder or its files."],
 ["Sign-in is not configured in this build. Please tell the app owner."],
 ["Google rejected this app's sign-in settings. Please tell the app owner."],
 ["Google sign-in failed. Try again."],

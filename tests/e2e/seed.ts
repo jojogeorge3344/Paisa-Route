@@ -19,8 +19,8 @@ export function gisScript(mode: 'ok' | 'failFirst', o: Gis = {}) {
   } } };`;
 }
 
-// In-memory appDataFolder behind the five Drive REST calls (M7-LLD §5).
-// Pass `files` from another fakeDrive to share one appDataFolder between pages (two devices, TC-M6-117).
+// In-memory "Paisa Route" folder (one virtual folder, id FOLDER) behind the Drive REST calls (M7-LLD §5).
+// Pass `files` from another fakeDrive to share one folder between pages (two devices, TC-M6-117).
 export type DriveFiles = Map<string, { name: string; body: string }>;
 export function fakeDrive(page: Page, seed: Record<string, unknown> = {}, files: DriveFiles = new Map()) {
   const calls: { method: string; url: string }[] = [];
@@ -30,7 +30,12 @@ export function fakeDrive(page: Page, seed: Record<string, unknown> = {}, files:
     const req = route.request(), method = req.method(), url = req.url();
     calls.push({ method, url });
     const id = /\/files\/([^?/]+)/.exec(url)?.[1];
-    if (method === 'GET' && !id) return route.fulfill({ json: { files: [...files].map(([fid, f]) => ({ id: fid, name: f.name, modifiedTime: '' })) } });
+    if (method === 'GET' && !id) {
+      const q = new URL(url).searchParams.get('q') ?? '';
+      if (q.includes('google-apps.folder')) return route.fulfill({ json: { files: [{ id: 'FOLDER' }] } });
+      return route.fulfill({ json: { files: [...files].map(([fid, f]) => ({ id: fid, name: f.name, modifiedTime: '' })) } });
+    }
+    if (method === 'DELETE' && id === 'FOLDER') { files.clear(); return route.fulfill({ status: 204 }); }
     if (method === 'POST') {
       const parts = (req.postData() ?? '').split(/--[^\r\n]+/).filter((p) => p.includes('\r\n\r\n')).map((p) => p.split('\r\n\r\n')[1].trim());
       while (files.has('f' + ++n));

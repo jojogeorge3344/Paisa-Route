@@ -5,7 +5,7 @@ Related: [HLD](../HLD/index.md) · [LLD](../LLD/index.md) · [ADR](../ADR/index.
 
 | Module | Document | Title | Status |
 |---|---|---|---|
-| Overall (all modules) | [ADR-001-google-drive-appdata-instead-of-supabase.md](ADR-001-google-drive-appdata-instead-of-supabase.md) | ADR-001: Store user data in Google Drive appDataFolder instead of Supabase | Accepted |
+| Overall (all modules) | [ADR-001-google-drive-appdata-instead-of-supabase.md](ADR-001-google-drive-appdata-instead-of-supabase.md) | ADR-001: Store user data in Google Drive instead of Supabase (folder location superseded: visible "Paisa Route" folder, `drive.file`) | Accepted |
 | Overall (all modules) | [ADR-002-local-first-indexeddb.md](ADR-002-local-first-indexeddb.md) | ADR-002: Local-first — IndexedDB is the source of truth on the device | Accepted |
 | Overall (all modules) | [ADR-003-vanilla-js-spa.md](ADR-003-vanilla-js-spa.md) | ADR-003: Vanilla JavaScript SPA with hash routing, reusing the mockup UI | Superseded by ADR-024 |
 | Overall (all modules) | [ADR-004-static-hosting.md](ADR-004-static-hosting.md) | ADR-004: Static hosting on Vercel or Netlify from a private GitHub repository | Superseded by ADR-021 |

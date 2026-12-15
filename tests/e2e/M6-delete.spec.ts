@@ -16,7 +16,7 @@ async function open(page: Page, o: Parameters<typeof openM6>[2] = {}) {
   return drive;
 }
 const dbNames = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
-const lists = (calls: { method: string; url: string }[]) => calls.filter((c) => c.method === 'GET' && !/\/files\/[^?]/.test(c.url)).length;
+const lists = (calls: { method: string; url: string }[]) => calls.filter((c) => c.method === 'GET' && /in%20parents/.test(c.url)).length;
 
 test('TC-M6-113 TC-M6-N11 Confirm needs exact DELETE; Esc closes', async ({ page }) => {
   const drive = await open(page);
@@ -44,7 +44,7 @@ test('TC-M6-114 TC-M6-P11 deletes Drive, local, revokes, signs out', async ({ pa
   await expect(page.getByText('Your data was deleted')).toBeVisible();
   await expect(page).toHaveURL(/#login$/);
   expect(drive.files.size).toBe(0);
-  expect(drive.calls.filter((c) => c.method === 'DELETE')).toHaveLength(3);
+  expect(drive.calls.filter((c) => c.method === 'DELETE')).toHaveLength(4); // 3 files + the folder
   expect(await dbNames(page)).not.toContain('paisaflow-1');
   expect(await page.evaluate(() => (window as unknown as { __revoked?: string[] }).__revoked)).toEqual(['t']);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paisaflow-boot')!))).toEqual({ sub: null, lang: 'en', theme: 'light' });
