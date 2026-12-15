@@ -20,6 +20,12 @@ Tests: Vitest `src/**/*.test.ts`, Playwright `tests/e2e/M<n>-*.spec.ts`, pytest 
 
 Blockers, review findings and verification results per module, newest first.
 
+### Launch readiness (2026-12-14)
+
+- Added `public/privacy.html`; Settings sample data now waits for every Drive year.
+- `npm audit --omit=dev`: 8 findings (6 moderate, 2 high) in the exceljs dependency chain. The app only writes workbooks (`writeBuffer`), so the unzipper Zip Slip (filesystem extraction) does not apply in the browser. `audit fix --force` not run: it downgrades exceljs to 1.7.0.
+- Open, owner: create the Google Client ID, publish the consent screen, test sign-in and sync on real devices.
+
 ### M5 Reports
 
 - QA r8 GREEN: check 0 errors/0 warnings; Vitest 558/558; Playwright 356 passed, 2 skipped (viewport), 0 failed; M5 e2e 32/32. pytest not run (backend/ unchanged). Verify-pre-pr r4: PASS.

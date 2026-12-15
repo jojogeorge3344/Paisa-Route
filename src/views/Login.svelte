@@ -11,6 +11,9 @@
     NO_DRIVE_SCOPE: 'PaisaFlow needs its own folder in your Google Drive to save your data. Sign in again and allow access.',
     NETWORK: "Couldn't reach Google. Check your connection and try again.",
     GIS_LOAD: "Google sign-in didn't load. Check your connection and reload.",
+    CONFIG_MISSING: 'Sign-in is not configured in this build. Please tell the app owner.',
+    CONFIG_INVALID: 'Google rejected this app\'s sign-in settings. Please tell the app owner.',
+    OAUTH_ERROR: 'Google sign-in failed. Try again.',
   };
   const TILES = [['Balance', '₹31,211'], ['Saved', '48%'], ['To receive', '₹18,500']]; // static illustration only
   const GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';
@@ -21,7 +24,10 @@
   let wrap: HTMLElement;
 
   const dark = document.documentElement.dataset.theme === 'dark'; // the app remounts views on a theme or language change
-  const show = (e: unknown) => { error = MESSAGES[(e as { code?: keyof typeof MESSAGES }).code!] ?? MESSAGES.NETWORK; };
+  const show = (e: unknown) => {
+    const { code, detail } = e as { code?: keyof typeof MESSAGES; detail?: string };
+    error = t(MESSAGES[code!] ?? MESSAGES.NETWORK) + (detail ? ` (${detail})` : ''); // detail = Google's error code, only set for config/OAuth errors
+  };
 
   initAuth().then(() => { ready = true; }, show);
 
@@ -97,7 +103,7 @@
       } catch {
         if (!local.getMeta()) { // with meta in, route anyway; missing years load later (§5)
           retry = user;
-          error = "Couldn't reach Google Drive to check for your data. Check your connection and try again.";
+          error = t("Couldn't reach Google Drive to check for your data. Check your connection and try again.");
           return;
         }
       } finally {
@@ -151,9 +157,10 @@
           <span class="gmark" aria-hidden="true">G</span><span>{t('Sign in with Google')}</span>
         </button>
       {/if}
-      <p class="err" role="alert">{error && t(error)}</p>
+      <p class="err" role="alert">{error}</p>
       {#if retry}<button class="btn pri" type="button" onclick={() => startSession(retry!).catch(show)}>{t('Try again')}</button>{/if}
       <p class="mu small">{t('Your data is saved to your account, so it comes back on any phone or computer where you sign in.')}</p>
+      <p class="small"><a href="./privacy.html">{t('Privacy policy')}</a> · <a href="./terms.html">{t('Terms of service')}</a></p>
     </section>
   </div>
 </div>

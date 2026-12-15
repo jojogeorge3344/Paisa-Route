@@ -130,7 +130,17 @@
 
   const pref = (patch: Parameters<typeof putPrefs>[0]) => putPrefs(patch).catch(() => toast("Couldn't save. Try again."));
 
+  // A year that is on Drive but never downloaded may hold real entries (same rule as Dashboard, OP-M2-13).
+  const yearsNotHere = () => knownYears().filter((y) => {
+    const { fileIds, lastSync } = local.getDevice(), f = entriesFile(y);
+    return fileIds[f] && !lastSync[f];
+  });
+
   const loadSample = () => guard('sample', async () => {
+    const want = yearsNotHere();
+    if (want.length) await sync.ensureYears(want);
+    if (yearsNotHere().length) return toast("Couldn't reach Google Drive to check for your data. Check your connection and try again.");
+    if (knownYears().some((y) => entriesInYear(y).length)) return toast('You already have data in your account, so sample data was not added.'); // the download brought real entries
     const s = buildSampleData(localToday(), meta?.categories ?? []);
     try {
       await putMany({ fixed: s.fixed }, s.entries); // adds only: every id is new

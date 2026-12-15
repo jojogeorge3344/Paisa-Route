@@ -596,6 +596,12 @@ const R: string[][] = [
 ["Type {word} to confirm"], // confirmDialog typeToConfirm label (M6-LLD proposed "Type DELETE to confirm")
 // --- M3 (M3-LLD §5, D-30), English only (D-01)
 ["Couldn't save. Try again."],
+["Privacy policy"],
+["Terms of service"],
+["Sign-in is not configured in this build. Please tell the app owner."],
+["Google rejected this app's sign-in settings. Please tell the app owner."],
+["Google sign-in failed. Try again."],
+["You already have data in your account, so sample data was not added."],
 // --- M4 (M4-LLD §3.3, §5), English only (D-01)
 ["Uncategorised"],
 ["Entry added"],

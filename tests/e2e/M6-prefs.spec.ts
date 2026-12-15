@@ -50,3 +50,14 @@ test('TC-M6-118 profile card and Edit details', async ({ page }) => {
   await card.getByRole('button', { name: 'Edit details' }).click();
   await expect(page).toHaveURL(/#settings\/details$/);
 });
+
+test('sample data refused while a year on Drive cannot be downloaded', async ({ page }) => {
+  await open(page, { driveFiles: { 'paisaflow-entries-2025.json': { schema: 1, year: 2025, entries: [] } } });
+  await page.route(/\/drive\/v3\/files\/f1\?/, (r) => r.fulfill({ status: 500, json: {} }));
+  await expect.poll(() => page.evaluate(async () => (await import('/src/store/local.ts' as string)).getDevice().fileIds)).toHaveProperty(['paisaflow-entries-2025.json']);
+  await page.getByRole('button', { name: 'Load sample data' }).click();
+  await expect(page.getByText("Couldn't reach Google Drive to check for your data.")).toBeVisible();
+  const { meta, entries } = await store(page);
+  expect(meta.fixed).toEqual([]);
+  expect(entries).toEqual([]);
+});

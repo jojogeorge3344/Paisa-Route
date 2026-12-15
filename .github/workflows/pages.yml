@@ -34,7 +34,10 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - run: npm run build
+      - run: npm run build # fails if the variable is empty
+        env:
+          # Repo Settings › Secrets and variables › Actions › Variables. The client ID is public, not a secret.
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       - run: touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

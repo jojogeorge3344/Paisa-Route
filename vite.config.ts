@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -12,11 +13,19 @@ const swVersion = { name: 'sw-version', apply: 'build' as const, closeBundle() {
 } };
 
 // base './' keeps asset paths relative: the site is served under /Paisa-Route/ (ADR-021).
-export default defineConfig({
+// A production bundle without the client ID would ship a dead Sign-in button: refuse to build it.
+const requireClientId = (mode: string) => ({ name: 'require-client-id', apply: 'build' as const, buildStart() {
+  if (mode !== 'test' && !loadEnv(mode, process.cwd(), 'VITE_').VITE_GOOGLE_CLIENT_ID?.trim()) {
+    throw new Error('VITE_GOOGLE_CLIENT_ID is not set. See Docs/Setup/Google-Auth.md.');
+  }
+} });
+
+export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [svelte(), swVersion],
+  plugins: [svelte(), swVersion, requireClientId(mode)],
   // Vitest runs Svelte components in jsdom: use Svelte's browser build, not the SSR one.
   resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
   // Unit + integration tests live next to the code; Playwright owns tests/e2e (ADR-022).
-  test: { include: ['src/**/*.test.ts'] },
-});
+  // Fixed non-secret test ID: GIS is always faked in tests.
+  test: { include: ['src/**/*.test.ts'], env: { VITE_GOOGLE_CLIENT_ID: 'test-client.apps.googleusercontent.com' } },
+}));

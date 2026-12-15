@@ -111,7 +111,9 @@ export async function boot(): Promise<void> {
 }
 
 if (import.meta.env.MODE !== 'test') {
-  mount(App, { target: document.getElementById('app')! });
+  const target = document.getElementById('app')!;
+  target.replaceChildren(); // drop the static home page in index.html
+  mount(App, { target });
   flushSync(); // App subscribes to render() in an effect: run it first, or a signed-out open on #login stays blank
   void boot();
 }

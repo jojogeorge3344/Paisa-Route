@@ -16,7 +16,7 @@ App URL: `https://jojogeorge3344.github.io/Paisa-Route/`
 4. **Credentials › Create credentials › OAuth client ID** → **Web application**:
    - Authorised JavaScript origins: `https://jojogeorge3344.github.io` and `http://localhost:5173`.
    - No redirect URI (the GIS pop-up token flow does not use one).
-5. Copy the **Client ID** into `src/config.ts` → `GOOGLE_CLIENT_ID`. It is public by design; commit it. There is no client secret.
+5. Give the **Client ID** to the build as `VITE_GOOGLE_CLIENT_ID` (see Google-Auth.md). It is public by design; there is no client secret.
 6. Risk R1: check whether `drive.appdata` needs **verification** for production, and start it early.
 
 ## 2. GitHub Pages

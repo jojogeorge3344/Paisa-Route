@@ -8,10 +8,28 @@
 <meta name="theme-color" content="#1240E0">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>PaisaFlow</title>
+<meta name="description" content="PaisaFlow is a free personal money tracker: record spending, plan a salary budget, track loans and download PDF or Excel reports. Sign in with Google; your data is saved in your own Google Drive.">
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script type="module" src="./src/main.ts"></script>
 </head>
 <body>
-<div id="app"></div>
+<div id="app">
+  <!-- Public home page for crawlers and no-JS visitors (Google OAuth brand review). The app replaces it as soon as it starts. -->
+  <main style="font:16px/1.6 system-ui,sans-serif;max-width:68ch;margin:0 auto;padding:24px 16px">
+    <h1>PaisaFlow</h1>
+    <p>PaisaFlow is a free personal money tracker. Record your daily income and spending, plan how your salary is split across
+    rent, loans, food, savings and more, keep track of money you have lent or borrowed, and download your reports as PDF or Excel.</p>
+    <h2>Sign in with Google</h2>
+    <p>You sign in with your Google account; there is no separate password. PaisaFlow reads your name, email address and profile
+    photo to show who is signed in. It also asks for access to its own hidden app-data folder in your Google Drive
+    (<code>drive.appdata</code>), where your records are saved so they come back on any phone or computer where you sign in.
+    It cannot see your other Drive files.</p>
+    <h2>Your records stay yours</h2>
+    <p>Your entries, budgets and loans are stored on your device and in your own Google Drive. PaisaFlow has no server that
+    receives them. You can download a backup or delete your data at any time.</p>
+    <p>PaisaFlow needs JavaScript. Turn it on to sign in.</p>
+    <p><a href="./privacy.html">Privacy policy</a> · <a href="./terms.html">Terms of service</a></p>
+  </main>
+</div>
 </body>
 </html>
